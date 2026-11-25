@@ -31,7 +31,11 @@ from tests.helpers import qubo_dicts_equal as _dicts_equal
 def test_package_version_is_not_placeholder():
     import qudas
 
-    assert qudas.__version__ == "0.2.6"
+    version_path = Path(__file__).resolve().parents[2] / "VERSION"
+    expected = version_path.read_text(encoding="utf-8").strip()
+    assert expected
+    assert expected not in {"0.0.0", "0.0.0+unknown", "0.0.1"}
+    assert qudas.__version__ == expected
 
 
 def test_core_new_names_are_exported():
