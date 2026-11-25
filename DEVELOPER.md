@@ -7,9 +7,20 @@
 ## 1. ドキュメント生成 (Sphinx)
 
 ```bash
+pip install -e ".[dev]"
 cd sphinx_docs
 make clean && make html
 # → build/html/index.html をブラウザで開く
+```
+
+公開用に `docs/latest/` へ反映する場合の例:
+
+```bash
+rm -rf docs/latest
+cp -R sphinx_docs/build/html docs/latest
+# 必要なら固定スナップショットも作成:
+# rm -rf docs/v0.2.6 && cp -R sphinx_docs/build/html docs/v0.2.6
+# docs/index.html の版リンクを更新
 ```
 
 ---
@@ -23,6 +34,33 @@ pip install -e ".[dev,all]"
 pytest
 ```
 
+### レイヤ
+
+| レイヤ | 場所 | 備考 |
+|--------|------|------|
+| 正の契約（推奨） | `tests/qudata/test_qudata_*.py`、`tests/test_*.py` | facade / Executor / Pipeline |
+| レガシー互換 | `tests/qudata/legacy/` | Deprecated `QuDataInput`/`Output`。`pytest -m legacy` |
+| 手動スモーク | `examples/manual/` | pytest 対象外 |
+| E2E | `tests/e2e/` | Model 交換・ハイブリッド再実行・Problem 再利用など |
+
+レガシーを除いて正経路だけ回す例:
+
+```bash
+pytest -m "not legacy"
+```
+
+### パッケージ検証（ローカル）
+
+```bash
+python -m build
+# sdist / wheel に内部資料（例: .cursor/）や秘密情報が混入していないことを確認
+python -c "import tarfile,zipfile,glob; \
+sdist=glob.glob('dist/*.tar.gz')[0]; w=glob.glob('dist/*.whl')[0]; \
+bad=lambda n: n.startswith('.cursor') or '/.cursor/' in n or n.endswith('.DS_Store'); \
+print('sdist', [m for m in tarfile.open(sdist).getnames() if bad(m)]); \
+z=zipfile.ZipFile(w); print('wheel', [n for n in z.namelist() if bad(n)])"
+```
+
 ---
 
 ## 3. フォーマット / Lint
@@ -32,32 +70,48 @@ black .
 flake8 .
 ```
 
-- Black: 自動整形
-- Flake8: 静的解析 (PEP8 + α)
+- Black: `pyproject.toml` の `[tool.black]`（CI では `black --check .`）
+- Flake8: `dev` extra に含まれます。リポジトリに専用設定ファイルは現時点でありません
 
-コミット前に以下を実行してコードスタイルを統一してください。
+CI（`.github/workflows/python-ci.yml`）では **pytest** と **black --check** を実行します。  
+`pre-commit` 設定（`.pre-commit-config.yaml`）は現時点でリポジトリに含まれていません。導入する場合は別途追加してください。
 
-```bash
-pre-commit run --all-files
-```
+公開 Push の前に、可能な限り上記をローカルで実行してください。
 
 ---
 
 ## 4. パッケージ更新
 
 ```bash
-pip install .[dev] -U
+pip install -e ".[dev]" -U
 ```
 
 ---
 
-## 5. コントリビュートフロー
+## 5. 開発・公開運用
 
-1. `develop` ブランチを最新に pull し、新しい topic ブランチを切る。
+### 通常の次世代開発（ローカル完結）
+
+次世代アーキテクチャ開発は原則ローカルで完結させます。
+
+- 機能単位・修正単位でコミットを分割する
+- 途中確認のための公開 Push / Public PR / Draft PR は行わない
+- `main` への Merge、正式 Tag、PyPI 公開、GitHub Release は、公開内容とタイミングが承認された場合のみ
+- GitHub Actions が必要な場合も、公開 Push 前にローカルで同等検証を行う
+
+内部設計メモ・作業報告・未確定判断は公開リポジトリに含めません（ローカルの `.cursor/` 等で管理）。
+
+### 公開リポジトリへの貢献（安定版）
+
+安定版向けの公開貢献では、次の流れを推奨します。
+
+1. 最新の公開ブランチを取得し、topic ブランチを切る（公開が承認された場合のみ）。
 2. 実装・テストを行い `pytest` が通ることを確認。
-3. `pre-commit run --all-files` を実行しフォーマットを適用。
-4. Pull Request を作成し、レビュワーへアサイン。
+3. `black .`（必要なら `flake8 .`）でスタイルを確認。
+4. 承認後に Pull Request を作成し、レビューを受ける。
 5. CI が Green になったらマージ。
+
+コミットメッセージには、開発支援ツール由来の不要な Co-authored-by 等を付けないでください。Author / Committer は実際の開発・管理体制に従った正確な情報とします。
 
 ---
 

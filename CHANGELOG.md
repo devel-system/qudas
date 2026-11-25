@@ -1,8 +1,60 @@
 # Changelog
 
-## 今後のバージョン（0.2.5 以降）の予定
+## 今後のバージョン（0.2.6 以降）の予定
 ### Planned for Future Release
-- 新しい機能や修正内容を記載していきます。
+- `QuDataInput` / `QuDataOutput` の削除（目標 v0.3）
+- Executor naive fallback のデフォルト raise / 明示 opt-in（目標 v0.3）
+- 変換用 extras と実行用 extras の分離検討
+- QIR Adapter 実装（Contract は先行）
+- OpenQASM3 classical control / dynamic circuits
+- Graph Coloring 等の追加 Problem（必要時）
+
+---
+
+## [Unreleased] - next-gen architecture (Additive)
+### Added
+- **Pipeline Model** (`QdPipelineModel`): Node/Edge/Parameters/ControlFlow の JSON 永続化・検証・`materialize()`→`QdPipeline`
+- **Advanced Pipeline Runtime**: Branch / Join / Sub-Pipeline / 論理 Parallel / 安全 Loop
+- **Conversion Graph** (`qudas.model.graph`): 経路探索・最弱 kind・Capability 同期
+- **意味保存検証** (`qudas.exchange.verify`): ユニタリ（位相込み）/ 測定確率 / QUBO / Ising / Pipeline 型
+- **Model Envelope** (`qudas.model`): schema_version / ConversionReport（lossless/approximate/problem_level/unsupported）
+- **Problem Library**: `MaxCutProblem`, `KnapsackProblem`, `TSPProblem`, `BinaryOptimizationProblem`
+- **Algorithm Library / Package**: classical.exact / annealing.dimod_exact / qaoa.qiskit（サンプル）
+- **共通 Result** (`QdExperimentResult`) と比較 (`compare_results`)
+- **Exchange**: Qiskit/OpenQASM2/OpenQASM3（部分）Import、Capability Check、QIR Contract、Gate↔Annealing 拒否
+- 高レベル API `qudas.api.solve` / `compare` / `catalog`
+- 位置づけと比較: `docs/competitive-comparison.md`、ベンチマーク: `docs/benchmarks/`
+- 相互運用仕様: `docs/architecture/interoperability.md`
+- ガイド: `docs/guides/*.md`、サンプル `examples/maxcut_compare.py`
+
+### Notes
+- 既存 Stable API（`QdPipeline` / `QuData` / Gate・Annealing）は維持
+- `QdPipeline.models`（学習格納）と `QdPipelineModel`（仕様）は別概念
+- QAOA 実装は論文の完全再現ではない（Adapt 実証用）
+- 分散 Scheduler / 独自 QASM・QIR コンパイラは非目標
+- OpenQASM3 は部分対応、QIR は Adapter Contract のみ、Gate↔Annealing 任意変換は unsupported
+
+---
+
+## [0.2.6] - 2026-09-18
+### Added
+- `QuData` facade 向け契約テスト（`tests/qudata/test_qudata_facade.py`）
+- Sphinx whatsnew（0.2.3 / 0.2.4 / 0.2.5 / 0.2.6）と `docs/v0.2.6` スナップショット
+
+### Changed
+- **QuData 責務の明確化:** 変換専用 Public 入口として維持。実装の正は `QdAnnealingIR` / `QdAnnealingOutput`。実行は Executor 別経路
+- `QuData.input(mode="gate")` を `NotImplementedError` に変更（回路は `qudas.gate` を使用）
+- Pipeline の公式サポート API を現行実装に合わせて文書化（未サポートを明示）
+- packaging: `find_packages` 化、`__version__` は開発ツリーで `VERSION` 優先
+- README / Sphinx / DEVELOPER.md を上記方針に合わせて更新
+
+### Deprecated
+- `QuDataInput` / `QuDataOutput`（`DeprecationWarning`。移行先は `QuData` または annealing 側クラス。削除は v0.3 目標）
+
+### Fixed
+- `qudas.core` の新名（`QdInputBase` 等）が `__all__` と一致しない問題を修正
+- Executor の naive fallback 時に警告を出すよう変更（黙った成功を回避）
+- CI の存在しない `requirements.txt` 参照を削除
 
 ---
 
