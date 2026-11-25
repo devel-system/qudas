@@ -1,9 +1,14 @@
 # Changelog
 
-## 今後のバージョン（0.2.6 以降）の予定
+## ローカル RC について
+
+公開準備中の配布メタデータは **`0.3.0rc1`**（PEP 440）です。  
+正式 PyPI / Git Tag 公開時は **`0.3.0`** に上げてから公開してください。RC 成果物を本番版と混同しないでください。
+
+## 今後のバージョン（0.3.0 以降）の予定
 ### Planned for Future Release
-- `QuDataInput` / `QuDataOutput` の削除（目標 v0.3）
-- Executor naive fallback のデフォルト raise / 明示 opt-in（目標 v0.3）
+- `QuDataInput` / `QuDataOutput` の削除（0.3.0 では維持。次の互換区切りで再計画）
+- Executor naive fallback のデフォルト raise / 明示 opt-in
 - 変換用 extras と実行用 extras の分離検討
 - QIR Adapter 実装（Contract は先行）
 - OpenQASM3 classical control / dynamic circuits
@@ -11,7 +16,13 @@
 
 ---
 
-## [Unreleased] - next-gen architecture (Additive)
+## [Unreleased]
+
+（なし — 次世代機能は 0.3.0 に取り込み済み）
+
+---
+
+## [0.3.0] - 2026-11-25 (RC: 0.3.0rc1)
 ### Added
 - **Pipeline Model** (`QdPipelineModel`): Node/Edge/Parameters/ControlFlow の JSON 永続化・検証・`materialize()`→`QdPipeline`
 - **Advanced Pipeline Runtime**: Branch / Join / Sub-Pipeline / 論理 Parallel / 安全 Loop
@@ -27,12 +38,16 @@
 - 相互運用仕様: `docs/architecture/interoperability.md`
 - ガイド: `docs/guides/*.md`、サンプル `examples/maxcut_compare.py`
 
+### Security
+- レガシー FMQA サンプルから Amplify トークンのハードコードを除去し、`AMPLIFY_TOKEN` 環境変数を必須化
+
 ### Notes
-- 既存 Stable API（`QdPipeline` / `QuData` / Gate・Annealing）は維持
+- 既存 Stable API（`QdPipeline` / `QuData` / Gate・Annealing）は維持（Additive リリース）
 - `QdPipeline.models`（学習格納）と `QdPipelineModel`（仕様）は別概念
 - QAOA 実装は論文の完全再現ではない（Adapt 実証用）
 - 分散 Scheduler / 独自 QASM・QIR コンパイラは非目標
 - OpenQASM3 は部分対応、QIR は Adapter Contract のみ、Gate↔Annealing 任意変換は unsupported
+- QPLAT 専用実装は本公開ツリーに含まない
 
 ---
 

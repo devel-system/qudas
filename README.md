@@ -24,7 +24,7 @@ Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、
 
 ### 実装状況と既知の制限（要約）
 
-公開版（PyPI `0.2.6`）に加え、開発ツリーには次世代機能が **Additive** に含まれます（CHANGELOG `[Unreleased]`）。現状の正確な状態:
+本ツリーは **v0.3.0** 公開候補です（ローカル RC メタデータは `0.3.0rc1`。正式公開時は `0.3.0`）。PyPI 現行最新は `0.2.6` です。現状の正確な状態:
 
 | 領域 | 状態 |
 |------|------|
@@ -45,7 +45,7 @@ pip install "qudas[annealing]"  # zsh 等では角括弧をクォート推奨
 pip install "qudas[gate]"
 pip install "qudas[all]"
 # or
-pip install git+https://github.com/devel-system/qudas.git@v0.2.6  # 開発版
+pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開後
 ```
 
 **オプション**（zsh などでは角括弧をクォートしてください。上記コードブロック参照）
@@ -54,7 +54,7 @@ pip install git+https://github.com/devel-system/qudas.git@v0.2.6  # 開発版
 - `pip install qudas[annealing]` … データ変換 + アニーリング実行（dimod, Amplify, PyQUBO, PuLP, pandas, networkx, sympy, scipy）
 - `pip install qudas[all]` … 上記 gate + annealing の全パッケージ
 
-**変換だけ使う場合の依存（0.2.x）**
+**変換だけ使う場合の依存（0.3.x）**
 
 形式変換（`QuData` / `QdAnnealingIR`）に必要な SDK は現状 `annealing` extra にまとまっています。コア（numpy / matplotlib）に加え、変換で使うパッケージの目安は次のとおりです。
 
@@ -67,7 +67,7 @@ Amplify 形式やアニーリング実行が不要なら、上記の変換用パ
 
 ### 1-2. ライブラリの全体像（構成図）
 
-v0.2.6 時点の概念図です（GitHub 上の README では下記パスの画像が表示されます）。
+v0.3.0 時点の概念図です（GitHub 上の README では下記パスの画像が表示されます）。
 
 **QdPipeline** … ランタイムコンテキスト、古典ステップ列、Executor への委譲、最適化ループのフィードバックなどの関係。
 
