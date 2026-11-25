@@ -1,10 +1,5 @@
 # Changelog
 
-## ローカル RC について
-
-公開準備中の配布メタデータは **`0.3.0rc1`**（PEP 440）です。  
-正式 PyPI / Git Tag 公開時は **`0.3.0`** に上げてから公開してください。RC 成果物を本番版と混同しないでください。
-
 ## 今後のバージョン（0.3.0 以降）の予定
 ### Planned for Future Release
 - `QuDataInput` / `QuDataOutput` の削除（0.3.0 では維持。次の互換区切りで再計画）
@@ -22,7 +17,7 @@
 
 ---
 
-## [0.3.0] - 2026-11-25 (RC: 0.3.0rc1)
+## [0.3.0] - 2026-11-25
 ### Added
 - **Pipeline Model** (`QdPipelineModel`): Node/Edge/Parameters/ControlFlow の JSON 永続化・検証・`materialize()`→`QdPipeline`
 - **Advanced Pipeline Runtime**: Branch / Join / Sub-Pipeline / 論理 Parallel / 安全 Loop

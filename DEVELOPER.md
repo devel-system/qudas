@@ -20,7 +20,7 @@ rm -rf docs/latest
 cp -R sphinx_docs/build/html docs/latest
 # 必要なら固定スナップショットも作成:
 # rm -rf docs/v0.3.0 && cp -R sphinx_docs/build/html docs/v0.3.0
-# docs/index.html の版リンクを更新（RC は 0.3.0rc1、正式は 0.3.0）
+# docs/index.html の版リンクを更新（正式は 0.3.0）
 ```
 
 
