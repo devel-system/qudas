@@ -36,6 +36,9 @@
 ### Security
 - レガシー FMQA サンプルから Amplify トークンのハードコードを除去し、`AMPLIFY_TOKEN` 環境変数を必須化
 
+### Changed
+- `annealing` / `all` extra の Amplify 依存を `amplify>=1.0,<1.7` に制約（後述の既知制限のため）
+
 ### Notes
 - 既存 Stable API（`QdPipeline` / `QuData` / Gate・Annealing）は維持（Additive リリース）
 - `QdPipeline.models`（学習格納）と `QdPipelineModel`（仕様）は別概念
@@ -43,6 +46,10 @@
 - 分散 Scheduler / 独自 QASM・QIR コンパイラは非目標
 - OpenQASM3 は部分対応、QIR は Adapter Contract のみ、Gate↔Annealing 任意変換は unsupported
 - QPLAT 専用実装は本公開ツリーに含まない
+
+### Known Limitations
+- **Amplify 1.7.2+ × Qiskit 同一プロセス:** macOS arm64 / Python 3.10・3.12 で、Qudas を介さずとも `import amplify` と `import qiskit` の併用で segfault を確認。原因は Amplify ネイティブ拡張側（Qudas ロジックではない）。ゲートとアニーリングを同一プロセスで使う場合は `amplify<1.7`（例: 1.6.3）を使用するか、プロセスを分離すること
+- Amplify 単体（qiskit 非ロード）の 1.7.3 は同環境で動作確認済み。qiskit なしで 1.7.x が必要な場合は個別に上書きインストール可能（自己責任）
 
 ---
 

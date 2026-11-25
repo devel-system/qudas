@@ -35,6 +35,14 @@ pip install -e ".[dev,all]"
 pytest
 ```
 
+`all` extra は `amplify>=1.0,<1.7` を引きます。Amplify **1.7.2+** と Qiskit を同一プロセスでロードすると、ネイティブ segfault する既知問題があります（Qudas 非経由でも再現）。全件 pytest を同一プロセスで回すとその影響を受けうるため、疑いがある場合は Amplify 関連テストを別プロセスで実行してください。
+
+```bash
+# 例: Amplify 変換テストだけ独立プロセス
+pytest tests/qudata/legacy/test_input.py::TestQuDataInput::test_from_amplify
+pytest tests/test_annealing_output_amplify.py
+```
+
 ### レイヤ
 
 | レイヤ | 場所 | 備考 |

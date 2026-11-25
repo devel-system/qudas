@@ -23,5 +23,11 @@ Qudas 0.3.0 の変更点
 
 - 既存 Stable API（``QdPipeline`` / ``QuData`` / Gate・Annealing）は維持（Additive）
 - ``QuDataInput`` / ``QuDataOutput`` は本版でも維持（削除は後続で再計画）
+- ``annealing`` / ``all`` extra の Amplify 依存は ``amplify>=1.0,<1.7``
+
+既知の制限
+----------
+
+- Amplify 1.7.2 以降は、同一プロセスで Qiskit と併用するとネイティブ segfault する場合がある（Qudas 非経由でも再現）。ゲートとアニーリングを併用する場合は ``amplify<1.7`` を使うか、プロセスを分離すること
 
 関連: :doc:`whatsnew_0_2_6`

@@ -54,6 +54,13 @@ pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開
 - `pip install qudas[annealing]` … データ変換 + アニーリング実行（dimod, Amplify, PyQUBO, PuLP, pandas, networkx, sympy, scipy）
 - `pip install qudas[all]` … 上記 gate + annealing の全パッケージ
 
+**既知の制限（Amplify × Qiskit）**
+
+- `annealing` / `all` は `amplify>=1.0,<1.7` を要求します
+- Amplify **1.7.2 以降**は、同一プロセスで Qiskit と併用するとネイティブ segfault することがあります（Qudas 非経由でも再現。macOS arm64 / Python 3.10・3.12 で確認）
+- ゲートとアニーリングを同じプロセスで使う場合は、上記制約どおり `amplify<1.7` を使うか、プロセスを分けてください
+- Amplify 単体（Qiskit 非ロード）の 1.7.x 自体は動作しますが、公式 extra では安全側に `<1.7` を採用しています
+
 **変換だけ使う場合の依存（0.3.x）**
 
 形式変換（`QuData` / `QdAnnealingIR`）に必要な SDK は現状 `annealing` extra にまとまっています。コア（numpy / matplotlib）に加え、変換で使うパッケージの目安は次のとおりです。

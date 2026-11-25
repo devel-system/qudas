@@ -27,7 +27,8 @@ gate = [
 # アニーリング・データ変換一式（matplotlib はコアに含む）
 annealing = [
     "dimod>=0.12",
-    "amplify>=1.0",
+    # amplify 1.7.2+ は同一プロセスで qiskit と併用するとネイティブ segfault する既知問題がある
+    "amplify>=1.0,<1.7",
     "pyqubo>=1.4",
     "PuLP>=2.7",
     "pandas>=2.0",
@@ -40,7 +41,7 @@ all = [
     "qiskit>=1.0",
     "qiskit-aer>=0.14",
     "dimod>=0.12",
-    "amplify>=1.0",
+    "amplify>=1.0,<1.7",
     "pyqubo>=1.4",
     "PuLP>=2.7",
     "pandas>=2.0",
