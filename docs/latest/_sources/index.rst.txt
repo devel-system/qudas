@@ -81,12 +81,14 @@ Welcome to Qudas's documentation!
    :maxdepth: 2
    :caption: リリースノート
 
+   whatsnew_0_3_0
    whatsnew_0_2_6
    whatsnew_0_2_5
    whatsnew_0_2_4
    whatsnew_0_2_3
    whatsnew_0_2_2
    whatsnew_0_2_1
+
 
 .. toctree::
    :maxdepth: 2
