@@ -228,6 +228,7 @@ class ApplicationEncodeStep(OptimizerStep):
         self,
         adapter_id: str,
         app_input: Optional[Dict[str, Any]] = None,
+        adapter_params: Optional[Dict[str, Any]] = None,
         **extra: Any,
     ) -> None:
         super().__init__()
@@ -235,6 +236,7 @@ class ApplicationEncodeStep(OptimizerStep):
             raise ValueError("adapter_id must be a non-empty str")
         self.adapter_id = adapter_id
         self.app_input = app_input
+        self.adapter_params = dict(adapter_params or {})
         self.extra = dict(extra)
 
     @classmethod
@@ -246,19 +248,24 @@ class ApplicationEncodeStep(OptimizerStep):
         from qudas.application import get_application_adapter
 
         try:
-            adapter = get_application_adapter(str(params["adapter_id"]))
+            adapter = get_application_adapter(
+                str(params["adapter_id"]),
+                **dict(params.get("adapter_params") or {}),
+            )
         except KeyError:
             return None
         return adapter.encode_io_contract
 
     @property
     def io_contract(self) -> Optional[StepIOContract]:
-        return self.resolve_io_contract({"adapter_id": self.adapter_id})
+        return self.resolve_io_contract(
+            {"adapter_id": self.adapter_id, "adapter_params": self.adapter_params}
+        )
 
     def optimize(self, X=None, y=None):
         from qudas.application import get_application_adapter
 
-        adapter = get_application_adapter(self.adapter_id)
+        adapter = get_application_adapter(self.adapter_id, **self.adapter_params)
         ctx = self.get_context() if hasattr(self, "get_context") else {}
         if not isinstance(ctx, dict):
             ctx = getattr(self, "global_params", None)
@@ -286,6 +293,7 @@ class ApplicationDecodeStep(OptimizerStep):
         self,
         adapter_id: str,
         app_input: Optional[Dict[str, Any]] = None,
+        adapter_params: Optional[Dict[str, Any]] = None,
         **extra: Any,
     ) -> None:
         super().__init__()
@@ -293,6 +301,7 @@ class ApplicationDecodeStep(OptimizerStep):
             raise ValueError("adapter_id must be a non-empty str")
         self.adapter_id = adapter_id
         self.app_input = app_input
+        self.adapter_params = dict(adapter_params or {})
         self.extra = dict(extra)
 
     @classmethod
@@ -304,19 +313,24 @@ class ApplicationDecodeStep(OptimizerStep):
         from qudas.application import get_application_adapter
 
         try:
-            adapter = get_application_adapter(str(params["adapter_id"]))
+            adapter = get_application_adapter(
+                str(params["adapter_id"]),
+                **dict(params.get("adapter_params") or {}),
+            )
         except KeyError:
             return None
         return adapter.decode_io_contract
 
     @property
     def io_contract(self) -> Optional[StepIOContract]:
-        return self.resolve_io_contract({"adapter_id": self.adapter_id})
+        return self.resolve_io_contract(
+            {"adapter_id": self.adapter_id, "adapter_params": self.adapter_params}
+        )
 
     def optimize(self, X=None, y=None):
         from qudas.application import get_application_adapter
 
-        adapter = get_application_adapter(self.adapter_id)
+        adapter = get_application_adapter(self.adapter_id, **self.adapter_params)
         ctx = self.get_context() if hasattr(self, "get_context") else {}
         if not isinstance(ctx, dict):
             ctx = getattr(self, "global_params", None) or {}

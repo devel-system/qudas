@@ -36,11 +36,44 @@ def _parse_edge(edge: Any, idx: int) -> Tuple[Any, Any, float]:
 
 @register_application_adapter("maxcut.network_partition")
 class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
-    """MaxCut による 2 グループ・ネットワーク分割アプリケーション Adapter。"""
+    """MaxCut による 2 グループ・ネットワーク分割アプリケーション Adapter。
+
+    Parameters
+    ----------
+    constraint_mode : str, default="post_hoc"
+        - ``"post_hoc"``: 既存の無制約 `MaxCutProblem` を解き、解取得後に
+          業務制約を評価する（制約は最適化問題の内部では強制されない）。
+        - ``"constrained"``: 業務制約を `MaxCutProblem` に組み込み
+          （構造制約の QUBO ペナルティ化、厳密探索の実行可能領域制限、
+          サンプルからの実行可能解選択）、制約充足解を探索する。
+    """
 
     adapter_id = "maxcut.network_partition"
     problem_id = "maxcut"
     schema_version = "1.0.0"
+
+    def __init__(self, *, constraint_mode: str = "post_hoc") -> None:
+        if constraint_mode not in ("post_hoc", "constrained"):
+            raise ValueError(
+                f"constraint_mode must be 'post_hoc' or 'constrained', got {constraint_mode!r}"
+            )
+        self.constraint_mode = constraint_mode
+
+    def get_adapter_parameters(self) -> Dict[str, Any]:
+        return {"constraint_mode": self.constraint_mode}
+
+    def execute(
+        self,
+        app_input: Dict[str, Any],
+        algorithm: Union[str, Any] = "classical.exact",
+        *,
+        constraint_mode: Optional[str] = None,
+        **params: Any,
+    ) -> Dict[str, Any]:
+        if constraint_mode is not None and constraint_mode != self.constraint_mode:
+            tmp = MaxCutNetworkPartitionAdapter(constraint_mode=constraint_mode)
+            return tmp.execute(app_input, algorithm, **params)
+        return super().execute(app_input, algorithm, **params)
 
     @property
     def input_schema(self) -> Dict[str, Any]:
@@ -257,17 +290,220 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         parsed_edges = [
             _parse_edge(edge, idx) for idx, edge in enumerate(app_input.get("edges") or [])
         ]
+        constraints = dict(app_input.get("constraints") or {})
+        enforce = self.constraint_mode == "constrained"
         # 既存の MaxCutProblem.from_edge_list を再利用（QUBO 変換の重複実装を行わない）
-        problem = MaxCutProblem.from_edge_list(parsed_edges, nodes=nodes)
+        problem = MaxCutProblem.from_edge_list(
+            parsed_edges,
+            nodes=nodes,
+            business_constraints=constraints if enforce else None,
+            enforce_constraints=enforce,
+        )
         problem.metadata = {
             **dict(problem.metadata or {}),
             **dict(app_input.get("metadata") or {}),
             "application": {
                 "adapter_id": self.adapter_id,
-                "constraints": dict(app_input.get("constraints") or {}),
+                "constraints": constraints,
+                "constraint_mode": self.constraint_mode,
+                "constraint_enforcement": (
+                    "in_problem_constraints" if enforce else "post_hoc_evaluation_only"
+                ),
             },
         }
         return problem
+
+    @staticmethod
+    def analyze_problem_feasibility(
+        nodes: List[Any],
+        edges: List[Tuple[Any, Any, float]],
+        constraints: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """業務制約の同時充足可能性（問題自体の構造的実行可能性）を独立判定する。"""
+        if not constraints:
+            return {"structurally_feasible": True, "conflicts": [], "reason": "ok"}
+
+        conflicts: List[str] = []
+        node_strs = [str(n) for n in nodes]
+        n_nodes = len(node_strs)
+        node_set = set(node_strs)
+
+        # Union-Find for must_group_together
+        parent = {s: s for s in node_strs}
+
+        def find(x: str) -> str:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        def union(a: str, b: str) -> None:
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        for pair in constraints.get("must_group_together") or []:
+            u, v = str(pair[0]), str(pair[1])
+            if u in node_set and v in node_set:
+                union(u, v)
+
+        comp_sizes: Dict[str, int] = {}
+        for s in node_strs:
+            r = find(s)
+            comp_sizes[r] = comp_sizes.get(r, 0) + 1
+
+        # pinned_groups per component
+        comp_pinned: Dict[str, int] = {}
+        for k, grp in (constraints.get("pinned_groups") or {}).items():
+            ks = str(k)
+            if ks not in node_set:
+                continue
+            r = find(ks)
+            g = int(grp)
+            if r in comp_pinned and comp_pinned[r] != g:
+                conflicts.append(
+                    f"pinned_groups conflict via must_group_together on component of {ks!r}"
+                )
+            else:
+                comp_pinned[r] = g
+
+        # Component graph for must_separate (2-coloring check)
+        comp_adj: Dict[str, set] = {r: set() for r in comp_sizes}
+        for pair in constraints.get("must_separate") or []:
+            u, v = str(pair[0]), str(pair[1])
+            if u not in node_set or v not in node_set:
+                continue
+            ru, rv = find(u), find(v)
+            if ru == rv:
+                conflicts.append(
+                    f"must_separate ({u!r}, {v!r}) contradicts must_group_together"
+                )
+            else:
+                comp_adj[ru].add(rv)
+                comp_adj[rv].add(ru)
+
+        # Bipartite 2-coloring of component graph
+        comp_color: Dict[str, Optional[int]] = {}
+        free_components: List[Tuple[int, int]] = []
+        fixed_a = 0
+        fixed_b = 0
+
+        from collections import deque
+
+        for root in comp_sizes:
+            if root in comp_color:
+                continue
+            # BFS connected component of components
+            queue = deque([root])
+            comp_color[root] = 0
+            cc_nodes = [root]
+            bipartite_ok = True
+            while queue:
+                cur = queue.popleft()
+                for nxt in comp_adj[cur]:
+                    if nxt not in comp_color:
+                        comp_color[nxt] = 1 - comp_color[cur]  # type: ignore[operator]
+                        comp_nodes_append = nxt
+                        cc_nodes.append(comp_nodes_append)
+                        queue.append(nxt)
+                    elif comp_color[nxt] == comp_color[cur]:
+                        bipartite_ok = False
+                        conflicts.append(
+                            "must_separate constraints form an odd cycle (not 2-partitionable)"
+                        )
+                        break
+                if not bipartite_ok:
+                    break
+
+            if not bipartite_ok:
+                continue
+
+            # Check pinned consistency within this connected component
+            side0_sz = sum(comp_sizes[r] for r in cc_nodes if comp_color[r] == 0)
+            side1_sz = sum(comp_sizes[r] for r in cc_nodes if comp_color[r] == 1)
+            orientations_possible = []
+            for flip in (0, 1):
+                ok = True
+                for r in cc_nodes:
+                    if r in comp_pinned:
+                        assigned = (comp_color[r] ^ flip)  # type: ignore[operator]
+                        if assigned != comp_pinned[r]:
+                            ok = False
+                            break
+                if ok:
+                    orientations_possible.append(flip)
+
+            if not orientations_possible:
+                conflicts.append(
+                    "pinned_groups and must_separate/must_group_together cannot be satisfied together"
+                )
+            elif len(orientations_possible) == 1:
+                flip = orientations_possible[0]
+                if flip == 0:
+                    fixed_a += side0_sz
+                    fixed_b += side1_sz
+                else:
+                    fixed_a += side1_sz
+                    fixed_b += side0_sz
+            else:
+                free_components.append((side0_sz, side1_sz))
+
+        # Check min_group_size feasibility via DP over free components
+        min_group = constraints.get("min_group_size")
+        if min_group is not None and not conflicts:
+            req_sz = int(min_group)
+            if 2 * req_sz > n_nodes:
+                conflicts.append(
+                    f"min_group_size={req_sz} impossible for {n_nodes} nodes"
+                )
+            else:
+                possible_a = {fixed_a}
+                for s0, s1 in free_components:
+                    possible_a = {a + s0 for a in possible_a} | {a + s1 for a in possible_a}
+                if not any(req_sz <= a <= n_nodes - req_sz for a in possible_a):
+                    conflicts.append(
+                        f"min_group_size={req_sz} cannot be satisfied under forced grouping/pinning constraints"
+                    )
+
+        # Check min_cut_weight upper bound & exact small-n check
+        min_cut = constraints.get("min_cut_weight")
+        if min_cut is not None and not conflicts:
+            req_cut = float(min_cut)
+            # Tight simple upper bound excluding edges forced into same group
+            max_ub = 0.0
+            for u, v, w in edges:
+                ru, rv = find(str(u)), find(str(v))
+                if ru == rv:
+                    continue
+                if ru in comp_pinned and rv in comp_pinned and comp_pinned[ru] == comp_pinned[rv]:
+                    continue
+                if w > 0:
+                    max_ub += w
+            if max_ub < req_cut - 1e-9:
+                conflicts.append(
+                    f"min_cut_weight={req_cut} exceeds maximum achievable cut weight ({max_ub})"
+                )
+            elif n_nodes <= 14:
+                # Exact check on small graphs
+                tmp_prob = MaxCutProblem(
+                    nodes=nodes,
+                    edges=edges,
+                    business_constraints=constraints,
+                    enforce_constraints=True,
+                )
+                bf = tmp_prob.classical_brute_force()
+                if not bf.get("feasible", False):
+                    conflicts.append(
+                        f"no partition achieves min_cut_weight={req_cut} while satisfying structural constraints"
+                    )
+
+        structurally_feasible = len(conflicts) == 0
+        reason = "ok" if structurally_feasible else "; ".join(dict.fromkeys(conflicts))
+        return {
+            "structurally_feasible": structurally_feasible,
+            "conflicts": list(dict.fromkeys(conflicts)),
+            "reason": reason,
+        }
 
     def _evaluate_business_constraints(
         self,
@@ -379,17 +615,44 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         biz_cons = self._evaluate_business_constraints(
             assignment, cut_val, constraints, list(problem.nodes)
         )
+        feas_info = self.analyze_problem_feasibility(
+            list(problem.nodes), list(problem.edges), constraints
+        )
         overall_feasible = (
             bool(reeval.get("feasible", True))
-            and bool(result.feasibility)
+            and (result.feasibility is not False)
             and bool(biz_cons["feasible"])
         )
+        structurally_feasible = bool(feas_info["structurally_feasible"])
+        if overall_feasible:
+            feasibility_status = "feasible"
+        elif not structurally_feasible:
+            feasibility_status = "problem_structurally_infeasible"
+        else:
+            feasibility_status = "solver_no_feasible_solution_found"
+
+        enforced = bool(getattr(problem, "enforce_constraints", False))
+        enforcement_mode = (
+            "in_problem_constraints" if enforced else "post_hoc_evaluation_only"
+        )
+        is_exact_alg = result.algorithm in ("classical.exact", "annealing.dimod_exact")
+        constrained_optimal_certified = bool(overall_feasible and is_exact_alg)
 
         reported_obj = (
             float(result.problem_objective)
             if result.problem_objective is not None
             else (float(result.objective_value) if result.objective_value is not None else cut_val)
         )
+
+        # 既存の cut_edges と独立再計算の整合性
+        recomputed_cut = sum(float(e["weight"]) for e in cut_edges)
+        violations = biz_cons["violations"] + [
+            str(v) for v in (reeval.get("constraints", {}).get("violations") or [])
+        ]
+        if not structurally_feasible:
+            for cmsg in feas_info["conflicts"]:
+                if cmsg not in violations:
+                    violations.append(cmsg)
 
         return {
             "adapter_id": self.adapter_id,
@@ -404,14 +667,23 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             "feasibility": overall_feasible,
             "constraint_checks": {
                 "feasible": overall_feasible,
+                "enforcement_mode": enforcement_mode,
+                "problem_structurally_feasible": structurally_feasible,
+                "feasibility_status": feasibility_status,
+                "structural_conflicts": list(feas_info["conflicts"]),
                 "checks": biz_cons["checks"],
-                "violations": biz_cons["violations"]
-                + [str(v) for v in (reeval.get("constraints", {}).get("violations") or [])],
+                "violations": violations,
             },
             "evaluation": {
                 "reported_objective": reported_obj,
                 "reevaluated_cut_value": cut_val,
-                "objective_consistent": abs(reported_obj - cut_val) <= 1e-6,
+                "independent_cut_value": recomputed_cut,
+                "objective_consistent": (
+                    abs(reported_obj - cut_val) <= 1e-6
+                    and abs(recomputed_cut - cut_val) <= 1e-6
+                ),
+                "is_valid_constrained_solution": overall_feasible,
+                "constrained_optimal_certified": constrained_optimal_certified,
                 "algorithm": result.algorithm,
                 "backend": result.backend,
                 "timing": result.timing.to_dict(),

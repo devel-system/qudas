@@ -95,12 +95,18 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         if hasattr(problem, "evaluate_constraints")
         else {"feasible": out.get("feasible", True)}
     )
-    prov = {"package": getattr(package, "algorithm_id", None), **_problem_provenance(problem)}
+    feas = bool(cons.get("feasible", out.get("feasible", True))) and bool(out.get("feasible", True))
+    prov = {
+        "package": getattr(package, "algorithm_id", None),
+        "constraints_enforced": bool(getattr(problem, "enforce_constraints", False)),
+        "problem_structurally_infeasible": bool(out.get("problem_structurally_infeasible", False)),
+        **_problem_provenance(problem),
+    }
     return QdExperimentResult(
         solution=sol,
         objective_value=obj,
         problem_objective=obj,
-        feasibility=cons.get("feasible", out.get("feasible", True)),
+        feasibility=feas,
         timing=TimingBreakdown(total_s=timer.elapsed(), classical_optimize_s=timer.elapsed()),
         backend="classical",
         algorithm="classical.exact",
@@ -139,11 +145,32 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
     energy = block_res.get("energy")
     num_reads = block_res.get("num_reads")
     reeval = problem.reevaluate(raw_sol)
+
+    constraints_enforced = bool(getattr(problem, "enforce_constraints", False))
+    feasible_sample_selected = bool(reeval["feasible"])
+    if constraints_enforced and not reeval["feasible"] and getattr(problem, "constraints", None):
+        try:
+            import dimod
+
+            bqm = ir.to_dimod_bqm()
+            sampleset = dimod.ExactSolver().sample(bqm)
+            for row in sampleset.data(["sample", "energy"]):
+                cand_reeval = problem.reevaluate(dict(row.sample))
+                if cand_reeval["feasible"]:
+                    reeval = cand_reeval
+                    energy = float(row.energy)
+                    feasible_sample_selected = True
+                    break
+        except Exception:  # noqa: BLE001
+            pass
+
     prov = {
         "package": getattr(package, "algorithm_id", None),
         "bit_order": str(block_res.get("bit_order") or "variable_keyed"),
         "variable_order": list(getattr(problem, "variables", [])),
         "constant_offset": const_offset,
+        "constraints_enforced": constraints_enforced,
+        "feasible_sample_found": feasible_sample_selected,
         **_problem_provenance(problem),
     }
     return QdExperimentResult(
@@ -274,9 +301,32 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
             top = max(counts.items(), key=lambda kv: kv[1])[0]
             best_sol = bitstring_to_sol(top)
 
-    # 最終解を問題目的で再評価
+    # 最終解を問題目的で再評価（制約違反もチェック）
     assert best_sol is not None
-    final_obj = float(problem.evaluate(best_sol))
+    reeval = problem.reevaluate(best_sol) if hasattr(problem, "reevaluate") else {
+        "solution": best_sol,
+        "objective": float(problem.evaluate(best_sol)),
+        "feasible": True,
+    }
+    constraints_enforced = bool(getattr(problem, "enforce_constraints", False))
+    feasible_sample_found = bool(reeval.get("feasible", True))
+    if constraints_enforced and not feasible_sample_found and best_counts:
+        # 測定されたサンプル群のうち制約を満たす最良サンプルを探索
+        best_feas_sol = None
+        best_feas_obj = float("-inf")
+        for bits_cand, _cnt in sorted(best_counts.items(), key=lambda kv: kv[1], reverse=True):
+            cand_sol = bitstring_to_sol(bits_cand)
+            cand_reeval = problem.reevaluate(cand_sol)
+            if cand_reeval.get("feasible", False) and float(cand_reeval["objective"]) > best_feas_obj:
+                best_feas_obj = float(cand_reeval["objective"])
+                best_feas_sol = cand_sol
+                reeval = cand_reeval
+        if best_feas_sol is not None:
+            best_sol = best_feas_sol
+            feasible_sample_found = True
+
+    final_obj = float(reeval["objective"])
+    final_feas = bool(reeval.get("feasible", True))
     gate_count = int(best_qc.size()) if best_qc is not None else n + p * (3 * len(edges) + n)
     circuit_depth = int(best_qc.depth()) if best_qc is not None else None
 
@@ -300,6 +350,8 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         "note": "educational/sample",
         "bit_order": "little_endian",
         "variable_order": list(var_names),
+        "constraints_enforced": constraints_enforced,
+        "feasible_sample_found": feasible_sample_found,
         **_problem_provenance(problem),
     }
 
@@ -307,7 +359,7 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         solution=best_sol,
         objective_value=final_obj,
         problem_objective=final_obj,
-        feasibility=True,
+        feasibility=final_feas,
         sampling_distribution=best_counts,
         timing=TimingBreakdown(
             total_s=timer.elapsed(),

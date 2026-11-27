@@ -8,6 +8,7 @@ from .base import (
     list_application_adapters,
     register_application_adapter,
 )
+from .knapsack import KnapsackResourceAllocationAdapter
 from .maxcut import MaxCutNetworkPartitionAdapter
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "list_application_adapters",
     "register_application_adapter",
     "MaxCutNetworkPartitionAdapter",
+    "KnapsackResourceAllocationAdapter",
 ]

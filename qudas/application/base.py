@@ -287,6 +287,10 @@ class ApplicationAdapter(ABC):
         )
         return app_output
 
+    def get_adapter_parameters(self) -> Dict[str, Any]:
+        """Adapter 復元時に `get_application_adapter(adapter_id, **params)` へ渡す設定。"""
+        return {}
+
     def execute(
         self,
         app_input: Dict[str, Any],
@@ -316,6 +320,7 @@ class ApplicationAdapter(ABC):
 
         deps: List[str] = ["qudas"]
         alg_params = dict(algorithm_params or {})
+        adapter_params = self.get_adapter_parameters()
 
         if isinstance(algorithm, QdAlgorithm):
             alg_id = algorithm.algorithm_id
@@ -390,10 +395,16 @@ class ApplicationAdapter(ABC):
                 "three_layer_io": True,
             },
         )
+        encode_params: Dict[str, Any] = {"adapter_id": self.adapter_id}
+        decode_params: Dict[str, Any] = {"adapter_id": self.adapter_id}
+        if adapter_params:
+            encode_params["adapter_params"] = dict(adapter_params)
+            decode_params["adapter_params"] = dict(adapter_params)
+
         model.add_node(
             "encode",
             "qudas.application.encode",
-            parameters={"adapter_id": self.adapter_id},
+            parameters=encode_params,
             input_contract=self.input_contract,
             output_contract=self.problem_contract,
             metadata={"layer": IOLayer.APPLICATION.value},
@@ -409,7 +420,7 @@ class ApplicationAdapter(ABC):
         model.add_node(
             "decode",
             "qudas.application.decode",
-            parameters={"adapter_id": self.adapter_id},
+            parameters=decode_params,
             input_contract=self.result_contract,
             output_contract=self.output_contract,
             metadata={"layer": IOLayer.APPLICATION.value},

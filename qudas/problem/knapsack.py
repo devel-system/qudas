@@ -31,6 +31,8 @@ class KnapsackProblem(BinaryOptimizationProblem):
         capacity: float,
         penalty: Optional[float] = None,
         metadata: Optional[Dict[str, Any]] = None,
+        business_constraints: Optional[Dict[str, Any]] = None,
+        enforce_constraints: bool = False,
     ) -> None:
         if len(values) != len(weights):
             raise ValueError("values and weights must have same length")
@@ -38,6 +40,8 @@ class KnapsackProblem(BinaryOptimizationProblem):
         self.weights = [float(w) for w in weights]
         self.capacity = float(capacity)
         self.n = len(values)
+        self.business_constraints: Dict[str, Any] = dict(business_constraints or {})
+        self.enforce_constraints = bool(enforce_constraints)
         # ペナルティは価値スケールより十分大きく
         self.penalty = float(
             penalty if penalty is not None else (sum(abs(v) for v in self.values) + 1.0) * 10
@@ -101,7 +105,7 @@ class KnapsackProblem(BinaryOptimizationProblem):
             for b, wb in linear_terms[i + 1 :]:
                 add(a, b, 2.0 * P * wa * wb)
 
-        constraints = [
+        constraints: List[Dict[str, Any]] = [
             {
                 "kind": "linear_le",
                 "name": "capacity",
@@ -109,6 +113,49 @@ class KnapsackProblem(BinaryOptimizationProblem):
                 "bound": self.capacity,
             }
         ]
+        if self.enforce_constraints and self.business_constraints:
+            for idx in self.business_constraints.get("required_indices") or []:
+                ii = int(idx)
+                if 0 <= ii < self.n:
+                    add(item_vars[ii], item_vars[ii], -P)
+                    self.constant += P
+                    constraints.append(
+                        {
+                            "kind": "linear_eq",
+                            "name": f"required_item[{ii}]",
+                            "weights": {item_vars[ii]: 1.0},
+                            "bound": 1.0,
+                        }
+                    )
+            for idx in self.business_constraints.get("excluded_indices") or []:
+                ii = int(idx)
+                if 0 <= ii < self.n:
+                    add(item_vars[ii], item_vars[ii], P)
+                    constraints.append(
+                        {
+                            "kind": "linear_eq",
+                            "name": f"excluded_item[{ii}]",
+                            "weights": {item_vars[ii]: 1.0},
+                            "bound": 0.0,
+                        }
+                    )
+            if self.business_constraints.get("max_items") is not None:
+                constraints.append(
+                    {
+                        "kind": "linear_le",
+                        "name": "max_items",
+                        "weights": {item_vars[i]: 1.0 for i in range(self.n)},
+                        "bound": int(self.business_constraints["max_items"]),
+                    }
+                )
+            if self.business_constraints.get("min_total_value") is not None:
+                constraints.append(
+                    {
+                        "kind": "min_total_value",
+                        "name": "min_total_value",
+                        "bound": float(self.business_constraints["min_total_value"]),
+                    }
+                )
         return variables, qubo, constraints
 
     def decode(self, raw_solution: Any) -> Dict[str, Any]:
@@ -146,7 +193,17 @@ class KnapsackProblem(BinaryOptimizationProblem):
             sol = {f"x{i}": 1 if i in solution["selected_items"] else 0 for i in range(self.n)}
         else:
             sol = solution
-        return super().evaluate_constraints(sol)
+        res = super().evaluate_constraints(sol)
+        violations = list(res.get("violations") or [])
+        for c in self.constraints:
+            if c.get("kind") == "min_total_value":
+                bound = float(c.get("bound", 0.0))
+                val = self.evaluate(sol)
+                if val < bound - 1e-9:
+                    violations.append(
+                        {"constraint": c.get("name", "min_total_value"), "value": val, "bound": bound}
+                    )
+        return {"feasible": len(violations) == 0, "violations": violations}
 
     def classical_brute_force(self) -> Dict[str, Any]:
         if self.n > 20:
@@ -158,10 +215,13 @@ class KnapsackProblem(BinaryOptimizationProblem):
             weight = sum(self.weights[i] for i in selected)
             if weight > self.capacity + 1e-9:
                 continue
+            assignment = {f"x{i}": (mask >> i) & 1 for i in range(self.n)}
+            if self.enforce_constraints and self.constraints:
+                if not self.evaluate_constraints(assignment)["feasible"]:
+                    continue
             val = sum(self.values[i] for i in selected)
             if val > best_val:
                 best_val = val
-                assignment = {f"x{i}": (mask >> i) & 1 for i in range(self.n)}
                 best = {
                     "solution": {
                         "assignment": assignment,
@@ -172,10 +232,22 @@ class KnapsackProblem(BinaryOptimizationProblem):
                     "objective": val,
                     "feasible": True,
                 }
+        if not best:
+            return {
+                "solution": {
+                    "assignment": {f"x{i}": 0 for i in range(self.n)},
+                    "selected_items": [],
+                    "total_value": 0.0,
+                    "total_weight": 0.0,
+                },
+                "objective": 0.0,
+                "feasible": False,
+                "problem_structurally_infeasible": True,
+            }
         return best
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        data: Dict[str, Any] = {
             "problem_id": self.problem_id,
             "sense": self.sense,
             "values": self.values,
@@ -184,6 +256,10 @@ class KnapsackProblem(BinaryOptimizationProblem):
             "penalty": self.penalty,
             "metadata": self.metadata,
         }
+        if self.business_constraints or self.enforce_constraints:
+            data["business_constraints"] = self.business_constraints
+            data["enforce_constraints"] = self.enforce_constraints
+        return data
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "KnapsackProblem":
@@ -193,4 +269,6 @@ class KnapsackProblem(BinaryOptimizationProblem):
             capacity=data["capacity"],
             penalty=data.get("penalty"),
             metadata=data.get("metadata"),
+            business_constraints=data.get("business_constraints"),
+            enforce_constraints=bool(data.get("enforce_constraints", False)),
         )
