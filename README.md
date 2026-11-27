@@ -24,10 +24,12 @@ Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、
 
 ### 実装状況と既知の制限（要約）
 
-本ツリーは正式版 **v0.3.0** です。PyPI 現行最新は `0.2.6`（公開前）です。現状の正確な状態:
+本ツリーは **v0.3.1（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。現状の正確な状態:
 
 | 領域 | 状態 |
 |------|------|
+| Unified API / Algorithm クラス / Metrics / Visualization | `qudas.algorithms`（`ClassicalExact` / `DimodExact` / `QAOA`）、`qudas.metrics`（型付き `MetricSpec`）、`compare_experiments`（`QdComparisonResult`）、`result.visualize()` / `comparison.visualize()`、`QdPipeline` 組み込み・`to_model()` を実装。ガイドは [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md) |
+| 3階層統一 I/O Contract | Algorithm 層の最小 Contract（`DataContract` / `StepIOContract` / `ContractViolationError`）と全体仕様 [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md) を整備。汎用 Application Adapter・DAG 静的型検証は v0.3.2 計画 |
 | 異種 SDK 間の互換性 | Conversion Graph / Capability / 意味保存検証を実装。OpenQASM2 対応、OpenQASM3 は部分対応。QIR は Adapter Contract のみ。Gate↔Annealing 任意変換は unsupported |
 | Pipeline Model の保存・再実行 | `QdPipelineModel` の JSON Round-trip・検証・再実行を実装。Branch / Join / Sub-Pipeline / 論理 Parallel 対応。分散 Scheduler は非目標。秘密情報の Model 埋め込みは拒否 |
 | Problem Library | MaxCut / Knapsack / TSP を実装。複数 Algorithm で再利用可能。Graph Coloring 等は未実装 |
@@ -87,24 +89,33 @@ v0.3.0 時点の概念図です（GitHub 上の README では下記パスの画�
 ### 1-3. クイックスタート
 以下では代表的なユースケースを抜粋します。詳細は [examples/](examples/) および [docs/guides/](docs/guides/) も参照してください。
 
-#### 1-3-0. Problem → Algorithm → 比較（新機能）
+#### 1-3-0. Problem → Algorithm → 比較・Pipeline・可視化（v0.3.1 Unified API）
 ```python
+from qudas import QdPipeline, metrics
+from qudas.algorithms import ClassicalExact, DimodExact, QAOA
+from qudas.api import solve, compare_experiments
 from qudas.problem import MaxCutProblem
-from qudas.api import solve, compare
-from qudas.algorithm import AlgorithmPackage, get_algorithm
 
 problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
-print(solve(problem, "classical.exact").problem_objective)
-print(solve(problem, "annealing.dimod_exact").problem_objective)
 
-# Pipeline Model / Algorithm Package の保存と再利用
-pkg = AlgorithmPackage.from_spec(get_algorithm("annealing.dimod_exact"))
-pkg.save("annealing.json")
-other = MaxCutProblem.from_edge_list([(0, 1), (1, 2)])
-print(AlgorithmPackage.load("annealing.json").run(other).problem_objective)
+# 1. Algorithm クラスによる単独実行（従来の文字列 ID "classical.exact" 等も継続利用可能）
+solver = QAOA(p=1, shots=256, opt_steps=5, seed=42)
+result = solve(problem, solver)
+print(result.problem_objective)
+
+# 2. 複数アルゴリズムの型付き比較と Metrics・可視化
+comparison = compare_experiments(
+    problem,
+    algorithms=[ClassicalExact(), DimodExact(), solver],
+)
+comparison.visualize(metrics=[metrics.problem_objective, metrics.total_time], show=False)
+
+# 3. 同一 Algorithm を Pipeline Step として組み込み + Pipeline Model 保存
+pipeline = QdPipeline([("solver", solver)])
+pipe_result = pipeline.optimize(problem)["solver"]
 ```
 
-比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py)
+サンプル: [`examples/maxcut_unified_v031.py`](examples/maxcut_unified_v031.py) / 従来比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py) / ガイド: [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md)
 
 #### 1-3-1. QuData の生成
 ```python

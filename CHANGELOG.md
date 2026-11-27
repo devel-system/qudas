@@ -13,7 +13,23 @@
 
 ## [Unreleased]
 
-（なし — 次世代機能は 0.3.0 に取り込み済み）
+（ローカル開発ブランチ上で v0.3.1 を整備中。審査完了まで未公開）
+
+---
+
+## [0.3.1] - 2026-11-27 (local checkpoint, unpublished)
+### Added
+- **3階層統一 I/O Contract 基礎** (`qudas.core.contract`): `IOLayer`, `DataContract`, `StepIOContract`, `ContractViolationError` および設計仕様書 `docs/architecture/io-contract.md`
+- **Algorithm クラス API** (`qudas.algorithms`): 型注釈・パラメータ検証・設定/状態分離・JSON 互換を備えた `QdAlgorithm`, `ClassicalExact`, `DimodExact`, `QAOA`, `register_custom_algorithm`
+- **共通 Metrics** (`qudas.metrics`): `MetricSpec`, `MetricDirection`, `register_metric`, `validate_metric_comparison`、組み込み 9 指標（`problem_objective`, `total_time`, `qpu_time`, `feasibility`, `minimized_energy`, `num_qubits`, `gate_count`, `circuit_depth`, `shots`）
+- **型付き比較と可視化統合** (`qudas.result`, `qudas.api`): `compare_experiments()` → `QdComparisonResult`、`QdExperimentResult.visualize()`、`QdComparisonResult.visualize()`（既存 `QdGateOutput.visualize()` / `QdAnnealingOutput.visualize()` へ優先委譲）
+- **Pipeline 統合**: `AlgorithmStepAdapter`、`QdPipeline([("solver", QAOA(...))])`、`QdPipeline.to_model()`、シリアライズ可能 Step `qudas.algorithm.runner`
+- ガイド・サンプル: `docs/guides/v0.3.1-unified-api.md`, `examples/maxcut_unified_v031.py`
+
+### Changed
+- `qudas.api.solve` / `solve_many` / `compare` が文字列 ID に加え `QdAlgorithm` インスタンスも受理するよう拡張（既存 API 完全互換）
+- `QdGateOutput.visualize()` / `QdAnnealingOutput.visualize()` に任意引数 `show` / `save_path` と Figure 返却を追加（引数なし呼び出し完全互換）
+- `qaoa.qiskit` runner が実回路から `gate_count` / `circuit_depth` を算出し、`raw["gate_output"]` と問題 `provenance` を付与するよう改善
 
 ---
 
