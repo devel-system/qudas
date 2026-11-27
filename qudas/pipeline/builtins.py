@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from qudas.core.contract import make_problem_input_contract
+from qudas.core.contract import (
+    StepIOContract,
+    make_experiment_result_contract,
+    make_problem_input_contract,
+)
 from qudas.pipeline.artifacts import ArtifactBase
 from qudas.pipeline.base import QdBaseStep, OptimizerStep
 from qudas.pipeline.registry import register_builtin
@@ -46,6 +50,11 @@ class ClassicalExactStep(OptimizerStep):
         ["maxcut", "knapsack", "tsp", "binary_optimization"],
         required_attrs=("evaluate", "classical_brute_force"),
     )
+    _output_contract = make_experiment_result_contract()
+    io_contract = StepIOContract(
+        input_contract=_contract,
+        output_contract=_output_contract,
+    )
 
     def __init__(self, **params: Any) -> None:
         super().__init__()
@@ -78,6 +87,11 @@ class AnnealingDimodStep(OptimizerStep):
         ["maxcut", "knapsack", "tsp", "binary_optimization"],
         required_attrs=("evaluate", "to_model", "reevaluate"),
     )
+    _output_contract = make_experiment_result_contract()
+    io_contract = StepIOContract(
+        input_contract=_contract,
+        output_contract=_output_contract,
+    )
 
     def __init__(self, **params: Any) -> None:
         super().__init__()
@@ -109,6 +123,11 @@ class QaoaQiskitStep(OptimizerStep):
         ["maxcut"],
         required_attrs=("evaluate", "nodes", "edges", "cut_value"),
         semantics={"bit_order": "little_endian"},
+    )
+    _output_contract = make_experiment_result_contract()
+    io_contract = StepIOContract(
+        input_contract=_contract,
+        output_contract=_output_contract,
     )
 
     def __init__(self, **params: Any) -> None:
@@ -152,6 +171,39 @@ class RegisteredAlgorithmStep(OptimizerStep):
         merged = dict(algorithm_params or {})
         merged.update(extra)
         self.algorithm_params = merged
+
+    @classmethod
+    def resolve_io_contract(
+        cls, params: Optional[Dict[str, Any]] = None
+    ) -> Optional[StepIOContract]:
+        if not params:
+            return None
+        alg_id = params.get("algorithm_id")
+        if not alg_id:
+            return None
+        from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
+
+        if alg_id in ALGORITHM_CLASS_REGISTRY:
+            alg_cls = ALGORITHM_CLASS_REGISTRY[alg_id]
+            return alg_cls().io_contract
+        from qudas.algorithm.registry import ALGORITHM_REGISTRY
+
+        if alg_id in ALGORITHM_REGISTRY:
+            spec = ALGORITHM_REGISTRY[alg_id]
+            in_c = (
+                make_problem_input_contract(spec.supported_problems)
+                if spec.supported_problems
+                else make_problem_input_contract([])
+            )
+            return StepIOContract(
+                input_contract=in_c,
+                output_contract=make_experiment_result_contract(),
+            )
+        return None
+
+    @property
+    def io_contract(self) -> Optional[StepIOContract]:
+        return self.resolve_io_contract({"algorithm_id": self.algorithm_id})
 
     def optimize(self, X=None, y=None) -> QdExperimentResult:
         from qudas.algorithm.package import AlgorithmPackage

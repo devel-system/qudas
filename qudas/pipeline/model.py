@@ -6,15 +6,40 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
+import importlib.util
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, TYPE_CHECKING, Union
 
-from qudas.model.schema import SCHEMA_VERSION, ModelType
+from qudas.core.contract import ContractViolationError, DataContract, StepIOContract
 from qudas.model.envelope import QdModelEnvelope
+from qudas.model.schema import SCHEMA_VERSION, ModelType
 
 from .registry import ComponentRegistry, default_registry
+
+if TYPE_CHECKING:
+    from .typed import PipelineContractReport
+
+_SECRET_KEYS = frozenset(
+    {"token", "api_key", "password", "secret", "access_token", "private_key"}
+)
+
+
+def _find_secret_paths(obj: Any, prefix: str = "") -> List[str]:
+    """辞書・リスト構造から認証情報キーを再帰的に検出する。"""
+    found: List[str] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            key_str = str(k)
+            path = f"{prefix}.{key_str}" if prefix else key_str
+            if key_str.lower() in _SECRET_KEYS:
+                found.append(path)
+            else:
+                found.extend(_find_secret_paths(v, path))
+    elif isinstance(obj, (list, tuple)):
+        for idx, item in enumerate(obj):
+            found.extend(_find_secret_paths(item, f"{prefix}[{idx}]"))
+    return found
 
 
 @dataclass
@@ -25,24 +50,49 @@ class QdPipelineNode:
     type_id: str
     parameters: Dict[str, Any] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
+    input_contract: Optional[DataContract] = None
+    output_contract: Optional[DataContract] = None
+
+    @property
+    def io_contract(self) -> Optional[StepIOContract]:
+        if self.input_contract is not None and self.output_contract is not None:
+            return StepIOContract(self.input_contract, self.output_contract)
+        return None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d: Dict[str, Any] = {
             "id": self.id,
             "type_id": self.type_id,
             "parameters": self.parameters,
             "metadata": self.metadata,
         }
+        if self.input_contract is not None:
+            d["input_contract"] = self.input_contract.to_schema_dict()
+        if self.output_contract is not None:
+            d["output_contract"] = self.output_contract.to_schema_dict()
+        return d
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "QdPipelineNode":
         if "id" not in data or "type_id" not in data:
             raise ValueError("Node requires 'id' and 'type_id'")
+        in_c = data.get("input_contract")
+        out_c = data.get("output_contract")
         return cls(
             id=str(data["id"]),
             type_id=str(data["type_id"]),
             parameters=dict(data.get("parameters") or {}),
             metadata=dict(data.get("metadata") or {}),
+            input_contract=(
+                DataContract.from_schema_dict(in_c)
+                if isinstance(in_c, dict)
+                else in_c
+            ),
+            output_contract=(
+                DataContract.from_schema_dict(out_c)
+                if isinstance(out_c, dict)
+                else out_c
+            ),
         )
 
 
@@ -53,11 +103,32 @@ class QdPipelineEdge:
     source: str
     target: str
     label: Optional[str] = None
+    source_port: Optional[str] = None
+    target_port: Optional[str] = None
+    allow_conversion: bool = False
+    allow_approximate: bool = False
+    allow_problem_level: bool = False
+    converter_id: Optional[str] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"source": self.source, "target": self.target}
         if self.label is not None:
             d["label"] = self.label
+        if self.source_port is not None:
+            d["source_port"] = self.source_port
+        if self.target_port is not None:
+            d["target_port"] = self.target_port
+        if self.allow_conversion:
+            d["allow_conversion"] = True
+        if self.allow_approximate:
+            d["allow_approximate"] = True
+        if self.allow_problem_level:
+            d["allow_problem_level"] = True
+        if self.converter_id is not None:
+            d["converter_id"] = self.converter_id
+        if self.metadata:
+            d["metadata"] = dict(self.metadata)
         return d
 
     @classmethod
@@ -68,6 +139,13 @@ class QdPipelineEdge:
             source=str(data["source"]),
             target=str(data["target"]),
             label=data.get("label"),
+            source_port=data.get("source_port"),
+            target_port=data.get("target_port"),
+            allow_conversion=bool(data.get("allow_conversion", False)),
+            allow_approximate=bool(data.get("allow_approximate", False)),
+            allow_problem_level=bool(data.get("allow_problem_level", False)),
+            converter_id=data.get("converter_id"),
+            metadata=dict(data.get("metadata") or {}),
         )
 
 
@@ -130,6 +208,9 @@ class QdPipelineModel:
         type_id: str,
         parameters: Optional[Dict[str, Any]] = None,
         metadata: Optional[Dict[str, Any]] = None,
+        *,
+        input_contract: Optional[DataContract] = None,
+        output_contract: Optional[DataContract] = None,
     ) -> "QdPipelineModel":
         if any(n.id == node_id for n in self.nodes):
             raise ValueError(f"Duplicate node id: {node_id}")
@@ -139,17 +220,43 @@ class QdPipelineModel:
                 type_id=type_id,
                 parameters=dict(parameters or {}),
                 metadata=dict(metadata or {}),
+                input_contract=input_contract,
+                output_contract=output_contract,
             )
         )
         return self
 
     def add_edge(
-        self, source: str, target: str, label: Optional[str] = None
+        self,
+        source: str,
+        target: str,
+        label: Optional[str] = None,
+        *,
+        source_port: Optional[str] = None,
+        target_port: Optional[str] = None,
+        allow_conversion: bool = False,
+        allow_approximate: bool = False,
+        allow_problem_level: bool = False,
+        converter_id: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> "QdPipelineModel":
         ids = {n.id for n in self.nodes}
         if source not in ids or target not in ids:
             raise ValueError(f"Edge endpoints must exist: {source} -> {target}")
-        self.edges.append(QdPipelineEdge(source=source, target=target, label=label))
+        self.edges.append(
+            QdPipelineEdge(
+                source=source,
+                target=target,
+                label=label,
+                source_port=source_port,
+                target_port=target_port,
+                allow_conversion=allow_conversion,
+                allow_approximate=allow_approximate,
+                allow_problem_level=allow_problem_level,
+                converter_id=converter_id,
+                metadata=dict(metadata or {}),
+            )
+        )
         return self
 
     def with_parameters(self, **updates: Any) -> "QdPipelineModel":
@@ -167,7 +274,33 @@ class QdPipelineModel:
         raise KeyError(f"Unknown node id: {node_id}")
 
     # ---- 検証 ---------------------------------------------------------
-    def validate(self, registry: Optional[ComponentRegistry] = None) -> List[str]:
+    def validate_contracts(
+        self,
+        registry: Optional[ComponentRegistry] = None,
+        *,
+        strict: bool = False,
+        allow_approximate: bool = False,
+        allow_problem_level: bool = False,
+    ) -> "PipelineContractReport":
+        """Pipeline Model 全体の I/O Contract および DAG エッジ整合性を検証する。"""
+        from .typed import validate_pipeline_model_contracts
+
+        return validate_pipeline_model_contracts(
+            self,
+            registry=registry or default_registry,
+            strict=strict,
+            allow_approximate=allow_approximate,
+            allow_problem_level=allow_problem_level,
+        )
+
+    def validate(
+        self,
+        registry: Optional[ComponentRegistry] = None,
+        *,
+        strict_contracts: bool = False,
+        allow_approximate: bool = False,
+        allow_problem_level: bool = False,
+    ) -> List[str]:
         """妥当性検証。エラー文字列のリスト（空なら OK）。"""
         registry = registry or default_registry
         errors: List[str] = []
@@ -239,11 +372,103 @@ class QdPipelineModel:
                 if dfs(i):
                     errors.append("Pipeline graph contains a cycle")
                     break
-        # 秘密情報の混入チェック
-        for banned in ("token", "api_key", "password", "secret"):
-            if banned in (self.parameters or {}) or banned in (self.context or {}):
-                errors.append(f"Refusing to store secret field in model: {banned}")
+
+        # 秘密情報の混入チェック（model 全体・各 node 再帰）
+        for secret_path in _find_secret_paths(self.parameters, "parameters"):
+            errors.append(f"Refusing to store secret field in model: {secret_path}")
+        for secret_path in _find_secret_paths(self.context, "context"):
+            errors.append(f"Refusing to store secret field in model: {secret_path}")
+        for secret_path in _find_secret_paths(self.metadata, "metadata"):
+            errors.append(f"Refusing to store secret field in model: {secret_path}")
+        for n in self.nodes:
+            for sp in _find_secret_paths(n.parameters, f"nodes.{n.id}.parameters"):
+                errors.append(f"Refusing to store secret field in model: {sp}")
+            for sp in _find_secret_paths(n.metadata, f"nodes.{n.id}.metadata"):
+                errors.append(f"Refusing to store secret field in model: {sp}")
+
+        # Typed Pipeline Contract / DAG エッジ整合性検証
+        if self.nodes:
+            contract_report = self.validate_contracts(
+                registry=registry,
+                strict=strict_contracts,
+                allow_approximate=allow_approximate,
+                allow_problem_level=allow_problem_level,
+            )
+            errors.extend(contract_report.errors)
+
         return errors
+
+    def check_environment_compatibility(
+        self,
+        registry: Optional[ComponentRegistry] = None,
+    ) -> Dict[str, Any]:
+        """異環境での再実行に必要な Component / Algorithm / Adapter / 依存を確認する。"""
+        registry = registry or default_registry
+        missing_components: List[str] = []
+        missing_algorithms: List[str] = []
+        missing_adapters: List[str] = []
+        missing_dependencies: List[str] = []
+        warnings: List[str] = []
+
+        def _check_nodes(model: "QdPipelineModel") -> None:
+            for n in model.nodes:
+                if n.type_id == "qudas.subpipeline":
+                    sub_raw = (n.parameters or {}).get("model") or (n.parameters or {}).get(
+                        "pipeline_model"
+                    )
+                    if isinstance(sub_raw, QdPipelineModel):
+                        _check_nodes(sub_raw)
+                    elif isinstance(sub_raw, dict):
+                        _check_nodes(QdPipelineModel.from_dict(sub_raw))
+                    continue
+                if not registry.has(n.type_id):
+                    missing_components.append(f"{n.id}:{n.type_id}")
+                if n.type_id == "qudas.algorithm.runner":
+                    alg_id = (n.parameters or {}).get("algorithm_id")
+                    if alg_id:
+                        from qudas.algorithm.registry import ALGORITHM_REGISTRY
+                        from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
+
+                        if (
+                            alg_id not in ALGORITHM_CLASS_REGISTRY
+                            and alg_id not in ALGORITHM_REGISTRY
+                        ):
+                            missing_algorithms.append(str(alg_id))
+                if n.type_id in ("qudas.application.encode", "qudas.application.decode"):
+                    adapter_id = (n.parameters or {}).get("adapter_id")
+                    if adapter_id:
+                        from qudas.application.base import APPLICATION_ADAPTER_REGISTRY
+
+                        if adapter_id not in APPLICATION_ADAPTER_REGISTRY:
+                            missing_adapters.append(str(adapter_id))
+
+        _check_nodes(self)
+
+        pkg_import_map = {
+            "qiskit-aer": "qiskit_aer",
+            "scikit-learn": "sklearn",
+            "PuLP": "pulp",
+        }
+        for dep in self.dependencies:
+            mod_name = pkg_import_map.get(dep, dep.replace("-", "_"))
+            if importlib.util.find_spec(mod_name) is None:
+                missing_dependencies.append(dep)
+
+        compatible = (
+            not missing_components
+            and not missing_algorithms
+            and not missing_adapters
+            and not missing_dependencies
+        )
+        return {
+            "compatible": compatible,
+            "missing_components": missing_components,
+            "missing_algorithms": missing_algorithms,
+            "missing_adapters": missing_adapters,
+            "missing_dependencies": missing_dependencies,
+            "execution_requirements": dict(self.execution_requirements),
+            "warnings": warnings,
+        }
 
     # ---- シリアライズ -------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
@@ -295,6 +520,10 @@ class QdPipelineModel:
             input_schema=self.input_schema,
             output_schema=self.output_schema,
             parameters=self.parameters,
+            dependencies=list(self.dependencies),
+            backend_requirements=list(
+                (self.execution_requirements or {}).get("backend_capabilities") or []
+            ),
             metadata=self.metadata,
         )
 
@@ -350,7 +579,10 @@ class QdPipelineModel:
             return True
         if any(n.type_id == "qudas.subpipeline" for n in self.nodes):
             return True
-        if any((n.metadata or {}).get("role") in ("branch", "join", "subpipeline") for n in self.nodes):
+        if any(
+            (n.metadata or {}).get("role") in ("branch", "join", "subpipeline")
+            for n in self.nodes
+        ):
             return True
         return False
 
@@ -363,6 +595,15 @@ class QdPipelineModel:
         """
         registry = registry or default_registry
         errors = self.validate(registry)
+        contract_report = (
+            self.validate_contracts(registry=registry) if self.nodes else None
+        )
+        if contract_report and contract_report.errors:
+            raise ContractViolationError(
+                "Invalid pipeline contracts: " + "; ".join(contract_report.errors),
+                violations=contract_report.errors,
+            )
+
         hard = [
             e
             for e in errors
@@ -385,15 +626,20 @@ class QdPipelineModel:
 
         node_map = {n.id: n for n in self.nodes}
         steps = []
+        node_contracts: Dict[str, StepIOContract] = {}
         for nid in self.ordered_node_ids():
             node = node_map[nid]
             # グローバル parameters をノードへマージ（ノード優先）
             params = dict(self.parameters)
             params.update(node.parameters)
             instance = registry.create(node.type_id, params)
+            if node.io_contract is not None and not hasattr(instance, "io_contract"):
+                node_contracts[nid] = node.io_contract
             steps.append((nid, instance))
 
         pipe = QdPipeline(steps)
+        if node_contracts:
+            pipe._step_contracts.update(node_contracts)
         if self.context:
             pipe.set_context(dict(self.context))
         # 明示ループ
@@ -416,9 +662,10 @@ class QdPipelineModel:
         parallel_workers: int = 0,
     ) -> Any:
         """materialize して fit/optimize/predict を実行。"""
-        if self.needs_advanced_runtime() or self.control_flow.kind == "loop" and (
-            self.control_flow.details or {}
-        ).get("terminate_when"):
+        if self.needs_advanced_runtime() or (
+            self.control_flow.kind == "loop"
+            and (self.control_flow.details or {}).get("terminate_when")
+        ):
             from .runtime import AdvancedPipelineRuntime
 
             rt = AdvancedPipelineRuntime(

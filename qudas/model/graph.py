@@ -279,6 +279,62 @@ class ConversionGraph:
         )
         return current, report
 
+    def safe_convert(
+        self,
+        obj: Any,
+        source: str,
+        target: str,
+        *,
+        allow_approximate: bool = False,
+        allow_problem_level: bool = False,
+        prefer: str = "lossless",
+    ) -> Tuple[Any, ConversionReport]:
+        """曖昧変換・情報損失変換を無条件に適用しない安全版 ``convert``。
+
+        - ``UNSUPPORTED`` は常に ``ConversionError``
+        - ``APPROXIMATE`` は ``allow_approximate=True`` でのみ許可
+        - ``PROBLEM_LEVEL`` は ``allow_problem_level=True`` または ``allow_approximate=True`` でのみ許可
+        """
+        path = self.select_path(source, target, prefer=prefer)
+        if path is None:
+            report = ConversionReport.unsupported(
+                source.lower(), target.lower(), "No conversion path"
+            )
+            raise ConversionError(report.message, report)
+        if path.kind == ConversionKind.UNSUPPORTED:
+            report = ConversionReport.unsupported(
+                source.lower(), target.lower(), "Unsupported conversion path"
+            )
+            raise ConversionError(report.message, report)
+        if path.kind == ConversionKind.APPROXIMATE and not allow_approximate:
+            report = ConversionReport(
+                kind=path.kind,
+                source=source.lower(),
+                target=target.lower(),
+                success=False,
+                message=(
+                    f"Refusing automatic APPROXIMATE conversion {source} -> {target} "
+                    "without allow_approximate=True"
+                ),
+            )
+            raise ConversionError(report.message, report)
+        if (
+            path.kind == ConversionKind.PROBLEM_LEVEL
+            and not (allow_problem_level or allow_approximate)
+        ):
+            report = ConversionReport(
+                kind=path.kind,
+                source=source.lower(),
+                target=target.lower(),
+                success=False,
+                message=(
+                    f"Refusing automatic PROBLEM_LEVEL conversion {source} -> {target} "
+                    "without allow_problem_level=True"
+                ),
+            )
+            raise ConversionError(report.message, report)
+        return self.convert(obj, source, target, prefer=prefer)
+
 
 # プロセス共通グラフ（capabilities と同期）
 default_conversion_graph = ConversionGraph()
