@@ -49,7 +49,7 @@ class KnapsackProblem(BinaryOptimizationProblem):
             constraints=constraints,
             metadata=metadata or {},
             sense="maximize",
-            constant=0.0,
+            constant=self.constant,
         )
 
     def _build(self) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]]]:

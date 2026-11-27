@@ -41,7 +41,9 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "BQM to dict"),
     ConversionCapability("qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"),
     ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "QdAnnealingIR.qubo"),
-    ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm"),
+    ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm (with offset)"),
+    ConversionCapability("annealing_ir", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
+    ConversionCapability("ising", "annealing_ir", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
     ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
     ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
     ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "CompiledModel / QuData"),
@@ -128,6 +130,29 @@ def _build_converters():
     def annealing_ir_to_dimod(ir):
         return ir.to_dimod_bqm()
 
+    def annealing_ir_to_ising(ir):
+        bqm = ir.to_dimod_bqm()
+        ising = bqm.change_vartype("SPIN", inplace=False)
+        return {
+            "linear": dict(ising.linear),
+            "quadratic": {tuple(k): float(v) for k, v in ising.quadratic.items()},
+            "offset": float(ising.offset),
+            "vartype": "SPIN",
+        }
+
+    def ising_to_annealing_ir(ising: dict):
+        import dimod
+        from qudas.annealing import QdAnnealingIR
+
+        bqm = dimod.BinaryQuadraticModel(
+            ising.get("linear") or {},
+            {tuple(k): v for k, v in (ising.get("quadratic") or {}).items()},
+            float(ising.get("offset") or 0.0),
+            vartype=dimod.SPIN,
+        )
+        qubo_bqm = bqm.change_vartype("BINARY", inplace=False)
+        return QdAnnealingIR().from_dimod_bqm(qubo_bqm)
+
     def qubo_to_ising(qubo):
         bqm = qubo_to_dimod(qubo)
         ising = bqm.change_vartype("SPIN", inplace=False)
@@ -186,6 +211,8 @@ def _build_converters():
         ("qubo", "dimod_bqm"): qubo_to_dimod,
         ("dimod_bqm", "qubo"): dimod_to_qubo,
         ("annealing_ir", "dimod_bqm"): annealing_ir_to_dimod,
+        ("annealing_ir", "ising"): annealing_ir_to_ising,
+        ("ising", "annealing_ir"): ising_to_annealing_ir,
         ("qubo", "ising"): qubo_to_ising,
         ("ising", "qubo"): ising_to_qubo,
         ("problem", "qubo"): problem_to_qubo,

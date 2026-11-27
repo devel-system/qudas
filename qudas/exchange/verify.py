@@ -269,15 +269,17 @@ def verify_measurement_probabilities(
 def verify_pipeline_types(
     model: Any,
     registry: Any = None,
+    *,
+    strict: bool = False,
 ) -> SemanticCheckResult:
-    """Pipeline Model の type_id 解決と入出力スキーマの存在確認。"""
+    """Pipeline Model の type_id 解決、入出力スキーマ、および Contract/DAG 互換性を検証する。"""
     errors: List[str] = []
     if registry is None:
         from qudas.pipeline.registry import default_registry
 
         registry = default_registry
     for n in getattr(model, "nodes", []):
-        if not registry.has(n.type_id):
+        if getattr(n, "type_id", None) != "qudas.subpipeline" and not registry.has(n.type_id):
             errors.append(f"unregistered type_id={n.type_id}")
         # 演算メタ
         meta = getattr(n, "metadata", {}) or {}
@@ -291,9 +293,155 @@ def verify_pipeline_types(
         model.output_schema, dict
     ):
         errors.append("output_schema must be dict")
+
+    if hasattr(model, "validate_contracts"):
+        report = model.validate_contracts(registry=registry, strict=strict)
+        errors.extend(report.errors)
+
     return SemanticCheckResult(
         name="pipeline_types",
         passed=not errors,
         message="ok" if not errors else "; ".join(errors),
         details={"errors": errors},
     )
+
+
+def verify_measurement_objective_correspondence(
+    counts: Dict[str, int],
+    problem: Any,
+    *,
+    bit_order: str = "little_endian",
+    expected_expectation: Optional[float] = None,
+    atol: float = 1e-6,
+) -> SemanticCheckResult:
+    """測定ビット列の分布と Problem 目的関数値の対応（bit_order 含む）を独立検算する。"""
+    from qudas.exchange.normalize import bitstring_to_assignment
+
+    if not counts:
+        return SemanticCheckResult(
+            name="measurement_objective_correspondence",
+            passed=False,
+            message="counts must be non-empty",
+        )
+    variables = list(getattr(problem, "variables", []))
+    if not variables:
+        return SemanticCheckResult(
+            name="measurement_objective_correspondence",
+            passed=False,
+            message="problem has no variables",
+        )
+
+    total = sum(int(c) for c in counts.values())
+    if total <= 0:
+        return SemanticCheckResult(
+            name="measurement_objective_correspondence",
+            passed=False,
+            message="total counts must be > 0",
+        )
+
+    weighted_obj = 0.0
+    per_bitstring: Dict[str, float] = {}
+    try:
+        for bits, c in counts.items():
+            assign = bitstring_to_assignment(bits, variables, bit_order=bit_order)
+            obj = float(problem.evaluate(assign))
+            per_bitstring[str(bits)] = obj
+            weighted_obj += obj * (int(c) / float(total))
+    except Exception as exc:  # noqa: BLE001
+        return SemanticCheckResult(
+            name="measurement_objective_correspondence",
+            passed=False,
+            message=f"Failed to decode/evaluate counts: {exc}",
+        )
+
+    top_bits = max(counts.items(), key=lambda kv: kv[1])[0]
+    top_assign = bitstring_to_assignment(top_bits, variables, bit_order=bit_order)
+    top_obj = float(problem.evaluate(top_assign))
+
+    passed = True
+    msg = "ok"
+    if expected_expectation is not None:
+        if abs(weighted_obj - float(expected_expectation)) > atol:
+            passed = False
+            msg = (
+                f"expected value {weighted_obj} != expected_expectation "
+                f"{expected_expectation}"
+            )
+
+    return SemanticCheckResult(
+        name="measurement_objective_correspondence",
+        passed=passed,
+        message=msg,
+        details={
+            "bit_order": bit_order,
+            "variable_order": variables,
+            "weighted_objective": weighted_obj,
+            "top_bitstring": str(top_bits),
+            "top_objective": top_obj,
+            "per_bitstring_objectives": per_bitstring,
+        },
+    )
+
+
+def verify_framework_output_contract(
+    framework_output: Any,
+    *,
+    bit_order: Optional[str] = None,
+) -> SemanticCheckResult:
+    """`QdGateOutput` / `QdAnnealingOutput` が Framework Output Contract を満たすか検証する。"""
+    from qudas.annealing.output import QdAnnealingOutput
+    from qudas.core.contract import (
+        make_annealing_output_contract,
+        make_gate_output_contract,
+    )
+    from qudas.gate.output import QdGateOutput
+
+    if isinstance(framework_output, QdGateOutput):
+        contract = make_gate_output_contract(bit_order=bit_order or "little_endian")
+        violations = contract.validate(framework_output)
+        if not framework_output.results:
+            violations.append("QdGateOutput.results is empty")
+        else:
+            for lbl, block in framework_output.results.items():
+                if not isinstance(block, dict):
+                    violations.append(f"block {lbl!r} must be dict")
+                    continue
+                if "counts" not in block and "solution" not in block:
+                    violations.append(f"block {lbl!r} missing 'counts' or 'solution'")
+                bo = block.get("bit_order")
+                if bit_order and bo and bo != bit_order:
+                    violations.append(
+                        f"block {lbl!r} bit_order={bo!r} != expected {bit_order!r}"
+                    )
+        return SemanticCheckResult(
+            name="framework_output_contract",
+            passed=not violations,
+            message="ok" if not violations else "; ".join(violations),
+            details={"violations": violations, "layer": "framework", "kind": "gate"},
+        )
+
+    if isinstance(framework_output, QdAnnealingOutput):
+        contract = make_annealing_output_contract()
+        violations = contract.validate(framework_output)
+        if not framework_output.results:
+            violations.append("QdAnnealingOutput.results is empty")
+        else:
+            for lbl, block in framework_output.results.items():
+                if not isinstance(block, dict):
+                    violations.append(f"block {lbl!r} must be dict")
+                    continue
+                if "solution" not in block or "energy" not in block:
+                    violations.append(f"block {lbl!r} missing 'solution' or 'energy'")
+        return SemanticCheckResult(
+            name="framework_output_contract",
+            passed=not violations,
+            message="ok" if not violations else "; ".join(violations),
+            details={"violations": violations, "layer": "framework", "kind": "annealing"},
+        )
+
+    return SemanticCheckResult(
+        name="framework_output_contract",
+        passed=False,
+        message=f"Unsupported framework output type: {type(framework_output).__name__}",
+    )
+

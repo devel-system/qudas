@@ -119,11 +119,12 @@ class QdAnnealingExecutor(QdExecutorBase):
     # --------------------------------------------------------------
     def _run_single_block(self, block, provider: str, kwargs: Dict[str, Any]):
         """1 ブロック分の QUBO を指定バックエンドで解く。"""
+        offset = float(getattr(block.qubo, "offset", 0.0))
 
         if provider == "amplify":
-            raw = self._run_amplify(block.qubo, **kwargs)
+            raw = self._run_amplify(block.qubo, offset=offset, **kwargs)
         elif provider in ("dimod", "default"):
-            raw = self._run_dimod(block.qubo, **kwargs)
+            raw = self._run_dimod(block.qubo, offset=offset, **kwargs)
         else:
             raise NotImplementedError(f"Provider '{provider}' は未サポートです。")
 
@@ -182,7 +183,8 @@ class QdAnnealingExecutor(QdExecutorBase):
                 else:
                     quadratic[(i, j)] = coeff
 
-            bqm = dimod.BinaryQuadraticModel(linear, quadratic, 0.0, vartype="BINARY")
+            offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
             sampler = dimod.ExactSolver()
             return sampler.sample(bqm)
 

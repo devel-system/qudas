@@ -88,13 +88,13 @@ class BinaryOptimizationProblem(OptimizationProblem):
         if target in ("annealing_ir", "qudata"):
             from qudas.annealing import QdAnnealingIR
 
-            return QdAnnealingIR(qubo=dict(self.qubo))
+            return QdAnnealingIR(qubo=dict(self.qubo), offset=self.constant)
         if target == "ising":
             return self.to_ising()
         if target == "dimod_bqm":
             from qudas.annealing import QdAnnealingIR
 
-            return QdAnnealingIR(qubo=dict(self.qubo)).to_dimod_bqm()
+            return QdAnnealingIR(qubo=dict(self.qubo), offset=self.constant).to_dimod_bqm()
         raise ValueError(f"Unsupported target for BinaryOptimizationProblem: {target}")
 
     def to_ising(self) -> Dict[str, Any]:

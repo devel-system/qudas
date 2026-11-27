@@ -12,8 +12,9 @@ class QdAnnealingIR(Mapping):
     # ------------------------------
     # コンストラクタ & 演算子オーバーロード
     # ------------------------------
-    def __init__(self, qubo: Optional[dict] = None):
+    def __init__(self, qubo: Optional[dict] = None, *, offset: float = 0.0):
         self.qubo: dict = {}
+        self.offset: float = float(offset)
         if qubo is None:
             self.qubo = {}
         elif isinstance(qubo, dict):
@@ -35,12 +36,14 @@ class QdAnnealingIR(Mapping):
 
     def __add__(self, other: "QdAnnealingIR") -> "QdAnnealingIR":
         return QdAnnealingIR(
-            self._merge_dict(self.qubo, other.qubo, lambda x, y: x + y)
+            self._merge_dict(self.qubo, other.qubo, lambda x, y: x + y),
+            offset=self.offset + getattr(other, "offset", 0.0),
         )
 
     def __sub__(self, other: "QdAnnealingIR") -> "QdAnnealingIR":
         return QdAnnealingIR(
-            self._merge_dict(self.qubo, other.qubo, lambda x, y: x - y)
+            self._merge_dict(self.qubo, other.qubo, lambda x, y: x - y),
+            offset=self.offset - getattr(other, "offset", 0.0),
         )
 
     def __mul__(self, other: "QdAnnealingIR") -> "QdAnnealingIR":
@@ -91,9 +94,10 @@ class QdAnnealingIR(Mapping):
         if isinstance(prob, Poly):
             variables = prob.variables
             qubo: dict = {}
+            offset = 0.0
             for key, value in prob.as_dict().items():
                 if len(key) == 0:
-                    continue  # 定数
+                    offset += float(value)
                 elif len(key) == 1:
                     qubo[(variables[key[0]].name, variables[key[0]].name)] = value
                 elif len(key) == 2:
@@ -101,6 +105,7 @@ class QdAnnealingIR(Mapping):
                 else:
                     raise ValueError("3変数以上は対応していません。")
             self.qubo = qubo
+            self.offset = offset
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -108,8 +113,9 @@ class QdAnnealingIR(Mapping):
         from pyqubo import Base  # type: ignore
 
         if isinstance(prob, Base):
-            qubo = prob.compile().to_qubo()
-            self.qubo = qubo[0]
+            qubo_tuple = prob.compile().to_qubo()
+            self.qubo = qubo_tuple[0]
+            self.offset = float(qubo_tuple[1]) if len(qubo_tuple) > 1 else 0.0
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -207,6 +213,7 @@ class QdAnnealingIR(Mapping):
                     continue
                 qubo[(k, k)] = v
             self.qubo = qubo
+            self.offset = float(getattr(prob, "offset", 0.0))
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -347,7 +354,7 @@ class QdAnnealingIR(Mapping):
                 linear[key[0]] = value
             else:
                 quadratic[(key[0], key[1])] = value
-        return dimod.BinaryQuadraticModel(linear, quadratic, 0.0, vartype='BINARY')
+        return dimod.BinaryQuadraticModel(linear, quadratic, self.offset, vartype='BINARY')
 
     def to_sympy(self):
         import sympy  # noqa
@@ -383,7 +390,7 @@ class QdAnnealingIR(Mapping):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, QdAnnealingIR):
             return False
-        return self.qubo == other.qubo
+        return self.qubo == other.qubo and abs(self.offset - other.offset) <= 1e-12
 
     # Mapping インターフェース
     def __len__(self):

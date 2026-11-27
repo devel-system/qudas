@@ -181,11 +181,16 @@ class QdGateExecutor(QdExecutorBase):
             from qiskit_aer import AerSimulator  # type: ignore
 
             run_kwargs = {k: v for k, v in kwargs.items() if k != "backend"}
-            shots = run_kwargs.pop("shots", 1024)
+            shots = int(run_kwargs.pop("shots", 1024))
             backend = AerSimulator()
             result = backend.run(circuit, shots=shots, **run_kwargs).result()
             counts = result.get_counts()
-            return {"counts": dict(counts), "device": "qiskit_simulator"}
+            return {
+                "counts": dict(counts),
+                "shots": shots,
+                "bit_order": "little_endian",
+                "device": "qiskit_simulator",
+            }
 
         except Exception:  # noqa: BLE001 – ImportError or runtime errors
             # qiskit 非インストール or その他エラー → naive fallback
@@ -204,7 +209,12 @@ class QdGateExecutor(QdExecutorBase):
             stacklevel=2,
         )
         # とりあえず半々のビット列が得られたと仮定
-        return {"counts": {"00": 512, "11": 512}, "device": device}
+        return {
+            "counts": {"00": 512, "11": 512},
+            "shots": 1024,
+            "bit_order": "little_endian",
+            "device": device,
+        }
 
     # ------------------------------------------------------------------
     # 変換ユーティリティ

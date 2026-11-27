@@ -269,6 +269,11 @@ class QdAnnealingOutput(QdOutputBase):
         out = cls()
 
         energies = [float(e) for e in result.record.energy.tolist()]
+        num_reads = (
+            int(sum(result.record.num_occurrences.tolist()))
+            if hasattr(result.record, "num_occurrences")
+            else len(energies)
+        )
         stats = {
             "energy": energy_statistics(energies),
             "bitstring": {
@@ -282,6 +287,8 @@ class QdAnnealingOutput(QdOutputBase):
             float(result.first.energy),
             energies=energies,
             statistics=stats,
+            num_reads=num_reads,
+            bit_order="variable_keyed",
             device='dimod'
         )
 

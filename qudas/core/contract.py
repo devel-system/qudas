@@ -676,6 +676,15 @@ class DataContract:
                 violations.append(
                     f"Bit order mismatch for {self.data_kind}: expected {self.bit_order!r}, got {val_bit_order!r}"
                 )
+            results_map = getattr(target_value, "results", None)
+            if isinstance(results_map, dict):
+                for blk_name, blk_val in results_map.items():
+                    if isinstance(blk_val, dict) and blk_val.get("bit_order"):
+                        if blk_val["bit_order"] != self.bit_order:
+                            violations.append(
+                                f"Bit order mismatch for {self.data_kind} block {blk_name!r}: "
+                                f"expected {self.bit_order!r}, got {blk_val['bit_order']!r}"
+                            )
 
         if isinstance(self.variable_order, tuple) and hasattr(target_value, "variables"):
             actual_vars = list(getattr(target_value, "variables", []))

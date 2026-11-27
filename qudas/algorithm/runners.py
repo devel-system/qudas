@@ -128,16 +128,24 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         )
 
     qubo = problem.to_model("qubo")
-    ir = QdAnnealingIR(qubo=qubo)
-    block = QdAnnealingBlock(qubo=dict(ir.qubo), label="block0")
+    const_offset = float(getattr(problem, "constant", 0.0))
+    ir = QdAnnealingIR(qubo=qubo, offset=const_offset)
+    block = QdAnnealingBlock(qubo=ir, label="block0")
     inp = QdAnnealingInput(blocks=[block])
     executor = QdAnnealingExecutor(provider="dimod")
     raw_out = executor.run(inp)
     block_res = raw_out.results.get("block0") or next(iter(raw_out.results.values()))
     raw_sol = block_res.get("solution", {})
     energy = block_res.get("energy")
+    num_reads = block_res.get("num_reads")
     reeval = problem.reevaluate(raw_sol)
-    prov = {"package": getattr(package, "algorithm_id", None), **_problem_provenance(problem)}
+    prov = {
+        "package": getattr(package, "algorithm_id", None),
+        "bit_order": str(block_res.get("bit_order") or "variable_keyed"),
+        "variable_order": list(getattr(problem, "variables", [])),
+        "constant_offset": const_offset,
+        **_problem_provenance(problem),
+    }
     return QdExperimentResult(
         solution=_to_json_native(reeval["solution"]),
         objective_value=float(reeval["objective"]),
@@ -148,7 +156,10 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         backend="dimod.ExactSolver",
         algorithm="annealing.dimod_exact",
         parameters=dict(params),
-        resources=ResourceInfo(num_variables=len(getattr(problem, "variables", []))),
+        resources=ResourceInfo(
+            num_variables=len(getattr(problem, "variables", [])),
+            shots=int(num_reads) if num_reads is not None else None,
+        ),
         sense=getattr(problem, "sense", "maximize"),
         raw={
             "annealing_output": _to_json_native(raw_out.to_dict())
@@ -209,10 +220,13 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         qc.measure(range(n), range(n))
         return qc
 
+    from qudas.exchange.normalize import bitstring_to_assignment
+
+    var_names = [f"x{node}" for node in problem.nodes]
+
     def bitstring_to_sol(bits: str) -> Dict[str, int]:
-        # Qiskit little-endian: bits[0] is qubit n-1
-        rev = bits[::-1]
-        return {f"x{problem.nodes[i]}": int(rev[i]) for i in range(n)}
+        # Qiskit little-endian: bits[-1] is qubit 0
+        return bitstring_to_assignment(bits, var_names, bit_order="little_endian")
 
     def expected_cut(counts) -> float:
         total = sum(counts.values())
@@ -275,6 +289,7 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
                 "solution": dict(best_sol),
                 "counts": dict(best_counts or {}),
                 "shots": shots,
+                "bit_order": "little_endian",
                 "device": "qiskit_aer",
             }
         }
@@ -284,6 +299,7 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         "package": getattr(package, "algorithm_id", None),
         "note": "educational/sample",
         "bit_order": "little_endian",
+        "variable_order": list(var_names),
         **_problem_provenance(problem),
     }
 

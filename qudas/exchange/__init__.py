@@ -18,6 +18,7 @@ from .gate_io import (
 )
 from .annealing_io import port_annealing
 from .adapt import adapt_qaoa_to_problem
+from .normalize import bitstring_to_assignment, normalize_framework_output
 from .verify import (
     SemanticCheckResult,
     verify_qubo_equivalence,
@@ -25,6 +26,8 @@ from .verify import (
     verify_ising_energy,
     verify_unitary_equivalence,
     verify_measurement_probabilities,
+    verify_measurement_objective_correspondence,
+    verify_framework_output_contract,
     verify_pipeline_types,
 )
 from .qir_contract import get_qir_contract
@@ -44,12 +47,16 @@ __all__ = [
     "openqasm3_capability_report",
     "port_annealing",
     "adapt_qaoa_to_problem",
+    "bitstring_to_assignment",
+    "normalize_framework_output",
     "SemanticCheckResult",
     "verify_qubo_equivalence",
     "verify_qubo_energy",
     "verify_ising_energy",
     "verify_unitary_equivalence",
     "verify_measurement_probabilities",
+    "verify_measurement_objective_correspondence",
+    "verify_framework_output_contract",
     "verify_pipeline_types",
     "get_qir_contract",
 ]
