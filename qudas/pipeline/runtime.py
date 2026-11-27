@@ -524,6 +524,7 @@ class AdvancedPipelineRuntime:
         ready = [nid for nid, d in indeg.items() if d == 0]
         done: Set[str] = set()
         skipped: Set[str] = set()
+        dead_edges: Set[Tuple[str, str]] = set()
         last = X
         incoming_values: Dict[str, Any] = {nid: X for nid in ready}
 
@@ -549,12 +550,14 @@ class AdvancedPipelineRuntime:
                     if nid in state.branch_choices:
                         choice = state.branch_choices[nid]
                         if label is not None and label != choice:
-                            self._mark_unreachable(tgt, adj, skipped, done)
+                            dead_edges.add((nid, tgt))
+                            self._mark_unreachable(tgt, adj, pred, skipped, done, dead_edges)
                             continue
                     elif meta.get("role") == "branch" and label is not None:
                         choice = state.branch_choices.get(nid)
                         if choice and label != choice:
-                            self._mark_unreachable(tgt, adj, skipped, done)
+                            dead_edges.add((nid, tgt))
+                            self._mark_unreachable(tgt, adj, pred, skipped, done, dead_edges)
                             continue
 
                     if tgt in skipped:
@@ -565,7 +568,7 @@ class AdvancedPipelineRuntime:
                     unresolved = [
                         p
                         for p, _ in preds
-                        if p not in done and p not in skipped
+                        if p not in done and p not in skipped and (p, tgt) not in dead_edges
                     ]
                     if unresolved:
                         incoming_values[tgt] = out
@@ -573,7 +576,7 @@ class AdvancedPipelineRuntime:
                     active = [
                         (p, lbl)
                         for p, lbl in preds
-                        if p in done and p not in skipped
+                        if p in done and p not in skipped and (p, tgt) not in dead_edges
                     ]
                     if not active:
                         skipped.add(tgt)
@@ -593,14 +596,28 @@ class AdvancedPipelineRuntime:
 
         return last
 
-    def _mark_unreachable(self, start: str, adj, skipped: Set[str], done: Set[str]):
+    def _mark_unreachable(
+        self,
+        start: str,
+        adj,
+        pred,
+        skipped: Set[str],
+        done: Set[str],
+        dead_edges: Set[Tuple[str, str]],
+    ):
         stack = [start]
         while stack:
             u = stack.pop()
             if u in skipped or u in done:
                 continue
+            preds = pred.get(u, [])
+            if preds and not all(
+                p in skipped or (p, u) in dead_edges for p, _ in preds
+            ):
+                continue
             skipped.add(u)
             for v, _ in adj.get(u, []):
+                dead_edges.add((u, v))
                 stack.append(v)
 
     def _parallel_map(self, batch, node_map, incoming_values, y, mode, state):

@@ -275,6 +275,22 @@ class QdPipelineModel:
         raise KeyError(f"Unknown node id: {node_id}")
 
     # ---- 検証 ---------------------------------------------------------
+    def _collect_secret_paths(self) -> List[str]:
+        found: List[str] = []
+        found.extend(_find_secret_paths(self.parameters, "parameters"))
+        found.extend(_find_secret_paths(self.context, "context"))
+        found.extend(_find_secret_paths(self.metadata, "metadata"))
+        found.extend(
+            _find_secret_paths(self.execution_requirements, "execution_requirements")
+        )
+        found.extend(
+            _find_secret_paths(self.backend_capabilities, "backend_capabilities")
+        )
+        for n in self.nodes:
+            found.extend(_find_secret_paths(n.parameters, f"nodes.{n.id}.parameters"))
+            found.extend(_find_secret_paths(n.metadata, f"nodes.{n.id}.metadata"))
+        return found
+
     def validate_contracts(
         self,
         registry: Optional[ComponentRegistry] = None,
@@ -375,17 +391,8 @@ class QdPipelineModel:
                     break
 
         # 秘密情報の混入チェック（model 全体・各 node 再帰）
-        for secret_path in _find_secret_paths(self.parameters, "parameters"):
+        for secret_path in self._collect_secret_paths():
             errors.append(f"Refusing to store secret field in model: {secret_path}")
-        for secret_path in _find_secret_paths(self.context, "context"):
-            errors.append(f"Refusing to store secret field in model: {secret_path}")
-        for secret_path in _find_secret_paths(self.metadata, "metadata"):
-            errors.append(f"Refusing to store secret field in model: {secret_path}")
-        for n in self.nodes:
-            for sp in _find_secret_paths(n.parameters, f"nodes.{n.id}.parameters"):
-                errors.append(f"Refusing to store secret field in model: {sp}")
-            for sp in _find_secret_paths(n.metadata, f"nodes.{n.id}.metadata"):
-                errors.append(f"Refusing to store secret field in model: {sp}")
 
         # Typed Pipeline Contract / DAG エッジ整合性検証
         if self.nodes:
@@ -459,11 +466,26 @@ class QdPipelineModel:
             if importlib.util.find_spec(mod_name) is None and dep not in missing_dependencies:
                 missing_dependencies.append(dep)
 
+        incompatible_requirements: List[str] = []
+        py_req = (self.execution_requirements or {}).get("python")
+        if isinstance(py_req, str) and py_req.startswith(">="):
+            import sys
+
+            try:
+                parts = tuple(int(x) for x in py_req[2:].strip().split(".")[:2])
+                if len(parts) == 2 and sys.version_info[:2] < parts:
+                    incompatible_requirements.append(
+                        f"python {py_req} required, current={sys.version_info.major}.{sys.version_info.minor}"
+                    )
+            except ValueError:
+                warnings.append(f"Unparsed python requirement: {py_req!r}")
+
         compatible = (
             not missing_components
             and not missing_algorithms
             and not missing_adapters
             and not missing_dependencies
+            and not incompatible_requirements
         )
         return {
             "compatible": compatible,
@@ -471,6 +493,7 @@ class QdPipelineModel:
             "missing_algorithms": missing_algorithms,
             "missing_adapters": missing_adapters,
             "missing_dependencies": missing_dependencies,
+            "incompatible_requirements": incompatible_requirements,
             "execution_requirements": dict(self.execution_requirements),
             "backend_capabilities": dict(self.backend_capabilities),
             "warnings": warnings,
@@ -523,6 +546,11 @@ class QdPipelineModel:
         )
 
     def to_envelope(self) -> QdModelEnvelope:
+        secret_paths = self._collect_secret_paths()
+        if secret_paths:
+            raise ValueError(
+                f"Refusing to export secret field in pipeline model: {secret_paths[0]}"
+            )
         backend_reqs = list(
             (self.execution_requirements or {}).get("backend_capabilities") or []
         )
@@ -638,6 +666,7 @@ class QdPipelineModel:
             return AdvancedPipelineRuntime(self, registry=registry)
 
         from .pipeline import QdPipeline
+        from .typed import resolve_node_contracts
 
         node_map = {n.id: n for n in self.nodes}
         steps = []
@@ -648,8 +677,12 @@ class QdPipelineModel:
             params = dict(self.parameters)
             params.update(node.parameters)
             instance = registry.create(node.type_id, params)
-            if node.io_contract is not None and not hasattr(instance, "io_contract"):
-                node_contracts[nid] = node.io_contract
+            if node.input_contract is not None or node.output_contract is not None:
+                in_c, out_c, _ = resolve_node_contracts(
+                    node, registry, global_params=self.parameters
+                )
+                if in_c is not None and out_c is not None:
+                    node_contracts[nid] = StepIOContract(in_c, out_c)
             steps.append((nid, instance))
 
         pipe = QdPipeline(steps)

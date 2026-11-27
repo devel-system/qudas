@@ -369,6 +369,8 @@ class ApplicationAdapter(ABC):
                 f"algorithm must be QdAlgorithm or str, got {type(algorithm).__name__}"
             )
 
+        import qudas
+
         model = QdPipelineModel(
             name=name or f"{self.adapter_id}_{alg_id}",
             control_flow=ControlFlowSpec(kind="graph"),
@@ -377,6 +379,7 @@ class ApplicationAdapter(ABC):
             dependencies=deps,
             execution_requirements={
                 "python": f">={sys.version_info.major}.{sys.version_info.minor}",
+                "qudas_version": qudas.__version__,
                 "adapter_id": self.adapter_id,
                 "schema_version": self.schema_version,
             },

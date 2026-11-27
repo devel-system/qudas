@@ -491,7 +491,12 @@ def validate_pipeline_model_contracts(
                     )
             for idx in range(len(br) - 1):
                 if br[idx] in node_map and br[idx + 1] in node_map:
-                    effective_edges.append(QdPipelineEdge(source=br[idx], target=br[idx + 1]))
+                    edge_pair = (br[idx], br[idx + 1])
+                    if not any((e.source, e.target) == edge_pair for e in effective_edges):
+                        effective_edges.append(QdPipelineEdge(source=br[idx], target=br[idx + 1]))
+            if join_id and join_id in node_map and br[-1] in node_map:
+                if not any((e.source, e.target) == (br[-1], join_id) for e in effective_edges):
+                    effective_edges.append(QdPipelineEdge(source=br[-1], target=join_id))
             if br[0] in node_map:
                 branch_head_ins.append(resolved_in.get(br[0]))
             if br[-1] in node_map:

@@ -658,6 +658,7 @@ class QdPipeline(QdBaseEstimator):
 
         シリアライズ不能な任意 Python Step が含まれる場合は明示的に ``TypeError`` を送出する。
         """
+        import qudas
         from .algorithm_adapter import AlgorithmStepAdapter
         from .model import ControlFlowSpec, QdPipelineModel
         from .typed import resolve_step_io_contract
@@ -669,6 +670,7 @@ class QdPipeline(QdBaseEstimator):
             control_flow=ControlFlowSpec(kind=cf_kind, iterations=loop_num),
             execution_requirements={
                 "python": f">={sys.version_info.major}.{sys.version_info.minor}",
+                "qudas_version": qudas.__version__,
             },
         )
 
