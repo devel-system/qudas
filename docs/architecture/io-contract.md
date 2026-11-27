@@ -1,7 +1,7 @@
-# 3階層統一 I/O Contract 設計仕様（v0.3.2 型付き Pipeline / Application I/O 統合版）
+# 3階層統一 I/O Contract 設計仕様（v0.3.3 意味保存・再現性・Benchmark 統合版）
 
-最終更新: 2026-11-27 / 対象版: v0.3.2  
-関連: [`docs/architecture/interoperability.md`](interoperability.md)、[`docs/guides/v0.3.2-typed-io.md`](../guides/v0.3.2-typed-io.md)、[`docs/guides/v0.3.1-unified-api.md`](../guides/v0.3.1-unified-api.md)
+最終更新: 2026-11-27 / 対象版: v0.3.3  
+関連: [`docs/architecture/interoperability.md`](interoperability.md)、[`docs/guides/v0.3.3-semantic-benchmark.md`](../guides/v0.3.3-semantic-benchmark.md)、[`docs/guides/v0.3.2-typed-io.md`](../guides/v0.3.2-typed-io.md)、[`docs/guides/v0.3.1-unified-api.md`](../guides/v0.3.1-unified-api.md)
 
 ## 1. 目的と基本原則
 
@@ -56,7 +56,7 @@ Application Output (分割グループ・カット値・制約充足・再評価
 
 | 階層 | 代表入力 Contract | 代表出力 Contract | 実装クラス / ファクトリ |
 |------|------------------|------------------|-------------------------|
-| **Application I/O** (`application`) | `application_input.<adapter_id>`（JSON Schema + 業務制約検証） | `application_output.<adapter_id>`（SDK 非依存ビジネス出力） | `ApplicationAdapter`, `MaxCutNetworkPartitionAdapter`, `qudas.application.encode` / `decode` |
+| **Application I/O** (`application`) | `application_input.<adapter_id>`（JSON Schema + 業務制約検証） | `application_output.<adapter_id>`（SDK 非依存ビジネス出力） | `ApplicationAdapter`, `MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`, `qudas.application.encode` / `decode` |
 | **Algorithm I/O** (`algorithm`) | `make_problem_input_contract(...)`, `make_artifact_contract(...)` | `make_experiment_result_contract()` | `QdAlgorithm`, `AlgorithmStepAdapter`, `QdPipeline`, `TypedPipeline`, `TypedStep`, `QdExperimentResult` |
 | **Framework I/O** (`framework`) | `make_gate_input_contract()`, `make_annealing_input_contract()`, `make_qubo_contract()`, `make_ising_contract()` | `make_gate_output_contract()`, `make_annealing_output_contract()` | `QdGateInput/Executor/Output`, `QdAnnealingIR/Input/Executor/Output`, `normalize_framework_output()`, `verify_framework_output_contract()` |
 
@@ -115,14 +115,27 @@ Application Output (分割グループ・カット値・制約充足・再評価
 
 ## 6. 保存・復元・セキュリティ・異環境再現性
 
-- `QdPipelineModel`（`QdModelEnvelope` 形式 JSON）はノードの `input_contract` / `output_contract`、エッジの変換フラグ、`input_schema` / `output_schema`、`dependencies`、`execution_requirements`（`python`, `qudas_version`, `adapter_id`, `schema_version`）、`backend_capabilities`（`algorithm_id`, `supported_problems`, `required_dependencies`）を保存・復元する。
+- `QdPipelineModel`（`QdModelEnvelope` 形式 JSON）はノードの `input_contract` / `output_contract`、エッジの変換フラグ、`input_schema` / `output_schema`、`dependencies`、`execution_requirements`（`python`, `qudas_version`, `model_schema_version`, `contract_schema_version`, `dependency_versions`, `adapter_id`, `schema_version`）、`backend_capabilities`（`algorithm_id`, `supported_problems`, `required_dependencies`, `requires_qpu`, `min_qubits_required`）および `QdModelEnvelope.provenance` を保存・復元する。
 - **任意コード実行禁止**: JSON 復元は登録済み `ComponentRegistry` / `ALGORITHM_CLASS_REGISTRY` / `APPLICATION_ADAPTER_REGISTRY` のみを許可し、未登録 `type_id` は `validate()` / `materialize()` / `run()` で拒否する。
-- **秘密情報禁止**: `token`, `api_key`, `password`, `secret`, `access_token`, `private_key` を含むモデルは `to_envelope()` / `save()` で即拒否し、ロード後検証でも検出・拒否する。
-- **異環境互換チェック**: `model.check_environment_compatibility()` により、再実行に必要な Component / Algorithm / Adapter / パッケージ依存 / Python 要件を事前検査できる。
+- **秘密情報禁止**: `token`, `api_key`, `password`, `secret`, `access_token`, `private_key`, `amplify_token`, `ibm_token` を含むモデルは `QdPipelineModel.to_envelope()` / `QdModelEnvelope.save()` で即拒否し、ロード後検証でも検出・拒否する。
+- **異環境互換チェックと再現性検証の分離**:
+  - `model.check_environment_compatibility()` は実行環境・依存・Backend Capability の充足を事前検査する。
+  - `model.verify_reproducibility()` / `verify_result_reproducibility()` は実際の実行結果を比較し、`exact` / `numerical` / `statistical` / `unreproducible` / `unverified` に分類する（`seed` 保存のみを再現保証とみなさない）。
 
 ---
 
-## 7. エラー一覧
+## 7. Application 制約モード・Benchmark 統計比較規約
+
+- **Application 制約モード (`constraint_mode`)**:
+  - `"post_hoc"`（既定）: 無制約問題として求解し、解取得後に業務制約を評価する（`enforcement_mode="post_hoc_evaluation_only"` または Knapsack の `"capacity_in_problem_business_post_hoc"`）。
+  - `"constrained"`: 構造制約を問題モデル・探索へ組み込む（`enforcement_mode="in_problem_constraints"`）。
+  - 出力の `constraint_checks["feasibility_status"]` は `"feasible"` / `"problem_structurally_infeasible"` / `"solver_no_feasible_solution_found"` を区別し、違反解に対して `constrained_optimal_certified=True` を付与しない。
+- **Benchmark 統計評価 (`QdComparisonResult.summarize_by_algorithm`, `QdBenchmarkResult`)**:
+  - `problem_fingerprint` 不一致の結果同士の無条件比較、エラー/欠損の 0 丸め、未計測 `qpu_s` の推測値補完、QAOA と Classical Exact の収束保証同一視、Gate 資源と Annealing 資源の無条件比較を禁止する。
+
+---
+
+## 8. エラー一覧
 
 | 状況 | 例外 / 表現 |
 |------|-------------|

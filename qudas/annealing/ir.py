@@ -8,7 +8,8 @@ class QdAnnealingIR(Mapping):
     旧 `QuDataInput` で担っていた QUBO 変換・演算機能を移植した。
     `qubo` は dict で保持し、キーは変数名のタプル、値は係数。
 
-    QUBO 規約:
+    QUBO 規約::
+
         E(x) = sum_{(i, j) in qubo} Q_{(i,j)} x_i x_j + offset,  x_i in {0, 1}
         - 対角項 (i, i) は x_i^2 = x_i より線形項 Q_{(i,i)} x_i として扱う。
         - 非対角項で (i, j) と (j, i) (i != j) が両方存在する場合は、

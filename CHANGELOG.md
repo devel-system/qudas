@@ -13,7 +13,36 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.2 を整備完了。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.3 を整備完了。審査完了まで未公開）
+
+---
+
+## [0.3.3] - 2026-11-27 (local checkpoint, unpublished)
+### Added
+- **意味保存・形式変換の厳格検証** (`qudas.exchange.verify`, `qudas.annealing`, `qudas.gate`):
+  - `verify_annealing_equivalence()` による小規模問題全ビット列挙 ($2^n$) での独立エネルギー・定数項等価性検証（`qubo`, `annealing_ir`, `annealing_input`, `dimod_bqm`, `ising`, `amplify`, `pyqubo`, `sympy`, `array`, `pandas`, `pulp`）
+  - `verify_measurement_probabilities()` への `measure(q, c)` classical-bit 配線対応および `mode="exact"|"sampled"|"both"`（ショット誤差・TVD 評価）追加
+  - `QdAnnealingIR.canonicalize()`, `evaluate()` および `ConversionGraph` 上の `annealing_ir <-> annealing_input`, `qd_algorithm_ir <-> gate_input`, `annealing_ir -> amplify` 無損失エッジ追加
+  - `qubo` 辞書（定数項なし）変換時の `constant_offset_dropped` / `normalization_rule` 明示記録
+- **Application I/O 制約意味検証 & 第二 Problem** (`qudas.application`, `qudas.problem`):
+  - `MaxCutProblem` / `MaxCutNetworkPartitionAdapter` に `constraint_mode="post_hoc"|"constrained"` を追加し、`post_hoc_evaluation_only` と `in_problem_constraints`、さらに「問題自体の構造的実行不可能」と「Solver による実行可能解未発見」を明確に区別
+  - 第二 Problem 向け `KnapsackResourceAllocationAdapter`（`knapsack.resource_allocation`）を追加し、同一 `ApplicationAdapter` 契約の汎用性を検証
+- **統計 Benchmark・Metrics・Visualization** (`qudas.metrics`, `qudas.result`, `qudas.api`):
+  - `compile_time`, `classical_optimize_time`, `anneal_time`, `queue_wait_time`, `num_variables`, `num_reads`, `compute_optimality_gap()` を追加（欠損・失敗を 0 に丸めず、`qpu_s` 推測禁止・計算方式資源分離）
+  - `QdComparisonResult.summarize_by_algorithm()` / `statistical_summary()`（平均・標準偏差・best/worst・実行成功率・95%信頼区間・小標本警告・収束保証区分・`problem_fingerprint` 一致強制）
+  - `QdBenchmarkResult` と `qudas.api.benchmark()` / `run_benchmark()`（複数試行・スケーリング検証）
+  - `visualize_benchmark_distribution()`, `visualize_algorithm_comparison()`, `visualize_scaling()`（PNG 保存・非対話 `Agg` 対応）
+- **再現性・Provenance・Model Exchange** (`qudas.model.provenance`, `qudas.pipeline.model`, `qudas.model.envelope`):
+  - `collect_execution_environment()` と `QdExperimentResult.provenance` / `QdModelEnvelope.provenance` の拡充（Qudas/Schema/Python/SDK バージョン、Backend Capability、変換経路・区分、失敗情報）
+  - `verify_result_reproducibility()` / `QdPipelineModel.verify_reproducibility()`（`exact` / `numerical` / `statistical` / `unreproducible` / `unverified` の 4 区分と環境互換検査の分離）
+  - `check_environment_compatibility()` への Backend Capability・量子ビット数要件・依存バージョン差分警告の追加
+- **評価・ドキュメント・E2E**: `examples/benchmark_value_comparison_v033.py`, `docs/guides/v0.3.3-semantic-benchmark.md`, `sphinx_docs/source/whatsnew_0_3_3.rst`, `tests/e2e/test_v033_semantic_benchmark_e2e.py`
+
+### Fixed
+- **Qiskit 2.x OpenQASM 互換バグ修正** (`qudas.gate.ir`): `QdAlgorithmIR.from_qasm()` が Qiskit 2.x で空となる `inst.parameters` を参照して回転角（`rx`/`ry`/`rz`）が脱落していた問題を `inst.params` 参照へ修正し、`clbits` 配線・ゲートマップ・`loads_openqasm3` 未対応判定（`UNSUPPORTED`）を整備
+- **QUBO 定数項・重複キー・QAOA 制約・シード修正**:
+  - `QdAnnealingIR`（`from_pulp`, `from_sympy`, `from_dimod_bqm`, `to_amplify`, `to_pyqubo`, `to_sympy`, `to_pulp`, `to_networkx`, `__mul__`, `__pow__`）および `QdAnnealingExecutor` の定数項・Spin/Binary 変換・係数累積を修正
+  - `run_qaoa_qiskit` の `feasibility=True` ハードコードを廃止して `problem.reevaluate()` に統一し、全ステップへ `seed_simulator` を伝播
 
 ---
 
