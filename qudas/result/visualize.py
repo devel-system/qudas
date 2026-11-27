@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, TYPE_CHECK
 
 if TYPE_CHECKING:
     from qudas.metrics.spec import MetricSpec
+    from qudas.result.benchmark import QdBenchmarkResult
     from qudas.result.common import QdExperimentResult
     from qudas.result.compare import QdComparisonResult
 
@@ -390,7 +391,334 @@ def _plot_bool_metric(
     ax.set_title(title, fontsize=10)
 
 
+def _short_guarantee_tag(guarantee: str) -> str:
+    if guarantee.startswith("exact"):
+        return "[exact]"
+    if "heuristic" in guarantee:
+        return "[heuristic]"
+    return ""
+
+
+def _draw_distribution_panel(
+    ax: Any,
+    summary: Dict[str, Any],
+    *,
+    title_override: Optional[str] = None,
+) -> None:
+    groups = summary.get("groups") or {}
+    metric_info = summary.get("metric") or {}
+    eff_dir = summary.get("effective_direction", "neutral")
+    ref_obj = summary.get("reference_objective")
+
+    if not groups:
+        ax.axis("off")
+        ax.set_title(title_override or metric_info.get("display_name", "Distribution"))
+        ax.text(0.5, 0.5, "No results.", ha="center", va="center", transform=ax.transAxes)
+        return
+
+    alg_keys = list(groups.keys())
+    x_pos = list(range(len(alg_keys)))
+    labels = []
+    valid_x = []
+    means = []
+    stds = []
+    annotations: List[Tuple[int, str, str]] = []
+
+    for x, k in zip(x_pos, alg_keys):
+        g = groups[k]
+        tag = _short_guarantee_tag(g.get("convergence_guarantee", ""))
+        rate_pct = int(round(100.0 * float(g.get("execution_success_rate", 0.0))))
+        lbl = f"{k}\n{tag} n={g['num_trials']} ok={rate_pct}%".strip()
+        labels.append(lbl)
+
+        if g["valid_count"] == 0:
+            txt = "ERROR" if g["num_failed"] == g["num_trials"] else "N/A"
+            col = "crimson" if txt == "ERROR" else "dimgray"
+            annotations.append((x, txt, col))
+        else:
+            valid_x.append(x)
+            means.append(float(g["mean"]))
+            stds.append(float(g["std"]) if g["std"] is not None else 0.0)
+
+    if valid_x:
+        has_err = any(s > 0.0 for s in stds)
+        bars = ax.bar(
+            valid_x,
+            means,
+            yerr=stds if has_err else None,
+            capsize=5 if has_err else 0,
+            alpha=0.75,
+            color="steelblue",
+            ecolor="black",
+        )
+        # 個別試行の散布プロット（分布表示）
+        for x, k in zip(x_pos, alg_keys):
+            vals = groups[k].get("values") or []
+            if len(vals) > 1:
+                n_v = len(vals)
+                offsets = [
+                    ((idx / max(n_v - 1, 1)) - 0.5) * 0.18 for idx in range(n_v)
+                ]
+                ax.scatter(
+                    [x + dx for dx in offsets],
+                    vals,
+                    color="navy",
+                    s=20,
+                    zorder=4,
+                    alpha=0.85,
+                )
+        for bar, mean_v in zip(bars, means):
+            y_pos = mean_v if mean_v >= 0 else 0.0
+            ax.annotate(
+                f"{mean_v:.4g}",
+                xy=(bar.get_x() + bar.get_width() / 2, y_pos),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+            )
+    else:
+        ax.set_ylim(0, 1)
+
+    if ref_obj is not None and metric_info.get("metric_id") == "problem_objective":
+        ax.axhline(
+            float(ref_obj),
+            color="darkgreen",
+            linestyle="--",
+            linewidth=1.3,
+            label=f"Exact ref ({float(ref_obj):.4g})",
+        )
+        ax.legend(loc="best", fontsize=8)
+
+    ymin, ymax = ax.get_ylim()
+    span = ymax - ymin if ymax != ymin else 1.0
+    for x, txt, col in annotations:
+        ax.text(
+            x,
+            ymin + 0.12 * span,
+            txt,
+            ha="center",
+            va="bottom",
+            color=col,
+            fontsize=9,
+            fontweight="bold",
+        )
+
+    dir_hint = ""
+    if eff_dir == "maximize":
+        dir_hint = " (↑ higher is better)"
+    elif eff_dir == "minimize":
+        dir_hint = " (↓ lower is better)"
+
+    ax.set_xticks(x_pos)
+    ax.set_xticklabels(labels, rotation=15, ha="right", fontsize=8)
+    unit = metric_info.get("unit")
+    disp = metric_info.get("display_name", "Metric")
+    ax.set_ylabel(f"{disp} ({unit})" if unit else disp)
+    ax.set_title(title_override or f"{disp}{dir_hint}", fontsize=10)
+
+
+def visualize_benchmark_distribution(
+    comparison: "QdComparisonResult",
+    metric: Union[str, "MetricSpec"] = "problem_objective",
+    *,
+    reference_objective: Optional[float] = None,
+    reference_algorithm: Optional[str] = "classical.exact",
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+    figsize: Optional[Tuple[float, float]] = None,
+) -> Any:
+    """Algorithm 別の複数試行分布・平均±標準偏差エラーバーを描画する。"""
+    import matplotlib.pyplot as plt
+
+    summary = comparison.summarize_by_algorithm(
+        metric,
+        reference_objective=reference_objective,
+        reference_algorithm=reference_algorithm,
+    )
+    fig, ax = plt.subplots(figsize=figsize or (6.8, 4.5))
+    _draw_distribution_panel(ax, summary)
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
+def visualize_algorithm_comparison(
+    comparison: "QdComparisonResult",
+    *,
+    reference_objective: Optional[float] = None,
+    reference_algorithm: Optional[str] = "classical.exact",
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+    figsize: Optional[Tuple[float, float]] = None,
+) -> Any:
+    """Algorithm 別の目的関数比較と実行時間比較を並べて描画する。"""
+    import matplotlib.pyplot as plt
+
+    obj_sum = comparison.summarize_by_algorithm(
+        "problem_objective",
+        reference_objective=reference_objective,
+        reference_algorithm=reference_algorithm,
+    )
+    time_sum = comparison.summarize_by_algorithm("total_time")
+
+    fig, (ax_obj, ax_time) = plt.subplots(1, 2, figsize=figsize or (11.5, 4.6))
+    _draw_distribution_panel(
+        ax_obj,
+        obj_sum,
+        title_override="Algorithm Objective Comparison (mean ± std)",
+    )
+    _draw_distribution_panel(
+        ax_time,
+        time_sum,
+        title_override="Execution Time Comparison (total_s, mean ± std)",
+    )
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
+def visualize_scaling(
+    benchmark: Union["QdBenchmarkResult", Dict[str, Any]],
+    *,
+    quality_metric: str = "problem_objective",
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+    figsize: Optional[Tuple[float, float]] = None,
+) -> Any:
+    """問題サイズ vs 実行時間 および 問題サイズ vs 解品質 を描画する。"""
+    import matplotlib.pyplot as plt
+
+    if isinstance(benchmark, dict):
+        scaling = benchmark
+    else:
+        scaling = benchmark.scaling_summary(metric="problem_objective")
+
+    series = scaling.get("series") or {}
+    by_size = scaling.get("by_size") or []
+    sense = scaling.get("sense", "maximize")
+
+    fig, (ax_time, ax_qual) = plt.subplots(1, 2, figsize=figsize or (11.5, 4.6))
+
+    if not series:
+        for ax, t in ((ax_time, "Problem Size vs Runtime"), (ax_qual, "Problem Size vs Solution Quality")):
+            ax.axis("off")
+            ax.set_title(t)
+            ax.text(0.5, 0.5, "No scaling data.", ha="center", va="center", transform=ax.transAxes)
+    else:
+        for alg_key, points in series.items():
+            tag = _short_guarantee_tag(points[0].get("convergence_guarantee", "")) if points else ""
+            label = f"{alg_key} {tag}".strip()
+
+            # Left: Runtime
+            tx = [p["problem_size"] for p in points if p.get("total_time_mean") is not None]
+            ty = [float(p["total_time_mean"]) for p in points if p.get("total_time_mean") is not None]
+            te = [
+                float(p["total_time_std"]) if p.get("total_time_std") is not None else 0.0
+                for p in points
+                if p.get("total_time_mean") is not None
+            ]
+            if tx:
+                ax_time.errorbar(
+                    tx,
+                    ty,
+                    yerr=te if any(e > 0 for e in te) else None,
+                    marker="o",
+                    capsize=4,
+                    label=label,
+                )
+
+            # Right: Quality or Optimality Gap
+            if quality_metric == "optimality_gap":
+                qx = [
+                    p["problem_size"]
+                    for p in points
+                    if isinstance(p.get("optimality_gap"), dict)
+                    and p["optimality_gap"].get("mean") is not None
+                ]
+                qy = [
+                    float(p["optimality_gap"]["mean"])
+                    for p in points
+                    if isinstance(p.get("optimality_gap"), dict)
+                    and p["optimality_gap"].get("mean") is not None
+                ]
+                qe = [
+                    float(p["optimality_gap"]["std"])
+                    if p["optimality_gap"].get("std") is not None
+                    else 0.0
+                    for p in points
+                    if isinstance(p.get("optimality_gap"), dict)
+                    and p["optimality_gap"].get("mean") is not None
+                ]
+            else:
+                qx = [p["problem_size"] for p in points if p.get("metric_mean") is not None]
+                qy = [float(p["metric_mean"]) for p in points if p.get("metric_mean") is not None]
+                qe = [
+                    float(p["metric_std"]) if p.get("metric_std") is not None else 0.0
+                    for p in points
+                    if p.get("metric_mean") is not None
+                ]
+            if qx:
+                ax_qual.errorbar(
+                    qx,
+                    qy,
+                    yerr=qe if any(e > 0 for e in qe) else None,
+                    marker="s",
+                    capsize=4,
+                    label=label,
+                )
+
+        if quality_metric != "optimality_gap":
+            ref_pts = [
+                (entry["problem_size"], float(entry["reference_objective"]))
+                for entry in by_size
+                if entry.get("reference_objective") is not None
+            ]
+            if ref_pts:
+                ax_qual.plot(
+                    [r[0] for r in ref_pts],
+                    [r[1] for r in ref_pts],
+                    linestyle="--",
+                    color="black",
+                    alpha=0.65,
+                    label="Exact reference",
+                )
+
+        ax_time.set_xlabel("Problem Size (variables)")
+        ax_time.set_ylabel("Total Time (s)")
+        ax_time.set_title("Problem Size vs Runtime (mean ± std)")
+        ax_time.grid(True, alpha=0.3)
+        ax_time.legend(fontsize=8)
+
+        ax_qual.set_xlabel("Problem Size (variables)")
+        if quality_metric == "optimality_gap":
+            ax_qual.set_ylabel("Optimality Gap (↓ 0 is optimal)")
+            ax_qual.set_title("Problem Size vs Optimality Gap (mean ± std)")
+        else:
+            ax_qual.set_ylabel(f"Problem Objective ({sense})")
+            ax_qual.set_title("Problem Size vs Solution Quality (mean ± std)")
+        ax_qual.grid(True, alpha=0.3)
+        ax_qual.legend(fontsize=8)
+
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
 __all__ = [
     "visualize_experiment_result",
     "visualize_comparison",
+    "visualize_benchmark_distribution",
+    "visualize_algorithm_comparison",
+    "visualize_scaling",
 ]

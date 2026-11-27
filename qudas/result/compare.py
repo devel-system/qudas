@@ -7,10 +7,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from pathlib import Path
+import statistics
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from qudas.metrics.builtins import (
+    compute_optimality_gap,
     feasibility as _m_feasibility,
     problem_objective as _m_problem_objective,
     total_time as _m_total_time,
@@ -23,6 +26,74 @@ from qudas.metrics.spec import (
 )
 
 from .common import QdExperimentResult
+
+
+_T_CRIT_95_TABLE: Dict[int, float] = {
+    1: 12.706204736432095,
+    2: 4.302652729911275,
+    3: 3.182446305284263,
+    4: 2.7764451051977987,
+    5: 2.5705818366147395,
+    6: 2.4469118487916806,
+    7: 2.3646242510102993,
+    8: 2.3060041350333704,
+    9: 2.2621571627409915,
+    10: 2.2281388519649385,
+    11: 2.200985160082949,
+    12: 2.1788128296634177,
+    13: 2.1603686564610127,
+    14: 2.1447866879169273,
+    15: 2.131449545559323,
+    16: 2.1199052992210112,
+    17: 2.1098155778331806,
+    18: 2.10092204024096,
+    19: 2.093024054408263,
+    20: 2.0859634472658364,
+    21: 2.079613844727662,
+    22: 2.0738730679040147,
+    23: 2.0686576104190406,
+    24: 2.0638985616280205,
+    25: 2.059538552753294,
+    26: 2.055529438642871,
+    27: 2.0518305164802833,
+    28: 2.048407141795244,
+    29: 2.045229642132703,
+    30: 2.0422724563012373,
+}
+
+
+def _t_critical_95(df: int) -> float:
+    if df <= 0:
+        return float("nan")
+    try:
+        from scipy.stats import t as _scipy_t  # type: ignore
+
+        return float(_scipy_t.ppf(0.975, df))
+    except Exception:  # noqa: BLE001
+        pass
+    if df in _T_CRIT_95_TABLE:
+        return _T_CRIT_95_TABLE[df]
+    return 1.959963984540054 + (2.372 / df)
+
+
+def infer_convergence_guarantee(result: QdExperimentResult) -> str:
+    """Algorithm ID と方式から収束保証区分を明示的に分類する。
+
+    QAOA 等の発見的確率アルゴリズムを Classical Exact と同列に扱わない。
+    """
+    alg = (result.algorithm or "").lower()
+    paradigm = infer_paradigm(result)
+    if "classical.exact" in alg or ("exact" in alg and paradigm == "classical"):
+        return "exact_deterministic"
+    if "dimod_exact" in alg:
+        return "exact_qubo_solver"
+    if "qaoa" in alg or "vqe" in alg or (paradigm == "gate" and "exact" not in alg):
+        return "stochastic_variational_heuristic"
+    if paradigm == "annealing" and "exact" not in alg:
+        return "stochastic_annealing_heuristic"
+    if paradigm == "classical" and alg:
+        return "classical_heuristic"
+    return "unknown"
 
 
 def _extract_problem_id(results: Sequence[QdExperimentResult]) -> Optional[str]:
@@ -264,6 +335,322 @@ class QdComparisonResult:
             figsize=figsize,
         )
 
+    def summarize_by_algorithm(
+        self,
+        metric: Union[str, MetricSpec] = "problem_objective",
+        *,
+        reference_result: Optional[QdExperimentResult] = None,
+        reference_objective: Optional[float] = None,
+        reference_algorithm: Optional[str] = None,
+        small_sample_threshold: int = 5,
+        strict: bool = True,
+    ) -> Dict[str, Any]:
+        """同一 Problem 上の複数試行結果を Algorithm ごとに統計集約する。
+
+        制約:
+        - ``strict=True`` のとき、``problem_fingerprint`` / ``problem_id`` / ``sense`` が
+          不一致の結果同士を無条件に比較しない（``ValueError`` を送出）。
+        - 実行失敗や欠損値（``None``）を ``0`` に変換せず、成功率と分離して集計する。
+        - QAOA 等の発見的手法と Classical Exact の収束保証区分を明示分離する。
+        - サンプル数が ``small_sample_threshold`` 未満の場合に警告フラグを付与する。
+        """
+        spec = resolve_metric(metric)
+        validation = validate_metric_comparison(self.results, spec)
+        if strict and not validation["valid"]:
+            raise ValueError("; ".join(validation["errors"]))
+
+        eff_dir = validation["effective_direction"]
+        sense = validation["sense"]
+
+        # 参照最適解の解決（同一 fingerprint を検証）
+        resolved_ref_res = reference_result
+        if resolved_ref_res is None and reference_algorithm is not None:
+            for r in self.results:
+                if (
+                    r.algorithm == reference_algorithm
+                    and r.status == "ok"
+                    and r.problem_objective is not None
+                ):
+                    resolved_ref_res = r
+                    break
+
+        resolved_ref_obj = reference_objective
+        if resolved_ref_res is not None:
+            if resolved_ref_res.status != "ok" or resolved_ref_res.problem_objective is None:
+                raise ValueError("reference_result must have status=='ok' and problem_objective")
+            ref_fp = (resolved_ref_res.provenance or {}).get("problem_fingerprint")
+            for r in self.results:
+                r_fp = (r.provenance or {}).get("problem_fingerprint")
+                if ref_fp is not None and r_fp is not None and ref_fp != r_fp:
+                    raise ValueError(
+                        f"reference_result problem_fingerprint {ref_fp!r} does not match "
+                        f"result problem_fingerprint {r_fp!r}"
+                    )
+            if resolved_ref_obj is None:
+                resolved_ref_obj = float(resolved_ref_res.problem_objective)
+
+        # Algorithm ごとにグループ化（順序保持）
+        grouped: Dict[str, List[QdExperimentResult]] = {}
+        for r in self.results:
+            key = r.algorithm or "unknown"
+            grouped.setdefault(key, []).append(r)
+
+        groups_out: Dict[str, Dict[str, Any]] = {}
+        guarantees_seen = set()
+        any_small_sample = False
+
+        for alg_key, runs in grouped.items():
+            num_trials = len(runs)
+            ok_runs = [r for r in runs if r.status == "ok"]
+            num_ok = len(ok_runs)
+            num_failed = num_trials - num_ok
+            exec_success_rate = float(num_ok / num_trials) if num_trials > 0 else 0.0
+
+            feas_evaluated = [r.feasibility for r in ok_runs if r.feasibility is not None]
+            feas_true_cnt = sum(1 for v in feas_evaluated if v is True)
+            feasible_rate = (
+                float(feas_true_cnt / num_trials) if (num_trials > 0 and feas_evaluated) else None
+            )
+            feasible_rate_among_ok = (
+                float(feas_true_cnt / len(feas_evaluated)) if feas_evaluated else None
+            )
+
+            vals: List[float] = []
+            for r in ok_runs:
+                p = infer_paradigm(r)
+                if not spec.is_applicable_to_paradigm(p):
+                    continue
+                v = spec.extract(r)
+                if v is None:
+                    continue
+                vals.append(float(int(v)) if isinstance(v, bool) else float(v))
+
+            valid_count = len(vals)
+            missing_or_error_count = num_trials - valid_count
+            small_sample = valid_count < small_sample_threshold
+            if small_sample:
+                any_small_sample = True
+
+            if valid_count >= 1:
+                mean_val = float(statistics.mean(vals))
+                median_val = float(statistics.median(vals))
+                min_val = float(min(vals))
+                max_val = float(max(vals))
+                if eff_dir == "maximize":
+                    best_val: Optional[float] = max_val
+                    worst_val: Optional[float] = min_val
+                elif eff_dir == "minimize":
+                    best_val = min_val
+                    worst_val = max_val
+                else:
+                    best_val = None
+                    worst_val = None
+
+                if valid_count >= 2:
+                    std_val: Optional[float] = float(statistics.stdev(vals))
+                    se = std_val / math.sqrt(valid_count)
+                    t_crit = _t_critical_95(valid_count - 1)
+                    ci_95: Optional[List[float]] = [
+                        float(mean_val - t_crit * se),
+                        float(mean_val + t_crit * se),
+                    ]
+                    ci_method: Optional[str] = "student_t_95"
+                else:
+                    std_val = None
+                    ci_95 = None
+                    ci_method = None
+            else:
+                mean_val = median_val = min_val = max_val = best_val = worst_val = None
+                std_val = ci_95 = ci_method = None
+
+            # Optimality gap (problem_objective と参照最適値がある場合のみ)
+            gap_stats: Optional[Dict[str, Any]] = None
+            if spec.metric_id == "problem_objective" and resolved_ref_obj is not None:
+                abs_gaps: List[float] = []
+                rel_gaps: List[float] = []
+                for r in ok_runs:
+                    g = compute_optimality_gap(
+                        r,
+                        resolved_ref_obj,
+                        sense=sense if sense != "mixed" else r.sense,
+                        reference_result=resolved_ref_res,
+                    )
+                    if g["absolute_gap"] is not None:
+                        abs_gaps.append(float(g["absolute_gap"]))
+                    if g["relative_gap"] is not None:
+                        rel_gaps.append(float(g["relative_gap"]))
+                if abs_gaps:
+                    gap_stats = {
+                        "reference_objective": float(resolved_ref_obj),
+                        "mean": float(statistics.mean(abs_gaps)),
+                        "std": float(statistics.stdev(abs_gaps)) if len(abs_gaps) >= 2 else None,
+                        "best": float(min(abs_gaps)),
+                        "worst": float(max(abs_gaps)),
+                        "relative_mean": (
+                            float(statistics.mean(rel_gaps)) if rel_gaps else None
+                        ),
+                    }
+
+            guarantee = infer_convergence_guarantee(runs[0])
+            guarantees_seen.add(guarantee)
+
+            backends = sorted({str(r.backend) for r in runs if r.backend})
+            paradigms = sorted({infer_paradigm(r) for r in runs})
+            seeds = [r.random_seed for r in runs if r.random_seed is not None]
+            shots_list = sorted(
+                {int(r.resources.shots) for r in runs if r.resources.shots is not None}
+            )
+            reads_list = sorted(
+                {int(r.resources.num_reads) for r in runs if r.resources.num_reads is not None}
+            )
+            envs = []
+            for r in runs:
+                env = (r.provenance or {}).get("environment")
+                if env and env not in envs:
+                    envs.append(env)
+
+            groups_out[alg_key] = {
+                "algorithm": alg_key,
+                "backends": backends,
+                "paradigms": paradigms,
+                "convergence_guarantee": guarantee,
+                "num_trials": num_trials,
+                "num_ok": num_ok,
+                "num_failed": num_failed,
+                "execution_success_rate": exec_success_rate,
+                "feasible_count": feas_true_cnt,
+                "feasible_rate": feasible_rate,
+                "feasible_rate_among_ok": feasible_rate_among_ok,
+                "valid_count": valid_count,
+                "missing_or_error_count": missing_or_error_count,
+                "values": vals,
+                "mean": mean_val,
+                "std": std_val,
+                "median": median_val,
+                "min": min_val,
+                "max": max_val,
+                "best": best_val,
+                "worst": worst_val,
+                "ci_95": ci_95,
+                "ci_method": ci_method,
+                "small_sample_warning": small_sample,
+                "small_sample_note": (
+                    f"Small sample size (valid_count={valid_count} < {small_sample_threshold}): "
+                    "do not claim general performance superiority."
+                    if small_sample
+                    else None
+                ),
+                "optimality_gap": gap_stats,
+                "execution_conditions": {
+                    "seeds": seeds,
+                    "shots": shots_list,
+                    "num_reads": reads_list,
+                    "environments": envs,
+                    "sample_parameters": dict(runs[0].parameters or {}),
+                },
+            }
+
+        notes: List[str] = list(validation["warnings"])
+        if len(guarantees_seen - {"unknown"}) > 1:
+            notes.append(
+                "Compared algorithms have different convergence guarantees "
+                f"({sorted(guarantees_seen)}); exact solvers and stochastic heuristics "
+                "must not be treated as having identical convergence guarantees."
+            )
+        if any_small_sample:
+            notes.append(
+                f"At least one algorithm has fewer than {small_sample_threshold} valid trials; "
+                "interpret statistical estimates cautiously without claiming general superiority."
+            )
+
+        return {
+            "metric": spec.to_dict(),
+            "problem_id": self.problem_id,
+            "sense": sense,
+            "effective_direction": eff_dir,
+            "validation": validation,
+            "reference_objective": resolved_ref_obj,
+            "groups": groups_out,
+            "notes": notes,
+        }
+
+    def statistical_summary(
+        self,
+        metrics: Optional[Sequence[Union[str, MetricSpec]]] = None,
+        *,
+        reference_result: Optional[QdExperimentResult] = None,
+        reference_objective: Optional[float] = None,
+        reference_algorithm: Optional[str] = "classical.exact",
+        small_sample_threshold: int = 5,
+        strict: bool = True,
+    ) -> Dict[str, Any]:
+        """複数 Metric にわたる統計ベンチマーク要約を返す。"""
+        specs = (
+            [resolve_metric(m) for m in metrics]
+            if metrics is not None
+            else [_m_problem_objective, _m_total_time]
+        )
+        per_metric: Dict[str, Any] = {}
+        for spec in specs:
+            per_metric[spec.metric_id] = self.summarize_by_algorithm(
+                spec,
+                reference_result=reference_result,
+                reference_objective=reference_objective,
+                reference_algorithm=reference_algorithm,
+                small_sample_threshold=small_sample_threshold,
+                strict=strict,
+            )
+        return {
+            "problem_id": self.problem_id,
+            "sense": self.sense,
+            "total_results": len(self.results),
+            "metrics": per_metric,
+        }
+
+    def visualize_distribution(
+        self,
+        metric: Union[str, MetricSpec] = "problem_objective",
+        *,
+        reference_objective: Optional[float] = None,
+        reference_algorithm: Optional[str] = "classical.exact",
+        show: bool = True,
+        save_path: Optional[Union[str, Path]] = None,
+        figsize: Optional[Tuple[float, float]] = None,
+    ) -> Any:
+        """複数試行の分布・平均・標準偏差・エラーバーを可視化する。"""
+        from .visualize import visualize_benchmark_distribution
+
+        return visualize_benchmark_distribution(
+            self,
+            metric=metric,
+            reference_objective=reference_objective,
+            reference_algorithm=reference_algorithm,
+            show=show,
+            save_path=save_path,
+            figsize=figsize,
+        )
+
+    def visualize_benchmark(
+        self,
+        *,
+        reference_objective: Optional[float] = None,
+        reference_algorithm: Optional[str] = "classical.exact",
+        show: bool = True,
+        save_path: Optional[Union[str, Path]] = None,
+        figsize: Optional[Tuple[float, float]] = None,
+    ) -> Any:
+        """目的関数比較と実行時間比較を並べて描画する。"""
+        from .visualize import visualize_algorithm_comparison
+
+        return visualize_algorithm_comparison(
+            self,
+            reference_objective=reference_objective,
+            reference_algorithm=reference_algorithm,
+            show=show,
+            save_path=save_path,
+            figsize=figsize,
+        )
+
 
 def compare_results(
     results: Sequence[QdExperimentResult],
@@ -281,4 +668,5 @@ def compare_results(
 __all__ = [
     "QdComparisonResult",
     "compare_results",
+    "infer_convergence_guarantee",
 ]

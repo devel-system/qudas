@@ -20,6 +20,7 @@ from qudas.metrics.builtins import (
 from qudas.metrics.registry import resolve_metric
 from qudas.metrics.spec import MetricSpec
 from qudas.problem.registry import list_problems
+from qudas.result.benchmark import QdBenchmarkResult, run_benchmark
 from qudas.result.common import QdExperimentResult
 from qudas.result.compare import QdComparisonResult, compare_results
 
@@ -121,6 +122,33 @@ def compare(
     }
 
 
+def benchmark(
+    problems: Union[Any, Sequence[Any]],
+    algorithms: Optional[Sequence[AlgorithmLike]] = None,
+    *,
+    seeds: Sequence[int] = (0, 1, 2),
+    reference_algorithm: Optional[str] = "classical.exact",
+    problem_sizes: Optional[Sequence[int]] = None,
+    exact_single_trial: bool = False,
+    **common_params: Any,
+) -> QdBenchmarkResult:
+    """複数 Problem / サイズ・複数 Algorithm・複数 seed で統計ベンチマークを実行する。"""
+    algs = (
+        list(algorithms)
+        if algorithms is not None
+        else ["classical.exact", "annealing.dimod_exact"]
+    )
+    return run_benchmark(
+        problems,
+        algs,
+        seeds=seeds,
+        reference_algorithm=reference_algorithm,
+        problem_sizes=problem_sizes,
+        exact_single_trial=exact_single_trial,
+        **common_params,
+    )
+
+
 def catalog() -> Dict[str, Any]:
     from qudas.application import list_application_adapters
 
@@ -137,5 +165,6 @@ __all__ = [
     "solve_many",
     "compare",
     "compare_experiments",
+    "benchmark",
     "catalog",
 ]

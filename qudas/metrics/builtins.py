@@ -56,6 +56,30 @@ def _extract_shots(result: QdExperimentResult) -> Optional[int]:
     return result.resources.shots
 
 
+def _extract_compile_time(result: QdExperimentResult) -> Optional[float]:
+    return result.timing.compile_s
+
+
+def _extract_classical_optimize_time(result: QdExperimentResult) -> Optional[float]:
+    return result.timing.classical_optimize_s
+
+
+def _extract_anneal_time(result: QdExperimentResult) -> Optional[float]:
+    return result.timing.anneal_s
+
+
+def _extract_queue_wait_time(result: QdExperimentResult) -> Optional[float]:
+    return result.timing.queue_wait_s
+
+
+def _extract_num_variables(result: QdExperimentResult) -> Optional[int]:
+    return result.resources.num_variables
+
+
+def _extract_num_reads(result: QdExperimentResult) -> Optional[int]:
+    return result.resources.num_reads
+
+
 problem_objective = register_metric(
     MetricSpec(
         metric_id="problem_objective",
@@ -212,6 +236,158 @@ shots = register_metric(
     )
 )
 
+compile_time = register_metric(
+    MetricSpec(
+        metric_id="compile_time",
+        display_name="Compile Time",
+        description="量子回路コンパイル／トランスパイル時間（TimingBreakdown.compile_s）。",
+        value_type="float",
+        unit="s",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_compile_time,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+classical_optimize_time = register_metric(
+    MetricSpec(
+        metric_id="classical_optimize_time",
+        display_name="Classical Optimize Time",
+        description="古典最適化／パラメータ更新時間（TimingBreakdown.classical_optimize_s）。",
+        value_type="float",
+        unit="s",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("classical", "annealing", "gate"),
+        extractor=_extract_classical_optimize_time,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
+anneal_time = register_metric(
+    MetricSpec(
+        metric_id="anneal_time",
+        display_name="Anneal Time",
+        description="アニーリング実時間（TimingBreakdown.anneal_s）。ゲート QPU 時間と混同しない。",
+        value_type="float",
+        unit="s",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("annealing",),
+        extractor=_extract_anneal_time,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+queue_wait_time = register_metric(
+    MetricSpec(
+        metric_id="queue_wait_time",
+        display_name="Queue Wait Time",
+        description="ジョブ待機時間（TimingBreakdown.queue_wait_s）。純粋 QPU 実行時間と分離。",
+        value_type="float",
+        unit="s",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate", "annealing"),
+        extractor=_extract_queue_wait_time,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+num_variables = register_metric(
+    MetricSpec(
+        metric_id="num_variables",
+        display_name="Num Variables",
+        description="問題の決定変数数（ResourceInfo.num_variables）。",
+        value_type="int",
+        unit="variables",
+        direction=MetricDirection.NEUTRAL,
+        paradigms=("classical", "annealing", "gate"),
+        extractor=_extract_num_variables,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
+num_reads = register_metric(
+    MetricSpec(
+        metric_id="num_reads",
+        display_name="Num Reads",
+        description="アニーリング読取り回数（ResourceInfo.num_reads）。Gate の shots と無条件同一視しない。",
+        value_type="int",
+        unit="reads",
+        direction=MetricDirection.NEUTRAL,
+        paradigms=("annealing",),
+        extractor=_extract_num_reads,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+
+def compute_optimality_gap(
+    result: QdExperimentResult,
+    reference_objective: Optional[float] = None,
+    *,
+    sense: Optional[str] = None,
+    reference_result: Optional[QdExperimentResult] = None,
+) -> Dict[str, Any]:
+    """参照最適値との差 (optimality gap) を算出する。
+
+    - エラー結果や目的値欠損時は 0 に丸めず ``None`` を返す。
+    - ``reference_result`` 指定時は ``problem_fingerprint`` / ``problem_id`` / ``sense`` 一致を検証する。
+    """
+    if reference_result is not None:
+        if reference_result.status != "ok" or reference_result.problem_objective is None:
+            raise ValueError("reference_result must be ok and have problem_objective")
+        r_fp = (result.provenance or {}).get("problem_fingerprint")
+        ref_fp = (reference_result.provenance or {}).get("problem_fingerprint")
+        if r_fp is not None and ref_fp is not None and r_fp != ref_fp:
+            raise ValueError(
+                f"Cannot compute optimality gap across different problem_fingerprint: "
+                f"{r_fp!r} != {ref_fp!r}"
+            )
+        r_pid = (result.provenance or {}).get("problem_id")
+        ref_pid = (reference_result.provenance or {}).get("problem_id")
+        if r_pid is not None and ref_pid is not None and r_pid != ref_pid:
+            raise ValueError(
+                f"Cannot compute optimality gap across different problem_id: {r_pid!r} != {ref_pid!r}"
+            )
+        if reference_objective is None:
+            reference_objective = float(reference_result.problem_objective)
+        if sense is None:
+            sense = reference_result.sense
+
+    eff_sense = sense or result.sense or "maximize"
+    if (
+        result.status != "ok"
+        or result.problem_objective is None
+        or reference_objective is None
+    ):
+        return {"absolute_gap": None, "relative_gap": None, "sense": eff_sense}
+
+    ref_val = float(reference_objective)
+    obs_val = float(result.problem_objective)
+    if eff_sense == "minimize":
+        abs_gap = obs_val - ref_val
+    else:
+        abs_gap = ref_val - obs_val
+    rel_gap = abs_gap / abs(ref_val) if abs(ref_val) > 1e-12 else None
+    return {
+        "absolute_gap": float(abs_gap),
+        "relative_gap": float(rel_gap) if rel_gap is not None else None,
+        "sense": eff_sense,
+        "reference_objective": ref_val,
+    }
+
 
 def evaluate_metrics(
     result: QdExperimentResult,
@@ -229,11 +405,18 @@ __all__ = [
     "problem_objective",
     "total_time",
     "qpu_time",
+    "compile_time",
+    "classical_optimize_time",
+    "anneal_time",
+    "queue_wait_time",
     "feasibility",
     "minimized_energy",
     "num_qubits",
     "gate_count",
     "circuit_depth",
     "shots",
+    "num_variables",
+    "num_reads",
+    "compute_optimality_gap",
     "evaluate_metrics",
 ]

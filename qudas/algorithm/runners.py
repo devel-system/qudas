@@ -186,6 +186,7 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         resources=ResourceInfo(
             num_variables=len(getattr(problem, "variables", [])),
             shots=int(num_reads) if num_reads is not None else None,
+            num_reads=int(num_reads) if num_reads is not None else None,
         ),
         sense=getattr(problem, "sense", "maximize"),
         raw={
@@ -273,9 +274,10 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
     best_counts = None
     best_qc = None
 
-    for _ in range(reps):
+    for step_idx in range(reps):
+        step_seed = (int(seed) + step_idx * 1000) if seed is not None else None
         qc = build_circuit(gamma, beta)
-        job = sim.run(qc, shots=shots, seed_simulator=seed)
+        job = sim.run(qc, shots=shots, seed_simulator=step_seed)
         counts = job.result().get_counts()
         obj = expected_cut(counts)
         # 数値微分の簡易更新
@@ -285,11 +287,13 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         for i in range(p):
             g2 = gamma.copy()
             g2[i] += eps
-            c2 = sim.run(build_circuit(g2, beta), shots=shots).result().get_counts()
+            s_g = (int(step_seed) + 1 + 2 * i) if step_seed is not None else None
+            c2 = sim.run(build_circuit(g2, beta), shots=shots, seed_simulator=s_g).result().get_counts()
             grad_g[i] = (expected_cut(c2) - obj) / eps
             b2 = beta.copy()
             b2[i] += eps
-            c3 = sim.run(build_circuit(gamma, b2), shots=shots).result().get_counts()
+            s_b = (int(step_seed) + 2 + 2 * i) if step_seed is not None else None
+            c3 = sim.run(build_circuit(gamma, b2), shots=shots, seed_simulator=s_b).result().get_counts()
             grad_b[i] = (expected_cut(c3) - obj) / eps
         gamma = gamma + lr * grad_g
         beta = beta + lr * grad_b
@@ -372,6 +376,7 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         random_seed=seed,
         resources=ResourceInfo(
             num_qubits=n,
+            num_variables=len(getattr(problem, "variables", [])) or n,
             shots=shots,
             gate_count=gate_count,
             circuit_depth=circuit_depth,
