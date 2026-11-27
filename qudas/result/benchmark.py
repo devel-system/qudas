@@ -314,16 +314,26 @@ def run_benchmark(
                         res.random_seed = int(s)
                     results.append(res)
                 except Exception as exc:  # noqa: BLE001
+                    from qudas.model.provenance import collect_execution_environment, sanitize_parameters
+
                     alg_id = alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
                     results.append(
                         QdExperimentResult(
                             status="error",
                             message=str(exc),
                             algorithm=alg_id,
-                            parameters=dict(run_params),
+                            parameters=sanitize_parameters(run_params),
                             random_seed=int(s) if _supports_seed(alg) else None,
                             sense=getattr(prob, "sense", "maximize"),
-                            provenance=_problem_provenance(prob),
+                            provenance={
+                                **_problem_provenance(prob),
+                                "environment": collect_execution_environment(),
+                                "failure_info": {
+                                    "status": "error",
+                                    "error_type": type(exc).__name__,
+                                    "message": str(exc),
+                                },
+                            },
                         )
                     )
         comparisons.append(

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from .provenance import find_secret_paths
 from .schema import SCHEMA_VERSION, ModelType
 
 
@@ -28,6 +29,15 @@ class QdModelEnvelope:
     metadata: Dict[str, Any] = field(default_factory=dict)
     provenance: Dict[str, Any] = field(default_factory=dict)
     domain_model_refs: List[Dict[str, Any]] = field(default_factory=list)
+
+    def validate_security(self) -> List[str]:
+        """Envelope 内に秘密情報キーが混入していないか検査する。"""
+        found: List[str] = []
+        found.extend(find_secret_paths(self.parameters, "parameters"))
+        found.extend(find_secret_paths(self.metadata, "metadata"))
+        found.extend(find_secret_paths(self.provenance, "provenance"))
+        found.extend(find_secret_paths(self.payload, "payload"))
+        return found
 
     def to_dict(self) -> Dict[str, Any]:
         mt = self.model_type.value if isinstance(self.model_type, ModelType) else self.model_type
@@ -51,8 +61,9 @@ class QdModelEnvelope:
             raise TypeError("Envelope data must be a dict")
         if "model_type" not in data or "payload" not in data:
             raise ValueError("Envelope requires 'model_type' and 'payload'")
-        schema_version = data.get("schema_version", SCHEMA_VERSION)
-        if schema_version.split(".")[0] != SCHEMA_VERSION.split(".")[0]:
+        schema_version = str(data.get("schema_version", SCHEMA_VERSION))
+        major = schema_version.split(".")[0]
+        if not major.isdigit() or major != SCHEMA_VERSION.split(".")[0]:
             raise ValueError(
                 f"Unsupported schema major version: {schema_version} "
                 f"(current={SCHEMA_VERSION})"
@@ -82,6 +93,11 @@ class QdModelEnvelope:
         return cls.from_dict(json.loads(text))
 
     def save(self, path: Union[str, Path]) -> None:
+        secrets = self.validate_security()
+        if secrets:
+            raise ValueError(
+                f"Refusing to save envelope containing secret field: {secrets[0]}"
+            )
         path = Path(path)
         path.write_text(self.to_json(), encoding="utf-8")
 

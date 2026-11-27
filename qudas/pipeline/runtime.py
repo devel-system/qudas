@@ -40,6 +40,7 @@ class RuntimeState:
     results: Dict[str, Any] = field(default_factory=dict)
     branch_choices: Dict[str, str] = field(default_factory=dict)
     iteration: int = 0
+    conversion_history: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _eval_condition(condition: Dict[str, Any], state: RuntimeState, value: Any) -> bool:
@@ -113,6 +114,7 @@ class AdvancedPipelineRuntime:
         self.strict_contracts = bool(strict_contracts)
         self.allow_approximate = bool(allow_approximate)
         self.allow_problem_level = bool(allow_problem_level)
+        self._active_conversion_history: List[Dict[str, Any]] = []
         # Loop 安全性: model.control_flow.iterations と max_iterations の小さい方
         cf = model.control_flow
         declared = int(getattr(cf, "iterations", 1) or 1)
@@ -184,6 +186,7 @@ class AdvancedPipelineRuntime:
             values={"__input__": X, "__y__": y},
             context=dict(self.model.context or {}),
         )
+        self._active_conversion_history = state.conversion_history
         if X is not None:
             state.context.setdefault("X", X)
         kind = self.model.control_flow.kind
@@ -212,7 +215,13 @@ class AdvancedPipelineRuntime:
             exit_c = DataContract.from_schema_dict(self.model.output_schema)
             exit_c.assert_valid(last, context=f"pipeline:{self.model.name}:output")
 
+        if state.conversion_history and hasattr(last, "provenance") and isinstance(
+            getattr(last, "provenance", None), dict
+        ):
+            last.provenance["pipeline_conversions"] = list(state.conversion_history)
+
         state.results["__final__"] = last
+        self.last_state = state
         return last
 
     # ---- helpers -----------------------------------------------------
@@ -307,12 +316,24 @@ class AdvancedPipelineRuntime:
                     "QuantumArtifact": QuantumArtifact,
                     "ClassicalArtifact": ClassicalArtifact,
                 }.get(tgt_cls, ArtifactBase)
-            return ArtifactConverterRegistry.safe_convert(
+            converted_art = ArtifactConverterRegistry.safe_convert(
                 value,
                 tgt_cls,
                 allow_approximate=allow_approx,
                 target_contract=tgt_in,
             )
+            self._active_conversion_history.append(
+                {
+                    "source": source_id,
+                    "target": target_id,
+                    "mechanism": "artifact_registry",
+                    "target_artifact": getattr(tgt_cls, "__name__", str(tgt_cls)),
+                    "conversion_kind": getattr(
+                        compat.conversion_kind, "value", compat.conversion_kind
+                    ),
+                }
+            )
+            return converted_art
 
         if compat.conversion_mechanism == "conversion_graph":
             from qudas.exchange.capabilities import ensure_graph_initialized
@@ -320,7 +341,7 @@ class AdvancedPipelineRuntime:
             ensure_graph_initialized()
             graph = get_default_graph()
             try:
-                converted, _ = graph.safe_convert(
+                converted, conv_report = graph.safe_convert(
                     value,
                     src_out.conversion_format or "",
                     tgt_in.conversion_format or "",
@@ -331,6 +352,21 @@ class AdvancedPipelineRuntime:
                 raise ContractViolationError(
                     f"Conversion failed on edge {source_id!r} -> {target_id!r}: {exc}"
                 ) from exc
+            rep_details = getattr(conv_report, "details", {}) or {}
+            self._active_conversion_history.append(
+                {
+                    "source": source_id,
+                    "target": target_id,
+                    "mechanism": "conversion_graph",
+                    "source_format": src_out.conversion_format,
+                    "target_format": tgt_in.conversion_format,
+                    "conversion_kind": conv_report.kind.value if conv_report else None,
+                    "path": list(
+                        rep_details.get("path")
+                        or [src_out.conversion_format, tgt_in.conversion_format]
+                    ),
+                }
+            )
             return converted
 
         return value

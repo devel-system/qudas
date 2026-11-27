@@ -3,6 +3,13 @@
 from .schema import SCHEMA_VERSION, ModelType, ConversionKind
 from .envelope import QdModelEnvelope
 from .conversion import ConversionReport, ConversionError
+from .provenance import (
+    ReproducibilityStatus,
+    collect_execution_environment,
+    find_secret_paths,
+    sanitize_parameters,
+    verify_result_reproducibility,
+)
 from .graph import (
     ConversionGraph,
     ConversionPath,
@@ -25,4 +32,9 @@ __all__ = [
     "default_conversion_graph",
     "get_default_graph",
     "weakest_kind",
+    "ReproducibilityStatus",
+    "collect_execution_environment",
+    "find_secret_paths",
+    "sanitize_parameters",
+    "verify_result_reproducibility",
 ]

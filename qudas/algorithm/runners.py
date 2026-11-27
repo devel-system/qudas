@@ -6,6 +6,8 @@ import hashlib
 import json
 from typing import Any, Callable, Dict, Optional
 
+from qudas.model.provenance import collect_execution_environment, sanitize_parameters
+from qudas.model.schema import SCHEMA_VERSION
 from qudas.result.common import QdExperimentResult, Timer, TimingBreakdown, ResourceInfo
 
 RunnerFn = Callable[..., QdExperimentResult]
@@ -27,11 +29,13 @@ def _to_json_native(obj: Any) -> Any:
 
 
 def _problem_provenance(problem: Any) -> Dict[str, Any]:
-    """比較時の同一問題検証に使う軽量 provenance を抽出する。"""
+    """比較・再現性追跡に使う Problem 識別情報を抽出する。"""
     info: Dict[str, Any] = {}
     pid = getattr(problem, "problem_id", None)
     if pid is not None:
         info["problem_id"] = str(pid)
+    if hasattr(problem, "variables"):
+        info["num_variables"] = len(getattr(problem, "variables", []))
     if callable(getattr(problem, "to_dict", None)):
         try:
             serialized = json.dumps(
@@ -45,6 +49,41 @@ def _problem_provenance(problem: Any) -> Dict[str, Any]:
         except Exception:  # noqa: BLE001
             pass
     return info
+
+
+def _build_runner_provenance(
+    *,
+    problem: Any,
+    package: Any,
+    algorithm_id: str,
+    params: Dict[str, Any],
+    backend: str,
+    backend_capabilities: Dict[str, Any],
+    conversion_path: list,
+    conversion_kind: str,
+    dependencies: tuple = (),
+    verification_results: Optional[Dict[str, Any]] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    env = collect_execution_environment(dependencies)
+    prov: Dict[str, Any] = {
+        "package": getattr(package, "algorithm_id", None),
+        "algorithm_id": algorithm_id,
+        "parameters": sanitize_parameters(params),
+        "qudas_version": env["qudas_version"],
+        "schema_version": SCHEMA_VERSION,
+        "contract_schema_version": env["contract_schema_version"],
+        "environment": env,
+        "backend": backend,
+        "backend_capabilities": dict(backend_capabilities),
+        "conversion_path": list(conversion_path),
+        "conversion_kind": conversion_kind,
+        "verification_results": dict(verification_results or {}),
+        **_problem_provenance(problem),
+    }
+    if extra:
+        prov.update(extra)
+    return prov
 
 
 def register_runner(runner_id: str):
@@ -96,12 +135,23 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         else {"feasible": out.get("feasible", True)}
     )
     feas = bool(cons.get("feasible", out.get("feasible", True))) and bool(out.get("feasible", True))
-    prov = {
-        "package": getattr(package, "algorithm_id", None),
-        "constraints_enforced": bool(getattr(problem, "enforce_constraints", False)),
-        "problem_structurally_infeasible": bool(out.get("problem_structurally_infeasible", False)),
-        **_problem_provenance(problem),
-    }
+    prov = _build_runner_provenance(
+        problem=problem,
+        package=package,
+        algorithm_id="classical.exact",
+        params=params,
+        backend="classical",
+        backend_capabilities={"paradigm": "classical", "exact": True, "requires_qpu": False},
+        conversion_path=["problem", "classical_brute_force"],
+        conversion_kind="none",
+        verification_results={"reevaluated": True, "feasible": feas},
+        extra={
+            "constraints_enforced": bool(getattr(problem, "enforce_constraints", False)),
+            "problem_structurally_infeasible": bool(
+                out.get("problem_structurally_infeasible", False)
+            ),
+        },
+    )
     return QdExperimentResult(
         solution=sol,
         objective_value=obj,
@@ -130,7 +180,15 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
             algorithm="annealing.dimod_exact",
             backend="dimod",
             sense=getattr(problem, "sense", "maximize"),
-            provenance=_problem_provenance(problem),
+            provenance={
+                **_problem_provenance(problem),
+                "environment": collect_execution_environment(("dimod",)),
+                "failure_info": {
+                    "status": "error",
+                    "error_type": type(exc).__name__,
+                    "message": str(exc),
+                },
+            },
         )
 
     qubo = problem.to_model("qubo")
@@ -164,15 +222,29 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         except Exception:  # noqa: BLE001
             pass
 
-    prov = {
-        "package": getattr(package, "algorithm_id", None),
-        "bit_order": str(block_res.get("bit_order") or "variable_keyed"),
-        "variable_order": list(getattr(problem, "variables", [])),
-        "constant_offset": const_offset,
-        "constraints_enforced": constraints_enforced,
-        "feasible_sample_found": feasible_sample_selected,
-        **_problem_provenance(problem),
-    }
+    prov = _build_runner_provenance(
+        problem=problem,
+        package=package,
+        algorithm_id="annealing.dimod_exact",
+        params=params,
+        backend="dimod.ExactSolver",
+        backend_capabilities={"paradigm": "annealing", "exact_qubo": True, "requires_qpu": False},
+        conversion_path=["problem", "qubo", "annealing_ir", "dimod_bqm"],
+        conversion_kind="lossless",
+        dependencies=("dimod",),
+        verification_results={
+            "reevaluated": True,
+            "feasible": bool(reeval["feasible"]),
+            "feasible_sample_found": feasible_sample_selected,
+        },
+        extra={
+            "bit_order": str(block_res.get("bit_order") or "variable_keyed"),
+            "variable_order": list(getattr(problem, "variables", [])),
+            "constant_offset": const_offset,
+            "constraints_enforced": constraints_enforced,
+            "feasible_sample_found": feasible_sample_selected,
+        },
+    )
     return QdExperimentResult(
         solution=_to_json_native(reeval["solution"]),
         objective_value=float(reeval["objective"]),
@@ -214,7 +286,15 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
             algorithm="qaoa.qiskit",
             backend="qiskit",
             sense=getattr(problem, "sense", "maximize"),
-            provenance=_problem_provenance(problem),
+            provenance={
+                **_problem_provenance(problem),
+                "environment": collect_execution_environment(("qiskit", "qiskit-aer")),
+                "failure_info": {
+                    "status": "error",
+                    "error_type": type(exc).__name__,
+                    "message": str(exc),
+                },
+            },
         )
 
     if getattr(problem, "problem_id", None) != "maxcut":
@@ -349,15 +429,34 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         }
     )
 
-    prov = {
-        "package": getattr(package, "algorithm_id", None),
-        "note": "educational/sample",
-        "bit_order": "little_endian",
-        "variable_order": list(var_names),
-        "constraints_enforced": constraints_enforced,
-        "feasible_sample_found": feasible_sample_found,
-        **_problem_provenance(problem),
-    }
+    prov = _build_runner_provenance(
+        problem=problem,
+        package=package,
+        algorithm_id="qaoa.qiskit",
+        params={"p": p, "shots": shots, "seed": seed, "opt_steps": reps, "lr": lr},
+        backend="qiskit_aer",
+        backend_capabilities={
+            "paradigm": "gate",
+            "simulator": True,
+            "requires_qpu": False,
+            "num_qubits": n,
+        },
+        conversion_path=["problem", "gate_circuit:qaoa", "qiskit_aer"],
+        conversion_kind="problem_level",
+        dependencies=("qiskit", "qiskit-aer", "numpy"),
+        verification_results={
+            "reevaluated": True,
+            "feasible": final_feas,
+            "feasible_sample_found": feasible_sample_found,
+        },
+        extra={
+            "note": "educational/sample",
+            "bit_order": "little_endian",
+            "variable_order": list(var_names),
+            "constraints_enforced": constraints_enforced,
+            "feasible_sample_found": feasible_sample_found,
+        },
+    )
 
     return QdExperimentResult(
         solution=best_sol,

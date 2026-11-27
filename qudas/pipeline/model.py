@@ -9,37 +9,22 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import importlib.util
 from pathlib import Path
-from typing import Any, Dict, List, Optional, TYPE_CHECKING, Union
+from typing import Any, Dict, List, Optional, Sequence, TYPE_CHECKING, Union
 
 from qudas.core.contract import ContractViolationError, DataContract, StepIOContract
 from qudas.model.envelope import QdModelEnvelope
+from qudas.model.provenance import (
+    collect_execution_environment,
+    find_secret_paths,
+    sanitize_parameters,
+    verify_result_reproducibility,
+)
 from qudas.model.schema import SCHEMA_VERSION, ModelType
 
 from .registry import ComponentRegistry, default_registry
 
 if TYPE_CHECKING:
     from .typed import PipelineContractReport
-
-_SECRET_KEYS = frozenset(
-    {"token", "api_key", "password", "secret", "access_token", "private_key"}
-)
-
-
-def _find_secret_paths(obj: Any, prefix: str = "") -> List[str]:
-    """辞書・リスト構造から認証情報キーを再帰的に検出する。"""
-    found: List[str] = []
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            key_str = str(k)
-            path = f"{prefix}.{key_str}" if prefix else key_str
-            if key_str.lower() in _SECRET_KEYS:
-                found.append(path)
-            else:
-                found.extend(_find_secret_paths(v, path))
-    elif isinstance(obj, (list, tuple)):
-        for idx, item in enumerate(obj):
-            found.extend(_find_secret_paths(item, f"{prefix}[{idx}]"))
-    return found
 
 
 @dataclass
@@ -277,18 +262,18 @@ class QdPipelineModel:
     # ---- 検証 ---------------------------------------------------------
     def _collect_secret_paths(self) -> List[str]:
         found: List[str] = []
-        found.extend(_find_secret_paths(self.parameters, "parameters"))
-        found.extend(_find_secret_paths(self.context, "context"))
-        found.extend(_find_secret_paths(self.metadata, "metadata"))
+        found.extend(find_secret_paths(self.parameters, "parameters"))
+        found.extend(find_secret_paths(self.context, "context"))
+        found.extend(find_secret_paths(self.metadata, "metadata"))
         found.extend(
-            _find_secret_paths(self.execution_requirements, "execution_requirements")
+            find_secret_paths(self.execution_requirements, "execution_requirements")
         )
         found.extend(
-            _find_secret_paths(self.backend_capabilities, "backend_capabilities")
+            find_secret_paths(self.backend_capabilities, "backend_capabilities")
         )
         for n in self.nodes:
-            found.extend(_find_secret_paths(n.parameters, f"nodes.{n.id}.parameters"))
-            found.extend(_find_secret_paths(n.metadata, f"nodes.{n.id}.metadata"))
+            found.extend(find_secret_paths(n.parameters, f"nodes.{n.id}.parameters"))
+            found.extend(find_secret_paths(n.metadata, f"nodes.{n.id}.metadata"))
         return found
 
     def validate_contracts(
@@ -409,13 +394,21 @@ class QdPipelineModel:
     def check_environment_compatibility(
         self,
         registry: Optional[ComponentRegistry] = None,
+        *,
+        available_capabilities: Optional[Sequence[str]] = None,
+        available_backends: Optional[Sequence[str]] = None,
+        available_max_qubits: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """異環境での再実行に必要な Component / Algorithm / Adapter / 依存を確認する。"""
+        """異環境での再実行に必要な Component / Algorithm / Adapter / 依存 / Capability を確認する。
+
+        注意: この検査は環境互換性のみを判定し、実行結果の再現性検証（``verify_reproducibility``）とは区別する。
+        """
         registry = registry or default_registry
         missing_components: List[str] = []
         missing_algorithms: List[str] = []
         missing_adapters: List[str] = []
         missing_dependencies: List[str] = []
+        missing_capabilities: List[str] = []
         warnings: List[str] = []
 
         def _check_nodes(model: "QdPipelineModel") -> None:
@@ -466,6 +459,33 @@ class QdPipelineModel:
             if importlib.util.find_spec(mod_name) is None and dep not in missing_dependencies:
                 missing_dependencies.append(dep)
 
+        # Backend Capability 検査
+        caps = dict(self.backend_capabilities or {})
+        avail_cap_set = (
+            {str(c) for c in available_capabilities}
+            if available_capabilities is not None
+            else {"classical", "local_simulator"}
+        )
+        if caps.get("requires_qpu") and "qpu" not in avail_cap_set:
+            missing_capabilities.append("qpu")
+        for req_cap in caps.get("required_capabilities") or []:
+            if str(req_cap) not in avail_cap_set:
+                missing_capabilities.append(str(req_cap))
+        if (
+            available_max_qubits is not None
+            and caps.get("min_qubits_required") is not None
+            and int(caps["min_qubits_required"]) > int(available_max_qubits)
+        ):
+            missing_capabilities.append(
+                f"qubits>={int(caps['min_qubits_required'])}(available={int(available_max_qubits)})"
+            )
+        if (
+            available_backends is not None
+            and caps.get("required_backend") is not None
+            and str(caps["required_backend"]) not in {str(b) for b in available_backends}
+        ):
+            missing_capabilities.append(f"backend:{caps['required_backend']}")
+
         incompatible_requirements: List[str] = []
         py_req = (self.execution_requirements or {}).get("python")
         if isinstance(py_req, str) and py_req.startswith(">="):
@@ -480,11 +500,28 @@ class QdPipelineModel:
             except ValueError:
                 warnings.append(f"Unparsed python requirement: {py_req!r}")
 
+        current_env = collect_execution_environment(self.dependencies)
+        recorded_qudas = (self.execution_requirements or {}).get("qudas_version")
+        if recorded_qudas and str(recorded_qudas) != str(current_env["qudas_version"]):
+            warnings.append(
+                f"Qudas version differs: saved={recorded_qudas!r}, current={current_env['qudas_version']!r}"
+            )
+        recorded_deps = (self.execution_requirements or {}).get("dependency_versions") or {}
+        if isinstance(recorded_deps, dict):
+            cur_pkgs = current_env.get("packages") or {}
+            for pkg, old_ver in recorded_deps.items():
+                cur_ver = cur_pkgs.get(pkg)
+                if old_ver and cur_ver and str(old_ver) != str(cur_ver):
+                    warnings.append(
+                        f"Dependency {pkg!r} version differs: saved={old_ver!r}, current={cur_ver!r}"
+                    )
+
         compatible = (
             not missing_components
             and not missing_algorithms
             and not missing_adapters
             and not missing_dependencies
+            and not missing_capabilities
             and not incompatible_requirements
         )
         return {
@@ -493,9 +530,11 @@ class QdPipelineModel:
             "missing_algorithms": missing_algorithms,
             "missing_adapters": missing_adapters,
             "missing_dependencies": missing_dependencies,
+            "missing_capabilities": missing_capabilities,
             "incompatible_requirements": incompatible_requirements,
             "execution_requirements": dict(self.execution_requirements),
             "backend_capabilities": dict(self.backend_capabilities),
+            "current_environment": current_env,
             "warnings": warnings,
         }
 
@@ -558,6 +597,39 @@ class QdPipelineModel:
             cap_id = str(self.backend_capabilities["algorithm_id"])
             if cap_id not in backend_reqs:
                 backend_reqs.append(cap_id)
+
+        env_info = collect_execution_environment(self.dependencies)
+        alg_configs = []
+        for n in self.nodes:
+            if n.type_id.startswith("qudas.algorithm."):
+                alg_configs.append(
+                    {
+                        "node_id": n.id,
+                        "type_id": n.type_id,
+                        "algorithm_id": (n.parameters or {}).get("algorithm_id")
+                        or (n.metadata or {}).get("algorithm_id"),
+                        "parameters": sanitize_parameters(n.parameters),
+                    }
+                )
+        conversion_edges = [
+            e.to_dict()
+            for e in self.edges
+            if e.allow_conversion or e.allow_approximate or e.allow_problem_level or e.converter_id
+        ]
+        validation_errors = self.validate()
+        provenance = {
+            "qudas_version": env_info["qudas_version"],
+            "model_schema_version": self.version,
+            "contract_schema_version": env_info["contract_schema_version"],
+            "environment": env_info,
+            "algorithm_configs": alg_configs,
+            "conversion_edges": conversion_edges,
+            "backend_capabilities": dict(self.backend_capabilities),
+            "validation": {
+                "valid": len(validation_errors) == 0,
+                "errors": list(validation_errors),
+            },
+        }
         return QdModelEnvelope(
             model_type=ModelType.PIPELINE,
             payload=self.to_dict(),
@@ -568,6 +640,7 @@ class QdPipelineModel:
             dependencies=list(self.dependencies),
             backend_requirements=backend_reqs,
             metadata=self.metadata,
+            provenance=provenance,
         )
 
     @classmethod
@@ -733,6 +806,151 @@ class QdPipelineModel:
         if mode == "predict":
             return pipe.predict(X)
         raise ValueError(f"Unknown mode: {mode}")
+
+    @staticmethod
+    def _coerce_run_output_to_result(raw_out: Any) -> Optional[Any]:
+        from qudas.result.common import QdExperimentResult, ResourceInfo, TimingBreakdown
+
+        if isinstance(raw_out, QdExperimentResult):
+            return raw_out
+        if isinstance(raw_out, dict):
+            # 3階層 Application Output
+            if "evaluation" in raw_out and "adapter_id" in raw_out:
+                ev = raw_out.get("evaluation") or {}
+                obj = ev.get("independent_total_value")
+                if obj is None:
+                    obj = ev.get("reevaluated_cut_value")
+                if obj is None:
+                    obj = ev.get("reported_objective")
+                return QdExperimentResult(
+                    solution=raw_out.get("assignment"),
+                    objective_value=float(obj) if obj is not None else None,
+                    problem_objective=float(obj) if obj is not None else None,
+                    feasibility=raw_out.get("feasibility"),
+                    algorithm=ev.get("algorithm"),
+                    backend=ev.get("backend"),
+                    timing=TimingBreakdown.from_dict(ev.get("timing")),
+                    resources=ResourceInfo.from_dict(ev.get("resources")),
+                )
+            # QdPipeline.optimize の辞書結果（最後の QdExperimentResult を抽出）
+            res_found = None
+            for val in raw_out.values():
+                if isinstance(val, QdExperimentResult):
+                    res_found = val
+            return res_found
+        return None
+
+    def verify_reproducibility(
+        self,
+        input_data: Any,
+        *,
+        reference_result: Optional[Any] = None,
+        trials: int = 1,
+        atol: float = 1e-6,
+        rtol: float = 1e-5,
+        statistical_z: float = 3.0,
+        registry: Optional[ComponentRegistry] = None,
+        available_capabilities: Optional[Sequence[str]] = None,
+        available_backends: Optional[Sequence[str]] = None,
+        available_max_qubits: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """環境互換性検査と実際の実行結果再現性検証を分離して実行する。
+
+        1. ``check_environment_compatibility()`` で環境・依存・Capability 互換性を確認する。
+        2. 互換であればモデルを ``trials`` 回実行し、``reference_result`` または試行間比較で
+           ``exact`` / ``numerical`` / ``statistical`` / ``unreproducible`` / ``unverified`` を判定する。
+        """
+        env_compat = self.check_environment_compatibility(
+            registry=registry,
+            available_capabilities=available_capabilities,
+            available_backends=available_backends,
+            available_max_qubits=available_max_qubits,
+        )
+        if not env_compat["compatible"]:
+            return {
+                "environment_compatibility": env_compat,
+                "reproducibility": "unverified",
+                "reproduced": False,
+                "reason": "environment_incompatible",
+                "trials_executed": 0,
+            }
+
+        n_runs = max(1, int(trials))
+        observed_results: List[Any] = []
+        raw_outputs: List[Any] = []
+        for _ in range(n_runs):
+            try:
+                out = self.run(input_data, mode="optimize", registry=registry)
+                raw_outputs.append(out)
+                coerced = self._coerce_run_output_to_result(out)
+                if coerced is not None:
+                    observed_results.append(coerced)
+            except Exception as exc:  # noqa: BLE001
+                return {
+                    "environment_compatibility": env_compat,
+                    "reproducibility": "unreproducible",
+                    "reproduced": False,
+                    "reason": "execution_failed",
+                    "failure": {
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                    },
+                    "trials_executed": len(observed_results),
+                }
+
+        if not observed_results:
+            return {
+                "environment_compatibility": env_compat,
+                "reproducibility": "unverified",
+                "reproduced": False,
+                "reason": "non_result_output",
+                "trials_executed": len(raw_outputs),
+            }
+
+        if reference_result is None:
+            if len(observed_results) < 2:
+                return {
+                    "environment_compatibility": env_compat,
+                    "reproducibility": "unverified",
+                    "reproduced": False,
+                    "reason": "no_reference_result_provided",
+                    "trials_executed": len(observed_results),
+                    "observed_result": observed_results[0],
+                }
+            ref_res = observed_results[0]
+            cand_res = observed_results[-1]
+            stat_trials = observed_results if len(observed_results) >= 2 else None
+        else:
+            ref_res = (
+                self._coerce_run_output_to_result(reference_result)
+                if not hasattr(reference_result, "problem_objective")
+                else reference_result
+            )
+            if ref_res is None:
+                return {
+                    "environment_compatibility": env_compat,
+                    "reproducibility": "unverified",
+                    "reproduced": False,
+                    "reason": "invalid_reference_result",
+                    "trials_executed": len(observed_results),
+                }
+            cand_res = observed_results[0]
+            stat_trials = observed_results if len(observed_results) >= 2 else None
+
+        rep = verify_result_reproducibility(
+            ref_res,
+            cand_res,
+            atol=atol,
+            rtol=rtol,
+            statistical_trials=stat_trials,
+            statistical_z=statistical_z,
+        )
+        return {
+            "environment_compatibility": env_compat,
+            **rep,
+            "trials_executed": len(observed_results),
+            "observed_results": observed_results,
+        }
 
     # ---- visualization helpers --------------------------------------
     def visualization_graph(self) -> Dict[str, Any]:

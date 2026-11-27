@@ -39,7 +39,7 @@ from qudas.core.contract import (
     make_problem_input_contract,
 )
 from qudas.model.envelope import QdModelEnvelope
-from qudas.model.schema import ModelType
+from qudas.model.schema import SCHEMA_VERSION, ModelType
 from qudas.pipeline.model import ControlFlowSpec, QdPipelineModel
 from qudas.result.common import QdExperimentResult
 
@@ -210,6 +210,10 @@ class QdAlgorithm:
         name: Optional[str] = None,
     ) -> QdPipelineModel:
         """この Algorithm 設定を含む永続化可能な `QdPipelineModel` を生成する。"""
+        import sys
+        import qudas
+        from qudas.model.provenance import collect_execution_environment
+
         contract = self.io_contract
         type_id = self.pipeline_step_type_id or "qudas.algorithm.runner"
         if type_id == "qudas.algorithm.runner":
@@ -219,12 +223,28 @@ class QdAlgorithm:
             }
         else:
             node_params = self.get_parameters()
+        deps = list(self.required_dependencies or self.spec.required_dependencies)
+        env_info = collect_execution_environment(deps)
         model = QdPipelineModel(
             name=name or self.algorithm_id.replace(".", "_"),
             control_flow=ControlFlowSpec(kind="sequential"),
             input_schema=contract.input_contract.to_schema_dict(),
             output_schema=contract.output_contract.to_schema_dict(),
-            dependencies=list(self.required_dependencies or self.spec.required_dependencies),
+            dependencies=deps,
+            execution_requirements={
+                "python": f">={sys.version_info.major}.{sys.version_info.minor}",
+                "qudas_version": qudas.__version__,
+                "model_schema_version": SCHEMA_VERSION,
+                "contract_schema_version": "1.0.0",
+                "dependency_versions": env_info["packages"],
+                "algorithm_id": self.algorithm_id,
+            },
+            backend_capabilities={
+                "algorithm_id": self.algorithm_id,
+                "supported_problems": list(self.compatible_problems),
+                "backend_requirements": list(self.backend_requirements),
+                "required_dependencies": list(deps),
+            },
         )
         model.add_node(
             node_id,

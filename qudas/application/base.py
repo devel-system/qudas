@@ -375,6 +375,10 @@ class ApplicationAdapter(ABC):
             )
 
         import qudas
+        from qudas.model.provenance import collect_execution_environment
+        from qudas.model.schema import SCHEMA_VERSION
+
+        env_info = collect_execution_environment(deps)
 
         model = QdPipelineModel(
             name=name or f"{self.adapter_id}_{alg_id}",
@@ -385,8 +389,11 @@ class ApplicationAdapter(ABC):
             execution_requirements={
                 "python": f">={sys.version_info.major}.{sys.version_info.minor}",
                 "qudas_version": qudas.__version__,
-                "adapter_id": self.adapter_id,
                 "schema_version": self.schema_version,
+                "model_schema_version": SCHEMA_VERSION,
+                "contract_schema_version": "1.0.0",
+                "dependency_versions": env_info["packages"],
+                "adapter_id": self.adapter_id,
             },
             backend_capabilities=backend_cap,
             metadata={

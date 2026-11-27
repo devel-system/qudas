@@ -65,8 +65,10 @@ def solve_many(
             else:
                 results.append(solve(problem, alg, **common_params))
         except Exception as exc:  # noqa: BLE001
+            from qudas.model.provenance import collect_execution_environment, sanitize_parameters
+
             alg_id = alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
-            alg_params = (
+            alg_params = sanitize_parameters(
                 alg.get_parameters()
                 if isinstance(alg, QdAlgorithm)
                 else dict(common_params)
@@ -78,7 +80,15 @@ def solve_many(
                     algorithm=alg_id,
                     parameters=alg_params,
                     sense=getattr(problem, "sense", "maximize"),
-                    provenance=_problem_provenance(problem),
+                    provenance={
+                        **_problem_provenance(problem),
+                        "environment": collect_execution_environment(),
+                        "failure_info": {
+                            "status": "error",
+                            "error_type": type(exc).__name__,
+                            "message": str(exc),
+                        },
+                    },
                 )
             )
     return results
