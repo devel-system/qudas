@@ -112,6 +112,13 @@ class KnapsackProblem(BinaryOptimizationProblem):
         return variables, qubo, constraints
 
     def decode(self, raw_solution: Any) -> Dict[str, Any]:
+        if isinstance(raw_solution, dict) and "assignment" in raw_solution:
+            raw_solution = raw_solution["assignment"]
+        elif isinstance(raw_solution, dict) and "selected_items" in raw_solution:
+            raw_solution = {
+                f"x{i}": 1 if i in raw_solution["selected_items"] else 0
+                for i in range(self.n)
+            }
         bits = super().decode(raw_solution)
         selected = [i for i in range(self.n) if bits.get(f"x{i}", 0) == 1]
         return {

@@ -220,6 +220,116 @@ class RegisteredAlgorithmStep(OptimizerStep):
         return pkg.run(problem)
 
 
+@register_builtin("qudas.application.encode")
+class ApplicationEncodeStep(OptimizerStep):
+    """Application Input を Problem へ変換する型付き組み込み Step。"""
+
+    def __init__(
+        self,
+        adapter_id: str,
+        app_input: Optional[Dict[str, Any]] = None,
+        **extra: Any,
+    ) -> None:
+        super().__init__()
+        if not adapter_id or not isinstance(adapter_id, str):
+            raise ValueError("adapter_id must be a non-empty str")
+        self.adapter_id = adapter_id
+        self.app_input = app_input
+        self.extra = dict(extra)
+
+    @classmethod
+    def resolve_io_contract(
+        cls, params: Optional[Dict[str, Any]] = None
+    ) -> Optional[StepIOContract]:
+        if not params or not params.get("adapter_id"):
+            return None
+        from qudas.application import get_application_adapter
+
+        try:
+            adapter = get_application_adapter(str(params["adapter_id"]))
+        except KeyError:
+            return None
+        return adapter.encode_io_contract
+
+    @property
+    def io_contract(self) -> Optional[StepIOContract]:
+        return self.resolve_io_contract({"adapter_id": self.adapter_id})
+
+    def optimize(self, X=None, y=None):
+        from qudas.application import get_application_adapter
+
+        adapter = get_application_adapter(self.adapter_id)
+        ctx = self.get_context() if hasattr(self, "get_context") else {}
+        if not isinstance(ctx, dict):
+            ctx = getattr(self, "global_params", None)
+            if not isinstance(ctx, dict):
+                ctx = {}
+
+        candidate = X.data if isinstance(X, ArtifactBase) else X
+        if candidate is None:
+            candidate = self.app_input if self.app_input is not None else ctx.get("application_input")
+        problem = adapter.to_problem(candidate)
+        app_state = ctx.setdefault("application_state", {})
+        app_state[self.adapter_id] = {
+            "app_input": candidate,
+            "problem": problem,
+        }
+        ctx["problem"] = problem
+        return problem
+
+
+@register_builtin("qudas.application.decode")
+class ApplicationDecodeStep(OptimizerStep):
+    """`QdExperimentResult` を Application Output へ復元する型付き組み込み Step。"""
+
+    def __init__(
+        self,
+        adapter_id: str,
+        app_input: Optional[Dict[str, Any]] = None,
+        **extra: Any,
+    ) -> None:
+        super().__init__()
+        if not adapter_id or not isinstance(adapter_id, str):
+            raise ValueError("adapter_id must be a non-empty str")
+        self.adapter_id = adapter_id
+        self.app_input = app_input
+        self.extra = dict(extra)
+
+    @classmethod
+    def resolve_io_contract(
+        cls, params: Optional[Dict[str, Any]] = None
+    ) -> Optional[StepIOContract]:
+        if not params or not params.get("adapter_id"):
+            return None
+        from qudas.application import get_application_adapter
+
+        try:
+            adapter = get_application_adapter(str(params["adapter_id"]))
+        except KeyError:
+            return None
+        return adapter.decode_io_contract
+
+    @property
+    def io_contract(self) -> Optional[StepIOContract]:
+        return self.resolve_io_contract({"adapter_id": self.adapter_id})
+
+    def optimize(self, X=None, y=None):
+        from qudas.application import get_application_adapter
+
+        adapter = get_application_adapter(self.adapter_id)
+        ctx = self.get_context() if hasattr(self, "get_context") else {}
+        if not isinstance(ctx, dict):
+            ctx = getattr(self, "global_params", None) or {}
+        app_state = (ctx.get("application_state") or {}).get(self.adapter_id, {})
+        problem = app_state.get("problem") or ctx.get("problem")
+        app_input = (
+            app_state.get("app_input")
+            if app_state.get("app_input") is not None
+            else (self.app_input if self.app_input is not None else ctx.get("application_input"))
+        )
+        return adapter.from_result(X, app_input=app_input, problem=problem)
+
+
 @register_builtin("qudas.passthrough")
 class PassthroughStep(QdBaseStep):
     """テスト用: 入力をそのまま返す。"""

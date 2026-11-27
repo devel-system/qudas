@@ -122,10 +122,13 @@ def compare(
 
 
 def catalog() -> Dict[str, Any]:
+    from qudas.application import list_application_adapters
+
     return {
         "problems": list_problems(),
         "algorithms": list_algorithms(),
         "algorithm_classes": list_algorithm_classes(),
+        "application_adapters": list_application_adapters(),
     }
 
 

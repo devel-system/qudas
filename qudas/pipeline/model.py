@@ -200,6 +200,7 @@ class QdPipelineModel:
     # ONNX 参考の交換メタ（認証情報は入れない）
     dependencies: List[str] = field(default_factory=list)
     execution_requirements: Dict[str, Any] = field(default_factory=dict)
+    backend_capabilities: Dict[str, Any] = field(default_factory=dict)
 
     # ---- 構築 ---------------------------------------------------------
     def add_node(
@@ -453,6 +454,10 @@ class QdPipelineModel:
             mod_name = pkg_import_map.get(dep, dep.replace("-", "_"))
             if importlib.util.find_spec(mod_name) is None:
                 missing_dependencies.append(dep)
+        for dep in (self.backend_capabilities or {}).get("required_dependencies") or []:
+            mod_name = pkg_import_map.get(dep, dep.replace("-", "_"))
+            if importlib.util.find_spec(mod_name) is None and dep not in missing_dependencies:
+                missing_dependencies.append(dep)
 
         compatible = (
             not missing_components
@@ -467,12 +472,13 @@ class QdPipelineModel:
             "missing_adapters": missing_adapters,
             "missing_dependencies": missing_dependencies,
             "execution_requirements": dict(self.execution_requirements),
+            "backend_capabilities": dict(self.backend_capabilities),
             "warnings": warnings,
         }
 
     # ---- シリアライズ -------------------------------------------------
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "version": self.version,
             "name": self.name,
             "nodes": [n.to_dict() for n in self.nodes],
@@ -486,6 +492,9 @@ class QdPipelineModel:
             "dependencies": list(self.dependencies),
             "execution_requirements": dict(self.execution_requirements),
         }
+        if self.backend_capabilities:
+            out["backend_capabilities"] = dict(self.backend_capabilities)
+        return out
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "QdPipelineModel":
@@ -510,9 +519,17 @@ class QdPipelineModel:
             name=str(data.get("name", "pipeline")),
             dependencies=list(data.get("dependencies") or []),
             execution_requirements=dict(data.get("execution_requirements") or {}),
+            backend_capabilities=dict(data.get("backend_capabilities") or {}),
         )
 
     def to_envelope(self) -> QdModelEnvelope:
+        backend_reqs = list(
+            (self.execution_requirements or {}).get("backend_capabilities") or []
+        )
+        if self.backend_capabilities and self.backend_capabilities.get("algorithm_id"):
+            cap_id = str(self.backend_capabilities["algorithm_id"])
+            if cap_id not in backend_reqs:
+                backend_reqs.append(cap_id)
         return QdModelEnvelope(
             model_type=ModelType.PIPELINE,
             payload=self.to_dict(),
@@ -521,9 +538,7 @@ class QdPipelineModel:
             output_schema=self.output_schema,
             parameters=self.parameters,
             dependencies=list(self.dependencies),
-            backend_requirements=list(
-                (self.execution_requirements or {}).get("backend_capabilities") or []
-            ),
+            backend_requirements=backend_reqs,
             metadata=self.metadata,
         )
 
