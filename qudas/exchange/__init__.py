@@ -21,6 +21,7 @@ from .adapt import adapt_qaoa_to_problem
 from .normalize import bitstring_to_assignment, normalize_framework_output
 from .verify import (
     SemanticCheckResult,
+    verify_annealing_equivalence,
     verify_qubo_equivalence,
     verify_qubo_energy,
     verify_ising_energy,
@@ -50,6 +51,7 @@ __all__ = [
     "bitstring_to_assignment",
     "normalize_framework_output",
     "SemanticCheckResult",
+    "verify_annealing_equivalence",
     "verify_qubo_equivalence",
     "verify_qubo_energy",
     "verify_ising_energy",

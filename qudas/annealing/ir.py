@@ -7,6 +7,12 @@ class QdAnnealingIR(Mapping):
 
     旧 `QuDataInput` で担っていた QUBO 変換・演算機能を移植した。
     `qubo` は dict で保持し、キーは変数名のタプル、値は係数。
+
+    QUBO 規約:
+        E(x) = sum_{(i, j) in qubo} Q_{(i,j)} x_i x_j + offset,  x_i in {0, 1}
+        - 対角項 (i, i) は x_i^2 = x_i より線形項 Q_{(i,i)} x_i として扱う。
+        - 非対角項で (i, j) と (j, i) (i != j) が両方存在する場合は、
+          x^T Q x の定義に従い係数の和 (Q_{(i,j)} + Q_{(j,i)}) x_i x_j として扱う。
     """
 
     # ------------------------------
@@ -60,15 +66,24 @@ class QdAnnealingIR(Mapping):
                         break
                 if not found:
                     if len(key_set) == 1:
-                        var = list(key_set)[0]
+                        var = next(iter(key_set))
                         qubo[(var, var)] = v1 * v2
                     else:
-                        qubo[tuple(key_set)] = v1 * v2
-        return QdAnnealingIR(qubo)
+                        qubo[tuple(sorted(key_set, key=str))] = v1 * v2
+
+        c1 = float(self.offset)
+        c2 = float(getattr(other, "offset", 0.0))
+        if c2 != 0.0:
+            for k1, v1 in self.qubo.items():
+                qubo[k1] = qubo.get(k1, 0.0) + c2 * v1
+        if c1 != 0.0:
+            for k2, v2 in other.qubo.items():
+                qubo[k2] = qubo.get(k2, 0.0) + c1 * v2
+        return QdAnnealingIR(qubo, offset=c1 * c2)
 
     def __pow__(self, other: int) -> "QdAnnealingIR":
         if isinstance(other, int):
-            result = QdAnnealingIR(self.qubo)
+            result = QdAnnealingIR(dict(self.qubo), offset=self.offset)
             for _ in range(1, other):
                 result = result * self
             return result
@@ -85,6 +100,7 @@ class QdAnnealingIR(Mapping):
             for var in prob.objective.to_dict():
                 qubo[(var["name"], var["name"])] = var["value"]
             self.qubo = qubo
+            self.offset = float(getattr(prob.objective, "constant", 0.0) or 0.0)
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -99,9 +115,11 @@ class QdAnnealingIR(Mapping):
                 if len(key) == 0:
                     offset += float(value)
                 elif len(key) == 1:
-                    qubo[(variables[key[0]].name, variables[key[0]].name)] = value
+                    vname = variables[key[0]].name
+                    qubo[(vname, vname)] = qubo.get((vname, vname), 0.0) + value
                 elif len(key) == 2:
-                    qubo[(variables[key[0]].name, variables[key[1]].name)] = value
+                    k_pair = (variables[key[0]].name, variables[key[1]].name)
+                    qubo[k_pair] = qubo.get(k_pair, 0.0) + value
                 else:
                     raise ValueError("3変数以上は対応していません。")
             self.qubo = qubo
@@ -133,6 +151,7 @@ class QdAnnealingIR(Mapping):
                     else:
                         qubo[(f"q_{i}", f"q_{j}")] = aij
             self.qubo = qubo
+            self.offset = 0.0
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -152,6 +171,7 @@ class QdAnnealingIR(Mapping):
                         else:
                             qubo[(f"q_{i}", f"q_{j}")] = float(aij)
                 self.qubo = qubo
+                self.offset = 0.0
                 return self
         except Exception as e:
             raise ValueError("読み取りエラー") from e
@@ -166,6 +186,7 @@ class QdAnnealingIR(Mapping):
                 for q in jd["qubo"]:
                     qubo[(q["key"][0], q["key"][1])] = q["value"]
                 self.qubo = qubo
+                self.offset = float(jd.get("offset", 0.0))
                 return self
         except Exception as e:
             raise ValueError("読み取りエラー") from e
@@ -181,6 +202,7 @@ class QdAnnealingIR(Mapping):
                 else:
                     qubo[(f"q_{e[0]}", f"q_{e[1]}")] = 1
             self.qubo = qubo
+            self.offset = 0.0
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -193,13 +215,15 @@ class QdAnnealingIR(Mapping):
             qubo: dict = {}
             for k1 in key1_list:
                 for k2 in key2_list:
-                    if prob[k1][k2] == 0:
+                    val = prob.loc[k2, k1]
+                    if val == 0:
                         continue
-                    if (k1, k2) in qubo:
-                        qubo[(k1, k2)] += prob[k1][k2]
+                    if (k2, k1) in qubo:
+                        qubo[(k2, k1)] += val
                     else:
-                        qubo[(k1, k2)] = prob[k1][k2]
+                        qubo[(k1, k2)] = val
             self.qubo = qubo
+            self.offset = 0.0
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -207,11 +231,16 @@ class QdAnnealingIR(Mapping):
         import dimod  # noqa
 
         if isinstance(prob, dimod.BinaryQuadraticModel):
-            qubo = dict(prob.quadratic).copy()
+            if getattr(prob, "vartype", None) != dimod.BINARY:
+                prob = prob.change_vartype("BINARY", inplace=False)
+            qubo = {}
+            for (u, v), val in prob.quadratic.items():
+                key = (u, v) if str(u) <= str(v) else (v, u)
+                qubo[key] = qubo.get(key, 0.0) + val
             for k, v in prob.linear.items():
                 if v == 0:
                     continue
-                qubo[(k, k)] = v
+                qubo[(k, k)] = qubo.get((k, k), 0.0) + v
             self.qubo = qubo
             self.offset = float(getattr(prob, "offset", 0.0))
             return self
@@ -221,16 +250,32 @@ class QdAnnealingIR(Mapping):
         import sympy  # noqa
 
         if isinstance(prob, sympy.core.expr.Expr):
+            expanded = sympy.expand(prob)
+            coeffs = expanded.as_coefficients_dict()
             qubo: dict = {}
-            for term in prob.as_ordered_terms():
-                v, k = term.as_coeff_mul()
-                if len(k) == 1:
-                    variable = term.free_symbols
-                    qubo[(str(list(variable)[0]), str(list(variable)[0]))] = v
+            offset = 0.0
+            for monom, coeff in coeffs.items():
+                val = int(coeff) if getattr(coeff, "is_Integer", False) else float(coeff)
+                if monom == 1:
+                    offset += float(val)
+                    continue
+                powers = monom.as_powers_dict()
+                vars_in_term = sorted(
+                    (str(sym) for sym, exp in powers.items() if exp >= 1),
+                    key=str,
+                )
+                if len(vars_in_term) == 0:
+                    offset += float(val)
+                elif len(vars_in_term) == 1:
+                    v = vars_in_term[0]
+                    qubo[(v, v)] = qubo.get((v, v), 0) + val
+                elif len(vars_in_term) == 2:
+                    a, b = vars_in_term
+                    qubo[(a, b)] = qubo.get((a, b), 0) + val
                 else:
-                    k_tuple = tuple([str(_k) for _k in k])
-                    qubo[k_tuple] = v
+                    raise ValueError("3変数以上は対応していません。")
             self.qubo = qubo
+            self.offset = float(offset)
             return self
         raise TypeError(f"{type(prob)}は対応していない型です。")
 
@@ -240,9 +285,9 @@ class QdAnnealingIR(Mapping):
     def to_pulp(self):
         from pulp import LpVariable, LpProblem, LpMinimize  # local import
 
-        variables = list(set(k for key in self.qubo.keys() for k in key))
+        variables = sorted(set(k for key in self.qubo.keys() for k in key), key=str)
         q = [
-            LpVariable(name, lowBound=0, upBound=1, cat='Binary') for name in variables
+            LpVariable(str(name), lowBound=0, upBound=1, cat='Binary') for name in variables
         ]
         qubo_prob = LpProblem('QUBO', LpMinimize)
         _qubo = 0
@@ -252,13 +297,18 @@ class QdAnnealingIR(Mapping):
                 _qubo += q[variable_index] * value
             else:
                 raise ValueError("pulpは2変数以上に対応していません。")
+        if self.offset != 0.0:
+            _qubo += float(self.offset)
         qubo_prob += _qubo
         return qubo_prob
 
     def to_amplify(self):
-        from amplify import VariableGenerator  # type: ignore
+        from amplify import Poly, VariableGenerator  # type: ignore
 
-        variables = sorted(set(k for key in self.qubo.keys() for k in key))
+        variables = sorted(set(k for key in self.qubo.keys() for k in key), key=str)
+
+        if not variables:
+            return Poly(float(self.offset))
 
         gen = VariableGenerator()
         labeled_q = {
@@ -269,14 +319,18 @@ class QdAnnealingIR(Mapping):
         for key, value in self.qubo.items():
             sub_qubo = 1
             for k in key:
-                sub_qubo *= labeled_q[k]
+                sub_qubo *= labeled_q[str(k)]
             qubo_poly += sub_qubo * value
+        if self.offset != 0.0:
+            qubo_poly = qubo_poly + float(self.offset)
         return qubo_poly
 
     def to_pyqubo(self):
-        from pyqubo import Binary  # type: ignore
+        from pyqubo import Binary, Num  # type: ignore
 
-        variables = list(set(k for key in self.qubo.keys() for k in key))
+        variables = sorted(set(k for key in self.qubo.keys() for k in key), key=str)
+        if not variables:
+            return Num(float(self.offset))
         q = [Binary(str(variable)) for variable in variables]
         qubo_expr = 0
         for key, value in self.qubo.items():
@@ -285,6 +339,8 @@ class QdAnnealingIR(Mapping):
                 variable_index = variables.index(k)
                 sub_qubo *= q[variable_index]
             qubo_expr += sub_qubo * value
+        if self.offset != 0.0:
+            qubo_expr = qubo_expr + float(self.offset)
         return qubo_expr
 
     def to_array(self):
@@ -296,7 +352,7 @@ class QdAnnealingIR(Mapping):
             if len(key) == 2:
                 variable_index_0 = variables.index(key[0])
                 variable_index_1 = variables.index(key[1])
-                qubo_arr[variable_index_0, variable_index_1] = value
+                qubo_arr[variable_index_0, variable_index_1] += value
             else:
                 raise ValueError("matrixは3変数以上に対応していません。")
         return qubo_arr
@@ -320,19 +376,23 @@ class QdAnnealingIR(Mapping):
         ]
         try:
             with open(f"{name}.json", 'w') as f:
-                json.dump({"qubo": qubo_json}, f, indent=4)
+                json.dump({"qubo": qubo_json, "offset": self.offset}, f, indent=4)
         except Exception as e:
             raise ValueError("書き出しエラー") from e
 
     def to_networkx(self):
         import networkx as nx  # noqa
 
-        variables = list(set(k for key in self.qubo.keys() for k in key))
+        variables = sorted(set(k for key in self.qubo.keys() for k in key), key=str)
         G = nx.Graph()
         G.add_nodes_from(variables)
         for key, value in self.qubo.items():
             if len(key) == 2 and key[0] != key[1]:
-                G.add_edge(key[0], key[1], weight=value)
+                u, v = key[0], key[1]
+                if G.has_edge(u, v):
+                    G[u][v]["weight"] = float(G[u][v].get("weight", 0.0)) + float(value)
+                else:
+                    G.add_edge(u, v, weight=float(value))
         return G
 
     def to_pandas(self):
@@ -341,7 +401,7 @@ class QdAnnealingIR(Mapping):
         variables = sorted(set(k for key in self.qubo.keys() for k in key))
         df = pd.DataFrame(0.0, index=variables, columns=variables)
         for key, value in self.qubo.items():
-            df.loc[key[0], key[1]] = value
+            df.loc[key[0], key[1]] += value
         return df
 
     def to_dimod_bqm(self):
@@ -351,23 +411,54 @@ class QdAnnealingIR(Mapping):
         quadratic = {}
         for key, value in self.qubo.items():
             if key[0] == key[1]:
-                linear[key[0]] = value
+                linear[key[0]] = linear.get(key[0], 0.0) + value
             else:
-                quadratic[(key[0], key[1])] = value
+                pair = (key[0], key[1])
+                quadratic[pair] = quadratic.get(pair, 0.0) + value
         return dimod.BinaryQuadraticModel(linear, quadratic, self.offset, vartype='BINARY')
 
     def to_sympy(self):
         import sympy  # noqa
 
-        expr = 0
+        expr = sympy.Integer(0)
         for (i, j), value in self.qubo.items():
             if i == j:
                 # 対角項（一次項として扱う）
-                expr += sympy.Symbol(i) * value
+                expr += sympy.Symbol(str(i)) * value
             else:
                 # 非対角項（二次項）
-                expr += sympy.Symbol(i) * sympy.Symbol(j) * value
+                expr += sympy.Symbol(str(i)) * sympy.Symbol(str(j)) * value
+        if self.offset != 0.0:
+            expr += sympy.Float(self.offset) if not float(self.offset).is_integer() else sympy.Integer(int(self.offset))
         return expr
+
+    def canonicalize(self, *, atol: float = 0.0) -> "QdAnnealingIR":
+        """対称非対角項 (i,j)+(j,i) を上三角へ正規化し、ゼロ係数を除いた新 IR を返す。"""
+        merged: dict = {}
+        for key, value in self.qubo.items():
+            if len(key) == 2:
+                i, j = key
+                if i == j:
+                    ckey = (i, i)
+                else:
+                    ckey = (i, j) if str(i) <= str(j) else (j, i)
+            else:
+                ckey = tuple(sorted(key, key=str))
+            merged[ckey] = merged.get(ckey, 0.0) + float(value)
+        if atol > 0.0:
+            merged = {k: v for k, v in merged.items() if abs(v) > atol}
+        return QdAnnealingIR(qubo=merged, offset=self.offset)
+
+    def evaluate(self, assignment: dict) -> float:
+        """任意の 0/1 変数割当に対して E(x) = sum Q_k prod_{v in k} x_v + offset を計算する。"""
+        energy = float(self.offset)
+        for key, coeff in self.qubo.items():
+            prod = 1
+            for var in key:
+                val = assignment.get(var, assignment.get(str(var), 0))
+                prod *= int(val)
+            energy += float(coeff) * prod
+        return float(energy)
 
     # ------------------------------
     # ユーティリティ

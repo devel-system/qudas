@@ -61,6 +61,13 @@ def loads_openqasm3(qasm: str):
             ),
         ) from exc
     except Exception as exc:
+        if exc.__class__.__name__ == "MissingOptionalLibraryError":
+            raise ConversionError(
+                f"Optional dependency required for OpenQASM3 import: {exc}",
+                ConversionReport.unsupported(
+                    "openqasm3", "qiskit", "install qiskit-qasm3-import"
+                ),
+            ) from exc
         raise ConversionError(
             f"Failed to parse OpenQASM3: {exc}",
             ConversionReport(

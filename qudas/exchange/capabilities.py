@@ -40,11 +40,16 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("qubo", "dimod_bqm", ConversionKind.LOSSLESS, True, "QdAnnealingIR"),
     ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "BQM to dict"),
     ConversionCapability("qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"),
-    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "QdAnnealingIR.qubo"),
+    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "QdAnnealingIR.qubo (normalizes offset to 0 if nonzero)"),
     ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm (with offset)"),
     ConversionCapability("annealing_ir", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
     ConversionCapability("ising", "annealing_ir", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
+    ConversionCapability("annealing_ir", "annealing_input", ConversionKind.LOSSLESS, True, "QdAnnealingInput wrapping QdAnnealingIR (with offset)"),
+    ConversionCapability("annealing_input", "annealing_ir", ConversionKind.LOSSLESS, True, "Single-block QdAnnealingInput -> QdAnnealingIR"),
+    ConversionCapability("qd_algorithm_ir", "gate_input", ConversionKind.LOSSLESS, True, "QdGateInput wrapping QdAlgorithmIR"),
+    ConversionCapability("gate_input", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "Single-block QdGateInput -> QdAlgorithmIR"),
     ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
+    ConversionCapability("annealing_ir", "amplify", ConversionKind.LOSSLESS, True, "requires amplify (with offset)"),
     ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
     ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "CompiledModel / QuData"),
     ConversionCapability("gate", "annealing", ConversionKind.UNSUPPORTED, False, "Arbitrary circuits cannot map to QUBO"),
@@ -118,17 +123,56 @@ def _build_converters():
         return qubo_to_annealing_ir(qubo).to_dimod_bqm()
 
     def dimod_to_qubo(bqm):
+        if getattr(bqm, "vartype", None) is not None and str(getattr(bqm.vartype, "name", "")).upper() != "BINARY":
+            bqm = bqm.change_vartype("BINARY", inplace=False)
         # linear + quadratic → dict[(i,j)]
         out = {}
         for v, bias in bqm.linear.items():
-            out[(v, v)] = float(bias)
+            out[(v, v)] = out.get((v, v), 0.0) + float(bias)
         for (u, v), bias in bqm.quadratic.items():
             a, b = (u, v) if str(u) <= str(v) else (v, u)
-            out[(a, b)] = float(bias)
+            out[(a, b)] = out.get((a, b), 0.0) + float(bias)
         return out
 
     def annealing_ir_to_dimod(ir):
         return ir.to_dimod_bqm()
+
+    def annealing_ir_to_annealing_input(ir):
+        from qudas.annealing import QdAnnealingBlock, QdAnnealingInput
+
+        return QdAnnealingInput(blocks=[QdAnnealingBlock(qubo=ir, label="block0")])
+
+    def annealing_input_to_annealing_ir(inp):
+        from qudas.annealing import QdAnnealingIR
+
+        blocks = getattr(inp, "blocks", None)
+        if blocks is not None and len(blocks) != 1:
+            raise ValueError(
+                f"annealing_input -> annealing_ir requires a single block, got {len(blocks)}"
+            )
+        block = inp.block
+        q = block.qubo
+        if isinstance(q, QdAnnealingIR):
+            return QdAnnealingIR(qubo=dict(q.qubo), offset=q.offset)
+        return QdAnnealingIR(qubo=dict(q))
+
+    def ir_to_gate_input(ir):
+        from qudas.gate import QdGateBlock, QdGateInput
+
+        return QdGateInput(blocks=[QdGateBlock(gates=list(ir.gates), label="block0")])
+
+    def gate_input_to_ir(inp):
+        from qudas.gate import QdAlgorithmIR
+
+        blocks = getattr(inp, "blocks", None)
+        if blocks is not None and len(blocks) != 1:
+            raise ValueError(
+                f"gate_input -> qd_algorithm_ir requires a single block, got {len(blocks)}"
+            )
+        return inp.block.to_ir()
+
+    def annealing_ir_to_amplify(ir):
+        return ir.to_amplify()
 
     def annealing_ir_to_ising(ir):
         bqm = ir.to_dimod_bqm()
@@ -213,11 +257,16 @@ def _build_converters():
         ("annealing_ir", "dimod_bqm"): annealing_ir_to_dimod,
         ("annealing_ir", "ising"): annealing_ir_to_ising,
         ("ising", "annealing_ir"): ising_to_annealing_ir,
+        ("annealing_ir", "annealing_input"): annealing_ir_to_annealing_input,
+        ("annealing_input", "annealing_ir"): annealing_input_to_annealing_ir,
+        ("qd_algorithm_ir", "gate_input"): ir_to_gate_input,
+        ("gate_input", "qd_algorithm_ir"): gate_input_to_ir,
         ("qubo", "ising"): qubo_to_ising,
         ("ising", "qubo"): ising_to_qubo,
         ("problem", "qubo"): problem_to_qubo,
         ("networkx", "qubo"): networkx_to_qubo,
         ("qubo", "amplify"): qubo_to_amplify,
+        ("annealing_ir", "amplify"): annealing_ir_to_amplify,
         ("pyqubo", "qubo"): pyqubo_to_qubo,
         ("gate", "annealing"): None,
         ("annealing", "gate"): None,

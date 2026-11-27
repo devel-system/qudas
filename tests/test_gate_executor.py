@@ -32,14 +32,26 @@ class TestGateExecutor(unittest.TestCase):
         try:
             from qiskit.primitives import Sampler
         except Exception:
-            self.skipTest('qiskit がインストールされていないためスキップ')
+            Sampler = None
 
         ir = self.block.to_ir()
         qc = ir.to_qiskit()
         qc.measure_all()
-        sampler = Sampler()
-        result = sampler.run([qc], shots=256).result()
-        counts = result.quasi_dists[0]
+        if Sampler is not None:
+            sampler = Sampler()
+            result = sampler.run([qc], shots=256).result()
+            counts = result.quasi_dists[0]
+            self.assertIsInstance(counts, dict)
+            return
+
+        try:
+            from qiskit.primitives import StatevectorSampler
+        except Exception:
+            self.skipTest('qiskit がインストールされていないためスキップ')
+
+        sampler = StatevectorSampler(seed=42)
+        pub_res = sampler.run([qc], shots=256).result()[0]
+        counts = pub_res.join_data().get_counts()
         self.assertIsInstance(counts, dict)
 
     def test_qiskit_to_qudas_execution(self):
@@ -64,7 +76,6 @@ class TestGateExecutor(unittest.TestCase):
     def test_qiskit_to_qasm_to_qiskit_execution(self):
         try:
             from qiskit import QuantumCircuit, qasm2
-            from qiskit.primitives import Sampler
         except Exception:
             self.skipTest('qiskit がインストールされていないためスキップ')
 
@@ -77,10 +88,25 @@ class TestGateExecutor(unittest.TestCase):
 
         ir = QdAlgorithmIR.from_qasm(qasm_str)
         qc_converted = ir.to_qiskit()
-        sampler = Sampler()
-        result = sampler.run([qc_converted], shots=128).result()
-        counts = result.quasi_dists[0]
+        try:
+            from qiskit.primitives import Sampler
+        except Exception:
+            Sampler = None
+
+        if Sampler is not None:
+            sampler = Sampler()
+            result = sampler.run([qc_converted], shots=128).result()
+            counts = result.quasi_dists[0]
+            self.assertIsInstance(counts, dict)
+            return
+
+        from qiskit.primitives import StatevectorSampler
+
+        sampler = StatevectorSampler(seed=42)
+        pub_res = sampler.run([qc_converted], shots=128).result()[0]
+        counts = pub_res.join_data().get_counts()
         self.assertIsInstance(counts, dict)
+        self.assertEqual(counts.get("1"), 128)
 
     def test_parallel_run_split_execution(self):
         try:

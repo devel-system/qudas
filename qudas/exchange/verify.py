@@ -220,8 +220,19 @@ def verify_measurement_probabilities(
     shots: int = 4096,
     seed: int = 42,
     atol: float = 0.05,
+    mode: str = "exact",
 ) -> SemanticCheckResult:
-    """測定確率分布の近似一致（シミュレータ）。"""
+    """測定確率分布の同値性を検証する（古典ビット対応・shots 有限標本誤差対応）。
+
+    Parameters
+    ----------
+    mode : str, default="exact"
+        - ``"exact"``: 古典ビット写像を反映した理論確率分布を比較する。
+        - ``"sampled"``: ``shots`` / ``seed`` に基づく有限標本分布同士を比較する。
+        - ``"both"``: 理論確率分布の一致と有限標本分布の整合（有限標本誤差）を両方検証する。
+    """
+    if mode not in ("exact", "sampled", "both"):
+        raise ValueError(f"Unsupported mode={mode!r}; expected 'exact', 'sampled', or 'both'")
     try:
         from qiskit import QuantumCircuit
         from qiskit.quantum_info import Statevector
@@ -237,32 +248,416 @@ def verify_measurement_probabilities(
             return obj.to_qiskit()
         return obj
 
-    def probs(qc) -> Dict[str, float]:
-        # 測定を除いたユニタリ部分の状態ベクトルから Z 基底確率
+    def exact_probs(qc) -> Tuple[Dict[str, float], Dict[int, int]]:
+        # measure / barrier を除いたユニタリ部分から状態ベクトル確率を算出し、
+        # 古典ビット配線（measure(q, c)）に従って確率分布を写像する。
         qc2 = qc.copy()
-        # measure 除去
-        new = QuantumCircuit(qc2.num_qubits)
+        unitary_qc = QuantumCircuit(qc2.num_qubits)
+        meas_pairs: List[Tuple[int, int]] = []
         for item in qc2.data:
             inst = item[0] if isinstance(item, tuple) else item.operation
             qargs = item[1] if isinstance(item, tuple) else item.qubits
-            if getattr(inst, "name", "") == "measure":
+            cargs = item[2] if isinstance(item, tuple) else item.clbits
+            name = getattr(inst, "name", "")
+            if name == "measure":
+                for q, c in zip(qargs, cargs):
+                    meas_pairs.append((qc2.qubits.index(q), qc2.clbits.index(c)))
                 continue
-            new.append(inst, qargs)
-        sv = Statevector.from_instruction(new)
-        p = sv.probabilities_dict()
-        return {k: float(v) for k, v in p.items()}
+            if name == "barrier":
+                continue
+            unitary_qc.append(inst, [unitary_qc.qubits[qc2.qubits.index(q)] for q in qargs])
 
-    pa, pb = probs(to_qc(circuit_a)), probs(to_qc(circuit_b))
-    keys = set(pa) | set(pb)
-    max_diff = 0.0
-    for k in keys:
-        max_diff = max(max_diff, abs(pa.get(k, 0.0) - pb.get(k, 0.0)))
-    passed = max_diff <= atol
+        sv = Statevector.from_instruction(unitary_qc)
+        sv_probs = sv.probabilities_dict()
+        if not meas_pairs:
+            return {k: float(v) for k, v in sv_probs.items()}, {}
+
+        num_q = qc2.num_qubits
+        num_c = qc2.num_clbits
+        mapped: Dict[str, float] = {}
+        for qbits, prob in sv_probs.items():
+            c_chars = ["0"] * num_c
+            for qi, ci in meas_pairs:
+                c_chars[num_c - 1 - ci] = qbits[num_q - 1 - qi]
+            ckey = "".join(c_chars)
+            mapped[ckey] = mapped.get(ckey, 0.0) + float(prob)
+        return mapped, {ci: qi for qi, ci in meas_pairs}
+
+    def sampled_probs(qc, run_seed: int) -> Dict[str, float]:
+        qc_run = qc.copy()
+        if not _circuit_has_measure(qc_run):
+            qc_run.measure_all()
+        try:
+            from qiskit.primitives import StatevectorSampler
+
+            sampler = StatevectorSampler(seed=run_seed)
+            pub_res = sampler.run([qc_run], shots=int(shots)).result()[0]
+            counts = pub_res.join_data().get_counts()
+        except Exception:
+            from qiskit_aer import AerSimulator
+
+            sim = AerSimulator()
+            counts = sim.run(qc_run, shots=int(shots), seed_simulator=run_seed).result().get_counts()
+        total = max(sum(counts.values()), 1)
+        return {str(k).replace(" ", ""): float(v) / float(total) for k, v in counts.items()}
+
+    def dist_metrics(pa: Dict[str, float], pb: Dict[str, float]) -> Tuple[float, float]:
+        keys = set(pa) | set(pb)
+        max_d = 0.0
+        l1 = 0.0
+        for k in keys:
+            diff = abs(pa.get(k, 0.0) - pb.get(k, 0.0))
+            if diff > max_d:
+                max_d = diff
+            l1 += diff
+        return max_d, 0.5 * l1
+
+    qca, qcb = to_qc(circuit_a), to_qc(circuit_b)
+    pa_exact, clbit_map_a = exact_probs(qca)
+    pb_exact, clbit_map_b = exact_probs(qcb)
+    exact_max_diff, exact_tvd = dist_metrics(pa_exact, pb_exact)
+
+    expected_shot_se = 0.5 / math.sqrt(max(int(shots), 1))
+    details: Dict[str, Any] = {
+        "mode": mode,
+        "max_diff": exact_max_diff,
+        "exact_max_diff": exact_max_diff,
+        "exact_tvd": exact_tvd,
+        "atol": atol,
+        "shots": int(shots),
+        "seed": seed,
+        "expected_shot_se": expected_shot_se,
+        "clbit_map_a": clbit_map_a,
+        "clbit_map_b": clbit_map_b,
+    }
+
+    if mode == "exact":
+        passed = exact_max_diff <= atol
+        msg = "ok" if passed else f"exact_max_diff={exact_max_diff}"
+        return SemanticCheckResult(
+            name="measurement_probabilities",
+            passed=passed,
+            message=msg,
+            details=details,
+        )
+
+    pa_samp = sampled_probs(qca, seed)
+    pb_samp = sampled_probs(qcb, seed + 1 if seed is not None else 43)
+    samp_max_diff, samp_tvd = dist_metrics(pa_samp, pb_samp)
+    details["sampled_max_diff"] = samp_max_diff
+    details["sampled_tvd"] = samp_tvd
+    details["sampled_probs_a"] = pa_samp
+    details["sampled_probs_b"] = pb_samp
+
+    if mode == "sampled":
+        details["max_diff"] = samp_max_diff
+        passed = samp_max_diff <= atol
+        msg = "ok" if passed else f"sampled_max_diff={samp_max_diff}"
+    else:  # mode == "both"
+        passed = exact_max_diff <= atol and samp_max_diff <= atol
+        msg = (
+            "ok"
+            if passed
+            else f"exact_max_diff={exact_max_diff}, sampled_max_diff={samp_max_diff}"
+        )
+
     return SemanticCheckResult(
         name="measurement_probabilities",
         passed=passed,
-        message="ok" if passed else f"max_diff={max_diff}",
-        details={"max_diff": max_diff, "atol": atol, "shots_unused": shots, "seed": seed},
+        message=msg,
+        details=details,
+    )
+
+
+def _extract_model_variables_and_eval(
+    model: Any,
+    fmt: str,
+    variables: Optional[Sequence[Any]] = None,
+):
+    """形式非依存で変数一覧と E(assignment) 評価関数を構築する（独立検算用）。"""
+    fmt_l = fmt.lower()
+
+    if fmt_l == "qubo":
+        qdict = dict(model)
+        inferred = sorted({k for pair in qdict for k in pair}, key=str)
+        vars_out = list(variables) if variables is not None else inferred
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            e = 0.0
+            for (i, j), coeff in qdict.items():
+                xi = int(assign.get(i, assign.get(str(i), 0)))
+                xj = int(assign.get(j, assign.get(str(j), 0)))
+                e += float(coeff) * xi * xj
+            return float(e)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "annealing_ir":
+        qdict = dict(model.qubo)
+        offset = float(getattr(model, "offset", 0.0))
+        inferred = sorted({k for pair in qdict for k in pair}, key=str)
+        vars_out = list(variables) if variables is not None else inferred
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            e = offset
+            for key, coeff in qdict.items():
+                prod = 1
+                for k in key:
+                    prod *= int(assign.get(k, assign.get(str(k), 0)))
+                e += float(coeff) * prod
+            return float(e)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "annealing_input":
+        blk = model.block
+        ir = blk.qubo
+        if hasattr(ir, "qubo"):
+            return _extract_model_variables_and_eval(ir, "annealing_ir", variables=variables)
+        return _extract_model_variables_and_eval(dict(ir), "qubo", variables=variables)
+
+    if fmt_l == "dimod_bqm":
+        import dimod
+
+        inferred = sorted(list(model.variables), key=str)
+        vars_out = list(variables) if variables is not None else inferred
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            sample = {}
+            for v in model.variables:
+                bval = int(assign.get(v, assign.get(str(v), 0)))
+                if model.vartype == dimod.SPIN:
+                    sample[v] = 1 if bval == 1 else -1
+                else:
+                    sample[v] = bval
+            return float(model.energy(sample))
+
+        return vars_out, eval_fn
+
+    if fmt_l == "ising":
+        linear = dict(model.get("linear") or {})
+        quadratic = dict(model.get("quadratic") or {})
+        offset = float(model.get("offset") or 0.0)
+        var_set = set(linear.keys())
+        for u, v in quadratic:
+            var_set.add(u)
+            var_set.add(v)
+        vars_out = list(variables) if variables is not None else sorted(var_set, key=str)
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            e = offset
+            for i, h in linear.items():
+                xi = int(assign.get(i, assign.get(str(i), 0)))
+                si = 1 if xi == 1 else -1
+                e += float(h) * si
+            for (i, j), J in quadratic.items():
+                xi = int(assign.get(i, assign.get(str(i), 0)))
+                xj = int(assign.get(j, assign.get(str(j), 0)))
+                si = 1 if xi == 1 else -1
+                sj = 1 if xj == 1 else -1
+                e += float(J) * si * sj
+            return float(e)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "amplify":
+        poly = model.objective if hasattr(model, "objective") else model
+        p_vars = list(poly.variables)
+        p_dict = poly.as_dict()
+        vars_out = list(variables) if variables is not None else [v.name for v in p_vars]
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            e = 0.0
+            for idx_tuple, coeff in p_dict.items():
+                prod = 1
+                for idx in idx_tuple:
+                    vname = p_vars[idx].name
+                    prod *= int(assign.get(vname, assign.get(str(vname), 0)))
+                e += float(coeff) * prod
+            return float(e)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "pyqubo":
+        compiled = model.compile() if hasattr(model, "compile") else model
+        qdict, offset = compiled.to_qubo()
+        var_set = sorted({k for pair in qdict for k in pair}, key=str)
+        vars_out = list(variables) if variables is not None else var_set
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            sample = {str(v): int(assign.get(v, assign.get(str(v), 0))) for v in var_set}
+            return float(compiled.energy(sample, vartype="BINARY"))
+
+        return vars_out, eval_fn
+
+    if fmt_l == "sympy":
+        import sympy
+
+        syms = sorted(list(model.free_symbols), key=str)
+        vars_out = list(variables) if variables is not None else [str(s) for s in syms]
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            subs = {s: int(assign.get(str(s), 0)) for s in syms}
+            return float(model.subs(subs))
+
+        return vars_out, eval_fn
+
+    if fmt_l == "array":
+        import numpy as np
+
+        arr = np.asarray(model, dtype=float)
+        n = arr.shape[0]
+        vars_out = list(variables) if variables is not None else [f"q_{i}" for i in range(n)]
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            xv = np.array([int(assign.get(v, assign.get(str(v), 0))) for v in vars_out], dtype=float)
+            return float(xv @ arr @ xv)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "pandas":
+        vars_out = list(variables) if variables is not None else list(model.index)
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            e = 0.0
+            for r in model.index:
+                xr = int(assign.get(r, assign.get(str(r), 0)))
+                for c in model.columns:
+                    xc = int(assign.get(c, assign.get(str(c), 0)))
+                    e += float(model.loc[r, c]) * xr * xc
+            return float(e)
+
+        return vars_out, eval_fn
+
+    if fmt_l == "pulp":
+        obj_dict = {d["name"]: float(d["value"]) for d in model.objective.to_dict()}
+        const = float(getattr(model.objective, "constant", 0.0) or 0.0)
+        vars_out = list(variables) if variables is not None else sorted(obj_dict.keys(), key=str)
+
+        def eval_fn(assign: Dict[Any, int]) -> float:
+            return const + sum(
+                coeff * int(assign.get(vname, assign.get(str(vname), 0)))
+                for vname, coeff in obj_dict.items()
+            )
+
+        return vars_out, eval_fn
+
+    raise ValueError(f"Unsupported annealing model format: {fmt!r}")
+
+
+def verify_annealing_equivalence(
+    model_a: Any,
+    fmt_a: str,
+    model_b: Any,
+    fmt_b: str,
+    *,
+    variables: Optional[Sequence[Any]] = None,
+    allow_constant_shift: bool = False,
+    atol: float = 1e-8,
+    max_vars: int = 12,
+) -> SemanticCheckResult:
+    """全 2^n ビット割当てを列挙し、異なるモデル形式間のエネルギー保存・最適集合一致を独立検証する。
+
+    - ``allow_constant_shift=False``: 全 2^n 割当てで ``|E_a(x) - E_b(x)| <= atol`` を要求する。
+    - ``allow_constant_shift=True``: 全 2^n 割当てで定数差 ``delta = E_a(x) - E_b(x)`` が一定
+      （かつ最適解集合 argmin が一致）であることを検証する。
+    """
+    vars_a, eval_a = _extract_model_variables_and_eval(model_a, fmt_a, variables=variables)
+    vars_b, eval_b = _extract_model_variables_and_eval(model_b, fmt_b, variables=variables)
+
+    all_vars = list(variables) if variables is not None else sorted(
+        {str(v) for v in vars_a} | {str(v) for v in vars_b}
+    )
+    n = len(all_vars)
+    if n > max_vars:
+        raise ValueError(
+            f"Exhaustive enumeration requires n <= {max_vars}, got n={n}"
+        )
+
+    energies_a: List[float] = []
+    energies_b: List[float] = []
+    diffs: List[float] = []
+    assignments: List[Dict[str, int]] = []
+
+    for mask in range(1 << n):
+        assign = {str(all_vars[i]): (mask >> i) & 1 for i in range(n)}
+        ea = eval_a(assign)
+        eb = eval_b(assign)
+        assignments.append(assign)
+        energies_a.append(ea)
+        energies_b.append(eb)
+        diffs.append(ea - eb)
+
+    if not energies_a:
+        ea0, eb0 = eval_a({}), eval_b({})
+        delta0 = ea0 - eb0
+        ok = (abs(delta0) <= atol) if not allow_constant_shift else True
+        return SemanticCheckResult(
+            name="annealing_equivalence",
+            passed=ok,
+            message="ok" if ok else f"constant mismatch {ea0} != {eb0}",
+            details={
+                "num_variables": 0,
+                "num_assignments_checked": 1,
+                "constant_delta": delta0,
+                "allow_constant_shift": allow_constant_shift,
+                "argmin_match": True,
+            },
+        )
+
+    min_a = min(energies_a)
+    min_b = min(energies_b)
+    argmin_a = {i for i, e in enumerate(energies_a) if abs(e - min_a) <= atol}
+    argmin_b = {i for i, e in enumerate(energies_b) if abs(e - min_b) <= atol}
+    argmin_match = argmin_a == argmin_b
+
+    baseline_delta = diffs[0]
+    mismatches = []
+    if allow_constant_shift:
+        for idx, (ea, eb, d) in enumerate(zip(energies_a, energies_b, diffs)):
+            if abs(d - baseline_delta) > atol:
+                mismatches.append(
+                    {"assignment": assignments[idx], "ea": ea, "eb": eb, "diff": d}
+                )
+        max_abs_diff = max(abs(d - baseline_delta) for d in diffs)
+        passed = not mismatches and argmin_match
+    else:
+        for idx, (ea, eb, d) in enumerate(zip(energies_a, energies_b, diffs)):
+            if abs(d) > atol:
+                mismatches.append(
+                    {"assignment": assignments[idx], "ea": ea, "eb": eb, "diff": d}
+                )
+        max_abs_diff = max(abs(d) for d in diffs)
+        passed = not mismatches
+
+    msg = "ok"
+    if not passed:
+        if mismatches:
+            msg = (
+                f"{len(mismatches)}/{len(assignments)} assignments differ "
+                f"(max_dev={max_abs_diff:.3e}, delta0={baseline_delta:.3e})"
+            )
+        elif not argmin_match:
+            msg = "argmin sets differ despite energy shift"
+
+    return SemanticCheckResult(
+        name="annealing_equivalence",
+        passed=passed,
+        message=msg,
+        details={
+            "fmt_a": fmt_a,
+            "fmt_b": fmt_b,
+            "variables": [str(v) for v in all_vars],
+            "num_variables": n,
+            "num_assignments_checked": len(assignments),
+            "allow_constant_shift": allow_constant_shift,
+            "constant_delta": baseline_delta,
+            "max_deviation": max_abs_diff,
+            "min_energy_a": min_a,
+            "min_energy_b": min_b,
+            "argmin_match": argmin_match,
+            "mismatches": mismatches[:5],
+        },
     )
 
 

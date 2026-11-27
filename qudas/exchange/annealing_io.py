@@ -90,6 +90,7 @@ def port_annealing(source_obj: Any, source_format: str, target_format: str):
             "linear": dict(ising.linear),
             "quadratic": {tuple(k): float(v) for k, v in ising.quadratic.items()},
             "offset": float(ising.offset),
+            "vartype": "SPIN",
         }, report
     if tgt == "amplify":
         return ir.to_amplify(), report

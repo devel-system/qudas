@@ -154,6 +154,9 @@ class QdAnnealingExecutor(QdExecutorBase):
                 for var_name in key:
                     term *= variables[var_name]
                 poly += coeff * term
+            offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            if offset != 0.0:
+                poly = poly + offset
 
             model = Model(poly)
 
@@ -179,9 +182,9 @@ class QdAnnealingExecutor(QdExecutorBase):
             quadratic = {}
             for (i, j), coeff in qubo.items():
                 if i == j:
-                    linear[i] = coeff
+                    linear[i] = linear.get(i, 0.0) + coeff
                 else:
-                    quadratic[(i, j)] = coeff
+                    quadratic[(i, j)] = quadratic.get((i, j), 0.0) + coeff
 
             offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
             bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
@@ -189,7 +192,9 @@ class QdAnnealingExecutor(QdExecutorBase):
             return sampler.sample(bqm)
 
         except Exception:  # noqa: BLE001 – ImportError or others
-            return QdAnnealingExecutor._run_naive_with_stats(qubo, device="dimod(fallback)")
+            return QdAnnealingExecutor._run_naive_with_stats(
+                qubo, device="dimod(fallback)", offset=float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            )
 
 
     # ------------------------------------------------------------------
@@ -207,7 +212,7 @@ class QdAnnealingExecutor(QdExecutorBase):
         for key in qubo.keys():
             vars_set.update(key)
         solution = {v: 0 for v in vars_set}
-        energy = 0.0
+        energy = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
         energies_list = energies if energies is not None else [energy]
 
         stats = {

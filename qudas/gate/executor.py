@@ -118,57 +118,58 @@ class QdGateExecutor(QdExecutorBase):
     # ------------------------------------------------------------------
     @staticmethod
     def _block_to_qiskit(block):
-        """QuantumCircuitBlock を Qiskit ``QuantumCircuit`` へ変換する簡易実装。"""
+        """QuantumCircuitBlock を Qiskit ``QuantumCircuit`` へ変換する。"""
 
         try:
             from qiskit import QuantumCircuit  # type: ignore
-
-            has_measure = any(
-                g.gate.lower() == "measure" for g in block.gates
-            )
-            # measure_all() は classical レジスタ未確保時のみ呼ぶ。
-            # 先に c レジスタを作ると meas レジスタが追加され二重測定になる。
-            if has_measure:
-                qc = QuantumCircuit(block.num_qubits, block.num_qubits)
-            else:
-                qc = QuantumCircuit(block.num_qubits)
-
-            for gate_ir in block.gates:
-                # ゲート名に応じてダイナミックにメソッド呼び出し
-                gate_name = gate_ir.gate.lower()
-
-                # 制御ゲート (cx, cz など) は controls + targets を結合して渡す
-                qargs = gate_ir.controls + gate_ir.targets
-
-                # パラメータ付きゲート (rx, ry, rz ...) は params を先頭に
-                try:
-                    method = getattr(qc, gate_name)
-                except AttributeError:
-                    # 未対応ゲートはスキップ (必要に応じて追加実装)
-                    continue
-
-                # measure は Qiskit 1.x で qargs/cargs が分離されるため個別処理
-                if gate_name == "measure":
-                    if len(qargs) == 1:
-                        qc.measure(qargs[0], qargs[0])
-                    else:
-                        qc.measure(qargs[0], qargs[1])
-                    continue
-
-                # 呼び出し引数を組み立て
-                if gate_ir.params:
-                    method(*gate_ir.params, *qargs)
-                else:
-                    method(*qargs)
-
-            # 測定ゲートが無い場合のみ measure_all を追加
-            if not has_measure:
-                qc.measure_all()
-
-            return qc
-        except Exception:
-            # qiskit import error or conversion error → fallback
+        except ImportError:
             return QdGateExecutor._ir_to_qiskit(None)
+
+        has_measure = any(
+            g.gate.lower() == "measure" for g in block.gates
+        )
+        max_clbit = max(
+            (
+                max(g.clbits)
+                for g in block.gates
+                if getattr(g, "clbits", None)
+            ),
+            default=-1,
+        )
+        if has_measure:
+            num_clbits = max(block.num_qubits, max_clbit + 1)
+            qc = QuantumCircuit(block.num_qubits, num_clbits)
+        else:
+            qc = QuantumCircuit(block.num_qubits)
+
+        for gate_ir in block.gates:
+            gate_name = gate_ir.gate.lower()
+            qargs = gate_ir.controls + gate_ir.targets
+
+            if gate_name == "measure":
+                clbits = getattr(gate_ir, "clbits", None)
+                if clbits:
+                    for q_idx, c_idx in zip(qargs, clbits):
+                        qc.measure(q_idx, c_idx)
+                elif len(qargs) == 1:
+                    qc.measure(qargs[0], qargs[0])
+                else:
+                    qc.measure(qargs[0], qargs[1])
+                continue
+
+            if not hasattr(qc, gate_name):
+                raise ValueError(f"Unsupported gate in QdGateExecutor: {gate_ir.gate!r}")
+
+            method = getattr(qc, gate_name)
+            if gate_ir.params:
+                method(*gate_ir.params, *qargs)
+            else:
+                method(*qargs)
+
+        if not has_measure:
+            qc.measure_all()
+
+        return qc
 
     # ------------------------------------------------------------------
     # backend 実装

@@ -252,6 +252,7 @@ class ConversionGraph:
             raise ConversionError(report.message, report)
 
         current = obj
+        dropped_constant: float = 0.0
         for edge in path.edges:
             if not edge.available:
                 report = ConversionReport.unsupported(
@@ -267,7 +268,36 @@ class ConversionGraph:
                     message=f"No callable converter for {edge.source} -> {edge.target}",
                 )
                 raise ConversionError(report.message, report)
+            if edge.target == "qubo":
+                if edge.source == "annealing_ir":
+                    dropped_constant += float(getattr(current, "offset", 0.0) or 0.0)
+                elif edge.source == "dimod_bqm":
+                    vt = str(getattr(getattr(current, "vartype", None), "name", "")).upper()
+                    if vt == "SPIN":
+                        c0 = float(getattr(current, "offset", 0.0) or 0.0)
+                        h_sum = sum(float(v) for v in (getattr(current, "linear", None) or {}).values())
+                        j_sum = sum(float(v) for v in (getattr(current, "quadratic", None) or {}).values())
+                        dropped_constant += c0 - h_sum + j_sum
+                    else:
+                        dropped_constant += float(getattr(current, "offset", 0.0) or 0.0)
+                elif edge.source == "ising" and isinstance(current, dict):
+                    c0 = float(current.get("offset") or 0.0)
+                    h_sum = sum(float(v) for v in (current.get("linear") or {}).values())
+                    j_sum = sum(float(v) for v in (current.get("quadratic") or {}).values())
+                    dropped_constant += c0 - h_sum + j_sum
             current = edge.converter(current)
+
+        details = path.to_dict()
+        constraints: List[str] = []
+        if target.lower() == "qubo" and abs(dropped_constant) > 1e-9:
+            details["constant_offset_dropped"] = dropped_constant
+            details["normalization_rule"] = (
+                "constant_offset_subtracted: E_qubo(x) = E_source(x) - constant_offset"
+            )
+            constraints.append(
+                f"constant_offset={dropped_constant} dropped in plain qubo dict; "
+                "use annealing_ir/dimod_bqm to preserve offset"
+            )
 
         report = ConversionReport(
             kind=path.kind,
@@ -275,7 +305,8 @@ class ConversionGraph:
             target=target.lower(),
             success=True,
             message=f"Converted via {' -> '.join(path.formats)}",
-            details=path.to_dict(),
+            constraints=constraints,
+            details=details,
         )
         return current, report
 
