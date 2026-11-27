@@ -1,7 +1,8 @@
 from qudas.core.output_base import QdOutputBase, QdOutputBaseData
 from qudas.core.statistics import probability_statistics
 from dataclasses import dataclass
-from typing import Dict, Any, Optional
+from pathlib import Path
+from typing import Dict, Any, List, Optional, Union
 
 
 @dataclass
@@ -78,31 +79,62 @@ class QdGateOutput(QdOutputBase):
     def from_sdk_format(cls, sdk_obj: Any, target: str) -> "QdGateOutput":
         return cls(sdk_obj["results"])
 
-    def visualize(self):  # noqa: D401 – simple method name
-        """結果を簡易可視化 (テキスト出力)。"""
+    def visualize(
+        self,
+        *,
+        show: bool = True,
+        save_path: Optional[Union[str, Path]] = None,
+    ):  # noqa: D401 – simple method name
+        """測定ビット列の Counts と統計情報を可視化する。
+
+        Parameters
+        ----------
+        show : bool, default=True
+            True の場合は ``matplotlib.pyplot.show()`` を呼ぶ。
+        save_path : str | Path | None, default=None
+            指定時は描画した Figure を保存する（複数ブロック時は末尾 Figure）。
+
+        Returns
+        -------
+        matplotlib.figure.Figure | list[Figure] | None
+            作成した Figure（単一ブロックなら Figure、複数なら list、描画対象なしは None）。
+        """
 
         try:
             import matplotlib.pyplot as plt
 
+            figures: List[Any] = []
             for label, res in self.results.items():
                 counts = res.get("counts")
                 if not counts:
                     continue
 
-                plt.figure()
-                plt.bar(counts.keys(), counts.values())
+                fig, ax = plt.subplots()
+                ax.bar(list(counts.keys()), list(counts.values()))
 
                 stats = res.get("statistics", {}).get("probability")
                 title = label
                 if stats:
                     title += f" (std={stats['std']:.3f})"
-                plt.title(title)
+                ax.set_title(title)
+                ax.set_xlabel("bitstring")
+                ax.set_ylabel("counts")
+                figures.append(fig)
 
-            plt.show()
+            if save_path is not None and figures:
+                figures[-1].savefig(save_path, bbox_inches="tight")
+
+            if show and figures:
+                plt.show()
+
+            if len(figures) == 1:
+                return figures[0]
+            return figures if figures else None
 
         except Exception:
             print("Gate visualize fallback:")
             print(self.results)
+            return None
 
 
 QdGateOut = QdGateOutput

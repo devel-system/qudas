@@ -1,7 +1,7 @@
 """利用者向け高レベル API。
 
-初心者: Problem → Algorithm → 実行 → 比較
-上級者: Pipeline Model / Algorithm Package を直接操作
+初心者: Problem → Algorithm クラス / 文字列 ID → 実行 → 比較 → 可視化
+上級者: Pipeline / Pipeline Model / Algorithm Package を直接操作
 """
 
 from __future__ import annotations
@@ -10,56 +10,129 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 
 from qudas.algorithm.package import AlgorithmPackage
 from qudas.algorithm.registry import get_algorithm, list_algorithms
+from qudas.algorithm.runners import _problem_provenance
+from qudas.algorithms import QdAlgorithm, list_algorithm_classes
+from qudas.metrics.builtins import (
+    feasibility as _m_feasibility,
+    problem_objective as _m_problem_objective,
+    total_time as _m_total_time,
+)
+from qudas.metrics.registry import resolve_metric
+from qudas.metrics.spec import MetricSpec
 from qudas.problem.registry import list_problems
 from qudas.result.common import QdExperimentResult
-from qudas.result.compare import compare_results
+from qudas.result.compare import QdComparisonResult, compare_results
+
+AlgorithmLike = Union[str, QdAlgorithm]
 
 
 def solve(
     problem: Any,
-    algorithm: str = "classical.exact",
+    algorithm: AlgorithmLike = "classical.exact",
     **params: Any,
 ) -> QdExperimentResult:
-    """問題を指定 Algorithm で解く。"""
-    spec = get_algorithm(algorithm)
-    pkg = AlgorithmPackage.from_spec(spec)
-    return pkg.run(problem, **params)
+    """問題を指定 Algorithm（クラスインスタンスまたは文字列 ID）で解く。"""
+    if isinstance(algorithm, QdAlgorithm):
+        return algorithm.run(problem, **params)
+    if isinstance(algorithm, str):
+        spec = get_algorithm(algorithm)
+        pkg = AlgorithmPackage.from_spec(spec)
+        return pkg.run(problem, **params)
+    raise TypeError(
+        f"algorithm must be a QdAlgorithm instance or str algorithm_id, "
+        f"got {type(algorithm).__name__}"
+    )
 
 
 def solve_many(
     problem: Any,
-    algorithms: Optional[Sequence[str]] = None,
+    algorithms: Optional[Sequence[AlgorithmLike]] = None,
     **common_params: Any,
 ) -> List[QdExperimentResult]:
-    """複数 Algorithm で解き、Result リストを返す。"""
+    """複数 Algorithm（クラスインスタンスまたは文字列 ID）で解き、Result リストを返す。"""
     if algorithms is None:
         algorithms = ["classical.exact", "annealing.dimod_exact"]
         # qaoa は MaxCut かつ qiskit があるときのみ
         if getattr(problem, "problem_id", None) == "maxcut":
             algorithms = list(algorithms) + ["qaoa.qiskit"]
-    results = []
+
+    results: List[QdExperimentResult] = []
     for alg in algorithms:
         try:
-            results.append(solve(problem, alg, **common_params))
+            if isinstance(alg, QdAlgorithm):
+                results.append(alg.run(problem, **common_params))
+            else:
+                results.append(solve(problem, alg, **common_params))
         except Exception as exc:  # noqa: BLE001
+            alg_id = alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
+            alg_params = (
+                alg.get_parameters()
+                if isinstance(alg, QdAlgorithm)
+                else dict(common_params)
+            )
             results.append(
                 QdExperimentResult(
                     status="error",
                     message=str(exc),
-                    algorithm=alg,
+                    algorithm=alg_id,
+                    parameters=alg_params,
                     sense=getattr(problem, "sense", "maximize"),
+                    provenance=_problem_provenance(problem),
                 )
             )
     return results
 
 
-def compare(problem: Any, algorithms: Optional[Sequence[str]] = None, **params: Any) -> Dict[str, Any]:
-    results = solve_many(problem, algorithms=algorithms, **params)
-    return {"results": [r.to_dict() for r in results], "comparison": compare_results(results)}
+def compare_experiments(
+    problem: Any,
+    algorithms: Optional[Sequence[AlgorithmLike]] = None,
+    *,
+    metrics: Optional[Sequence[Union[str, MetricSpec]]] = None,
+    **common_params: Any,
+) -> QdComparisonResult:
+    """複数 Algorithm を同一 Problem 上で実行し、型付き `QdComparisonResult` を返す。"""
+    results = solve_many(problem, algorithms=algorithms, **common_params)
+    default_metrics = (
+        [resolve_metric(m) for m in metrics]
+        if metrics is not None
+        else [_m_problem_objective, _m_total_time, _m_feasibility]
+    )
+    return QdComparisonResult(
+        results=results,
+        default_metrics=default_metrics,
+        problem_id=getattr(problem, "problem_id", None),
+        sense=getattr(problem, "sense", "maximize"),
+    )
+
+
+def compare(
+    problem: Any,
+    algorithms: Optional[Sequence[AlgorithmLike]] = None,
+    **params: Any,
+) -> Dict[str, Any]:
+    """複数 Algorithm の比較結果を辞書で返す（v0.3.0 後方互換 API）。
+
+    内部では `compare_experiments()` / `QdComparisonResult` と比較処理を共通化している。
+    """
+    comparison = compare_experiments(problem, algorithms=algorithms, **params)
+    return {
+        "results": [r.to_dict() for r in comparison.results],
+        "comparison": comparison.to_legacy_comparison_dict(key="problem_objective"),
+    }
 
 
 def catalog() -> Dict[str, Any]:
     return {
         "problems": list_problems(),
         "algorithms": list_algorithms(),
+        "algorithm_classes": list_algorithm_classes(),
     }
+
+
+__all__ = [
+    "solve",
+    "solve_many",
+    "compare",
+    "compare_experiments",
+    "catalog",
+]

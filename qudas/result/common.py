@@ -157,6 +157,23 @@ class QdExperimentResult:
         """ヘルパ: total_s を後から埋める用の開始時刻付き生成は呼び出し側で行う。"""
         return cls(**kwargs)
 
+    def evaluate_metrics(self, selected_metrics: Any) -> Dict[str, Any]:
+        """指定された Metric 群を本 Result から評価する。"""
+        from qudas.metrics import evaluate_metrics as _eval_metrics
+
+        return _eval_metrics(self, selected_metrics)
+
+    def visualize(
+        self,
+        *,
+        show: bool = True,
+        save_path: Optional[Union[str, Path]] = None,
+    ) -> Any:
+        """結果データに応じた可視化を行う（既存 Gate / Annealing visualize へ優先委譲）。"""
+        from .visualize import visualize_experiment_result
+
+        return visualize_experiment_result(self, show=show, save_path=save_path)
+
 
 class Timer:
     """簡易壁時計。"""
