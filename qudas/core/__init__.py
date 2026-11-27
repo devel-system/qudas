@@ -6,6 +6,14 @@ from .base import (
     QdOutputBase,
     QdExecutorBase,
 )
+from .contract import (
+    IOLayer,
+    ContractViolationError,
+    DataContract,
+    StepIOContract,
+    make_problem_input_contract,
+    make_experiment_result_contract,
+)
 
 __all__ = [
     "QdInBase",
@@ -14,4 +22,10 @@ __all__ = [
     "QdInputBase",
     "QdOutputBase",
     "QdExecutorBase",  # 新名
+    "IOLayer",
+    "ContractViolationError",
+    "DataContract",
+    "StepIOContract",
+    "make_problem_input_contract",
+    "make_experiment_result_contract",
 ]
