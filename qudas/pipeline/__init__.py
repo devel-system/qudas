@@ -1,6 +1,7 @@
 # pipeline/__init__.py
 
 from .pipeline import QdPipeline
+from .algorithm_adapter import AlgorithmStepAdapter
 from .model import QdPipelineModel, QdPipelineNode, QdPipelineEdge, ControlFlowSpec
 from .registry import ComponentRegistry, default_registry, register_builtin
 from .runtime import AdvancedPipelineRuntime, PipelineRuntimeError, RuntimeState
@@ -14,6 +15,7 @@ Pipeline = QdPipeline
 __all__ = [
     "QdPipeline",
     "Pipeline",
+    "AlgorithmStepAdapter",
     "QdPipelineModel",
     "QdPipelineNode",
     "QdPipelineEdge",

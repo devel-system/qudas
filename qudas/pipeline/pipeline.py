@@ -185,6 +185,15 @@ class QdPipeline(QdBaseEstimator):
             if step is None:
                 raise TypeError(f"steps[{i}].step must not be None.")
 
+            # QdAlgorithm インスタンスは薄い AlgorithmStepAdapter へラップして
+            # Algorithm 設定と Pipeline 実行状態を分離する
+            from qudas.algorithms.base import QdAlgorithm
+
+            if isinstance(step, QdAlgorithm):
+                from .algorithm_adapter import AlgorithmStepAdapter
+
+                step = AlgorithmStepAdapter(step)
+
             # 実行可能性の最低限チェック（Step/Block 両対応）
             if not any(hasattr(step, m) for m in ("fit", "transform", "predict", "optimize", "run")):
                 raise TypeError(
@@ -570,3 +579,65 @@ class QdPipeline(QdBaseEstimator):
             Dict[str, Any]: 各ステップごとのモデル。
         """
         return self.models
+
+    def to_model(self, name: str = "pipeline") -> "Any":
+        """登録済み Step / `QdAlgorithm` から永続化可能な `QdPipelineModel` を生成する。
+
+        シリアライズ不能な任意 Python Step が含まれる場合は明示的に ``TypeError`` を送出する。
+        """
+        from .algorithm_adapter import AlgorithmStepAdapter
+        from .model import ControlFlowSpec, QdPipelineModel
+
+        loop_num = int(getattr(self.global_iterator, "loop_num", 1) or 1)
+        cf_kind = "loop" if loop_num > 1 else "sequential"
+        model = QdPipelineModel(
+            name=name,
+            control_flow=ControlFlowSpec(kind=cf_kind, iterations=loop_num),
+        )
+
+        prev_id: Optional[str] = None
+        deps: List[str] = []
+
+        for step_name, step_instance in self.steps:
+            if isinstance(step_instance, AlgorithmStepAdapter):
+                node = step_instance.to_pipeline_node(step_name)
+                model.add_node(
+                    node.id,
+                    node.type_id,
+                    parameters=node.parameters,
+                    metadata=node.metadata,
+                )
+                for dep in step_instance.algorithm.required_dependencies:
+                    if dep not in deps:
+                        deps.append(dep)
+                if model.input_schema is None:
+                    model.input_schema = (
+                        step_instance.io_contract.input_contract.to_schema_dict()
+                    )
+                model.output_schema = (
+                    step_instance.io_contract.output_contract.to_schema_dict()
+                )
+            elif hasattr(step_instance, "_qudas_type_id"):
+                type_id = str(getattr(step_instance, "_qudas_type_id"))
+                raw_params = getattr(step_instance, "params", None)
+                if raw_params is None and hasattr(step_instance, "algorithm_id"):
+                    raw_params = {
+                        "algorithm_id": getattr(step_instance, "algorithm_id"),
+                        "algorithm_params": dict(
+                            getattr(step_instance, "algorithm_params", {}) or {}
+                        ),
+                    }
+                model.add_node(step_name, type_id, parameters=dict(raw_params or {}))
+            else:
+                raise TypeError(
+                    f"Step '{step_name}' ({type(step_instance).__name__}) is not "
+                    "serializable to QdPipelineModel. Use a QdAlgorithm or a "
+                    "ComponentRegistry-registered step."
+                )
+
+            if prev_id is not None:
+                model.add_edge(prev_id, step_name)
+            prev_id = step_name
+
+        model.dependencies = deps
+        return model

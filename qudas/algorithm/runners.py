@@ -2,12 +2,49 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict
+import hashlib
+import json
+from typing import Any, Callable, Dict, Optional
 
 from qudas.result.common import QdExperimentResult, Timer, TimingBreakdown, ResourceInfo
 
 RunnerFn = Callable[..., QdExperimentResult]
 _RUNNERS: Dict[str, RunnerFn] = {}
+
+
+def _to_json_native(obj: Any) -> Any:
+    """numpy スカラー等を含むネスト構造を JSON 互換ネイティブ型へ正規化する。"""
+    if isinstance(obj, dict):
+        return {str(k): _to_json_native(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_to_json_native(v) for v in obj]
+    if hasattr(obj, "item") and callable(obj.item):
+        try:
+            return obj.item()
+        except Exception:  # noqa: BLE001
+            return obj
+    return obj
+
+
+def _problem_provenance(problem: Any) -> Dict[str, Any]:
+    """比較時の同一問題検証に使う軽量 provenance を抽出する。"""
+    info: Dict[str, Any] = {}
+    pid = getattr(problem, "problem_id", None)
+    if pid is not None:
+        info["problem_id"] = str(pid)
+    if callable(getattr(problem, "to_dict", None)):
+        try:
+            serialized = json.dumps(
+                _to_json_native(problem.to_dict()),
+                sort_keys=True,
+                default=str,
+            )
+            info["problem_fingerprint"] = hashlib.sha256(
+                serialized.encode("utf-8")
+            ).hexdigest()[:16]
+        except Exception:  # noqa: BLE001
+            pass
+    return info
 
 
 def register_runner(runner_id: str):
@@ -16,6 +53,10 @@ def register_runner(runner_id: str):
         return fn
 
     return deco
+
+
+def has_runner(runner_id: str) -> bool:
+    return runner_id in _RUNNERS
 
 
 def run_algorithm(
@@ -54,6 +95,7 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         if hasattr(problem, "evaluate_constraints")
         else {"feasible": out.get("feasible", True)}
     )
+    prov = {"package": getattr(package, "algorithm_id", None), **_problem_provenance(problem)}
     return QdExperimentResult(
         solution=sol,
         objective_value=obj,
@@ -65,7 +107,7 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         parameters=dict(params),
         resources=ResourceInfo(num_variables=len(getattr(problem, "variables", []))),
         sense=getattr(problem, "sense", "maximize"),
-        provenance={"package": getattr(package, "algorithm_id", None)},
+        provenance=prov,
     )
 
 
@@ -81,6 +123,8 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
             message=f"annealing stack unavailable: {exc}",
             algorithm="annealing.dimod_exact",
             backend="dimod",
+            sense=getattr(problem, "sense", "maximize"),
+            provenance=_problem_provenance(problem),
         )
 
     qubo = problem.to_model("qubo")
@@ -93,20 +137,25 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
     raw_sol = block_res.get("solution", {})
     energy = block_res.get("energy")
     reeval = problem.reevaluate(raw_sol)
+    prov = {"package": getattr(package, "algorithm_id", None), **_problem_provenance(problem)}
     return QdExperimentResult(
-        solution=reeval["solution"],
-        objective_value=reeval["objective"],
-        problem_objective=reeval["objective"],
+        solution=_to_json_native(reeval["solution"]),
+        objective_value=float(reeval["objective"]),
+        problem_objective=float(reeval["objective"]),
         minimized_energy=float(energy) if energy is not None else None,
-        feasibility=reeval["feasible"],
+        feasibility=bool(reeval["feasible"]),
         timing=TimingBreakdown(total_s=timer.elapsed(), anneal_s=timer.elapsed()),
         backend="dimod.ExactSolver",
         algorithm="annealing.dimod_exact",
         parameters=dict(params),
         resources=ResourceInfo(num_variables=len(getattr(problem, "variables", []))),
         sense=getattr(problem, "sense", "maximize"),
-        raw={"annealing_output": raw_out.to_dict() if hasattr(raw_out, "to_dict") else {}},
-        provenance={"package": getattr(package, "algorithm_id", None)},
+        raw={
+            "annealing_output": _to_json_native(raw_out.to_dict())
+            if hasattr(raw_out, "to_dict")
+            else {}
+        },
+        provenance=prov,
     )
 
 
@@ -125,6 +174,8 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
             message=f"qiskit/qiskit-aer required for QAOA: {exc}",
             algorithm="qaoa.qiskit",
             backend="qiskit",
+            sense=getattr(problem, "sense", "maximize"),
+            provenance=_problem_provenance(problem),
         )
 
     if getattr(problem, "problem_id", None) != "maxcut":
@@ -179,6 +230,7 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
     best_obj = float("-inf")
     best_sol = None
     best_counts = None
+    best_qc = None
 
     for _ in range(reps):
         qc = build_circuit(gamma, beta)
@@ -202,15 +254,39 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         beta = beta + lr * grad_b
         if obj > best_obj:
             best_obj = obj
-            best_counts = counts
+            best_counts = {str(k): int(v) for k, v in counts.items()}
+            best_qc = qc
             # 最頻ビット列
             top = max(counts.items(), key=lambda kv: kv[1])[0]
             best_sol = bitstring_to_sol(top)
 
     # 最終解を問題目的で再評価
     assert best_sol is not None
-    final_obj = problem.evaluate(best_sol)
-    gate_est = n + p * (3 * len(edges) + n)  # 粗い見積
+    final_obj = float(problem.evaluate(best_sol))
+    gate_count = int(best_qc.size()) if best_qc is not None else n + p * (3 * len(edges) + n)
+    circuit_depth = int(best_qc.depth()) if best_qc is not None else None
+
+    # 既存 QdGateOutput 形式で保持（visualize 委譲・JSON 保存両対応）
+    from qudas.gate.output import QdGateOutput
+
+    gate_out = QdGateOutput(
+        {
+            "block0": {
+                "solution": dict(best_sol),
+                "counts": dict(best_counts or {}),
+                "shots": shots,
+                "device": "qiskit_aer",
+            }
+        }
+    )
+
+    prov = {
+        "package": getattr(package, "algorithm_id", None),
+        "note": "educational/sample",
+        "bit_order": "little_endian",
+        **_problem_provenance(problem),
+    }
+
     return QdExperimentResult(
         solution=best_sol,
         objective_value=final_obj,
@@ -229,16 +305,14 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
         resources=ResourceInfo(
             num_qubits=n,
             shots=shots,
-            gate_count=gate_est,
-            circuit_depth=None,
+            gate_count=gate_count,
+            circuit_depth=circuit_depth,
         ),
         sense="maximize",
         message=(
             "Sample QAOA implementation for MaxCut; "
             "not a faithful reproduction of a specific paper."
         ),
-        provenance={
-            "package": getattr(package, "algorithm_id", None),
-            "note": "educational/sample",
-        },
+        provenance=prov,
+        raw={"gate_output": _to_json_native(gate_out.to_dict())},
     )

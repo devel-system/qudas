@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from qudas.core.contract import (
+    make_experiment_result_contract,
+    make_problem_input_contract,
+)
 from qudas.pipeline.model import QdPipelineModel, ControlFlowSpec
 from qudas.pipeline import builtins as _builtins  # noqa: F401 — Step 登録
 
@@ -10,11 +14,30 @@ from .registry import register_algorithm
 from . import runners as _runners  # noqa: F401 — runner 登録
 
 
-def _sequential_pipeline(name: str, type_id: str, params=None) -> QdPipelineModel:
-    model = QdPipelineModel(name=name, control_flow=ControlFlowSpec(kind="sequential"))
+def _sequential_pipeline(
+    name: str,
+    type_id: str,
+    params=None,
+    *,
+    input_schema=None,
+    output_schema=None,
+) -> QdPipelineModel:
+    model = QdPipelineModel(
+        name=name,
+        control_flow=ControlFlowSpec(kind="sequential"),
+        input_schema=input_schema,
+        output_schema=output_schema,
+    )
     model.add_node("solve", type_id, parameters=params or {})
     return model
 
+
+_RESULT_SCHEMA = make_experiment_result_contract().to_schema_dict()
+
+_CLASSICAL_INPUT_SCHEMA = make_problem_input_contract(
+    ["maxcut", "knapsack", "tsp", "binary_optimization"],
+    required_attrs=("evaluate", "classical_brute_force"),
+).to_schema_dict()
 
 CLASSICAL_EXACT = register_algorithm(
     AlgorithmSpec(
@@ -22,16 +45,26 @@ CLASSICAL_EXACT = register_algorithm(
         name="Classical Exact Enumeration",
         version="0.1.0",
         description="Brute-force enumeration for small binary problems (n<=20).",
+        input_schema=_CLASSICAL_INPUT_SCHEMA,
+        output_schema=_RESULT_SCHEMA,
         parameters={},
         compatible_problems=["maxcut", "knapsack", "tsp"],
         required_dependencies=[],
         backend_requirements=["classical"],
         pipeline_model=_sequential_pipeline(
-            "classical_exact", "qudas.algorithm.classical_exact"
+            "classical_exact",
+            "qudas.algorithm.classical_exact",
+            input_schema=_CLASSICAL_INPUT_SCHEMA,
+            output_schema=_RESULT_SCHEMA,
         ),
         paper={},
     )
 )
+
+_ANNEALING_INPUT_SCHEMA = make_problem_input_contract(
+    ["maxcut", "knapsack", "tsp", "binary_optimization"],
+    required_attrs=("evaluate", "to_model", "reevaluate"),
+).to_schema_dict()
 
 ANNEALING_DIMOD = register_algorithm(
     AlgorithmSpec(
@@ -39,16 +72,27 @@ ANNEALING_DIMOD = register_algorithm(
         name="Annealing via dimod ExactSolver",
         version="0.1.0",
         description="QUBO solve using dimod.ExactSolver through QdAnnealingExecutor.",
+        input_schema=_ANNEALING_INPUT_SCHEMA,
+        output_schema=_RESULT_SCHEMA,
         parameters={},
         compatible_problems=["maxcut", "knapsack", "tsp", "binary_optimization"],
         required_dependencies=["dimod"],
         backend_requirements=["annealing", "dimod"],
         pipeline_model=_sequential_pipeline(
-            "annealing_dimod", "qudas.algorithm.annealing_dimod"
+            "annealing_dimod",
+            "qudas.algorithm.annealing_dimod",
+            input_schema=_ANNEALING_INPUT_SCHEMA,
+            output_schema=_RESULT_SCHEMA,
         ),
         paper={},
     )
 )
+
+_QAOA_INPUT_SCHEMA = make_problem_input_contract(
+    ["maxcut"],
+    required_attrs=("evaluate", "nodes", "edges", "cut_value"),
+    semantics={"bit_order": "little_endian"},
+).to_schema_dict()
 
 QAOA_QISKIT = register_algorithm(
     AlgorithmSpec(
@@ -60,6 +104,8 @@ QAOA_QISKIT = register_algorithm(
             "This is NOT a complete reproduction of Farhi et al.; "
             "use for Import/Adapt demonstration."
         ),
+        input_schema=_QAOA_INPUT_SCHEMA,
+        output_schema=_RESULT_SCHEMA,
         parameters={"p": 1, "shots": 512, "opt_steps": 20, "lr": 0.4},
         parameter_schema={
             "type": "object",
@@ -78,6 +124,8 @@ QAOA_QISKIT = register_algorithm(
             "qaoa_qiskit",
             "qudas.algorithm.qaoa_qiskit",
             params={"p": 1, "shots": 512, "opt_steps": 20, "lr": 0.4},
+            input_schema=_QAOA_INPUT_SCHEMA,
+            output_schema=_RESULT_SCHEMA,
         ),
         paper={
             "title": "A Quantum Approximate Optimization Algorithm",

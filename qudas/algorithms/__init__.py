@@ -1,0 +1,33 @@
+"""利用者向け Algorithm クラス API。
+
+Example
+-------
+>>> from qudas.algorithms import ClassicalExact, DimodExact, QAOA
+>>> algorithms = [
+...     ClassicalExact(),
+...     DimodExact(),
+...     QAOA(p=2, shots=1024, opt_steps=50, seed=42),
+... ]
+"""
+
+from .base import (
+    QdAlgorithm,
+    ALGORITHM_CLASS_REGISTRY,
+    register_algorithm_class,
+    register_custom_algorithm,
+    get_algorithm_class,
+    list_algorithm_classes,
+)
+from .solvers import ClassicalExact, DimodExact, QAOA
+
+__all__ = [
+    "QdAlgorithm",
+    "ClassicalExact",
+    "DimodExact",
+    "QAOA",
+    "ALGORITHM_CLASS_REGISTRY",
+    "register_algorithm_class",
+    "register_custom_algorithm",
+    "get_algorithm_class",
+    "list_algorithm_classes",
+]
