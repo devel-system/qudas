@@ -602,7 +602,6 @@ def validate_pipeline_model_contracts(
     for e in effective_edges:
         if e.source not in node_map or e.target not in node_map:
             continue
-        src_node = node_map[e.source]
         tgt_node = node_map[e.target]
         tgt_meta = tgt_node.metadata or {}
 

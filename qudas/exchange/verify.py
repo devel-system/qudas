@@ -444,4 +444,3 @@ def verify_framework_output_contract(
         passed=False,
         message=f"Unsupported framework output type: {type(framework_output).__name__}",
     )
-

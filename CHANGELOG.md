@@ -13,7 +13,32 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.1 を整備中。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.2 を整備完了。審査完了まで未公開）
+
+---
+
+## [0.3.2] - 2026-11-27 (local checkpoint, unpublished)
+### Added
+- **Typed Pipeline / DAG Contract 検証** (`qudas.core.contract`, `qudas.pipeline.typed`):
+  - `DataContract` 拡張（`shape`, `ndim`, `dtype`, `role`, `unit`, `required`, `variable_order`, `bit_order`, `schema_version`, `conversion_format`, `artifact_type`, `converter_id`）および `DataContract.from_schema_dict()` / `StepIOContract.from_dict()` / `check_contract_compatibility()` / `ContractCompatibilityReport`
+  - `TypedPipeline`, `TypedStep`, `PipelineContractReport`, `validate_pipeline_model_contracts()`, `validate_pipeline_contracts()`（Sequential / DAG / Branch / Join / Sub-Pipeline / Loop / Parallel の入出力・フィードバック検証）
+  - `ArtifactConverterRegistry.safe_convert()` と `ConversionGraph.safe_convert()`（`APPROXIMATE` / `PROBLEM_LEVEL` の無条件自動適用禁止・`UNSUPPORTED` 拒否）
+- **Application I/O 層** (`qudas.application`, `qudas.pipeline.builtins`):
+  - `ApplicationAdapter`, `ApplicationValidationError`, `register_application_adapter`, `get_application_adapter`, `list_application_adapters`
+  - `MaxCutNetworkPartitionAdapter`（既存 `MaxCutProblem.from_edge_list()` / `decode()` / `reevaluate()` を再利用し、`ClassicalExact` / `DimodExact` / `QAOA` を同一出力スキーマで切替）
+  - 組み込み Step `qudas.application.encode` / `qudas.application.decode`、`qudas.api.catalog()["application_adapters"]`
+- **Framework I/O 整合と正規化** (`qudas.exchange.normalize`, `qudas.exchange.verify`, `qudas.annealing`):
+  - `bitstring_to_assignment()`, `normalize_framework_output()`, `verify_framework_output_contract()`, `verify_measurement_objective_correspondence()`
+  - `QdAnnealingIR.offset` 導入による QUBO 定数項（`KnapsackProblem.constant` 等）の貫通保持と `annealing_ir` ↔ `ising` 定数項保存
+  - `QdGateOutput` / `QdAnnealingOutput` / executor への `bit_order`・`shots` / `num_reads` 付与
+- **Pipeline Exchange & 異環境互換性** (`qudas.pipeline.model`):
+  - 3階層 Contract、`dependencies`、`execution_requirements`、`backend_capabilities` の JSON Round-trip、保存時/ロード時の秘密情報拒否、`check_environment_compatibility()`
+- **ドキュメント・サンプル**: `docs/architecture/io-contract.md`（v0.3.2 改訂）、`docs/guides/v0.3.2-typed-io.md`、`examples/maxcut_application_v032.py`
+
+### Fixed / Changed
+- `KnapsackProblem.__init__` で親クラスへ `constant=self.constant` を正しく渡すよう修正、`KnapsackProblem.decode()` の辞書アンラップ対応
+- `AdvancedPipelineRuntime` のダイヤモンド分岐合流 (`dead_edges` 判定) および `join` カスタムリデューサ実行を修正
+- `QdPipelineModel.run()` / `QdPipeline` は Contract 未指定 Step の後方互換を維持
 
 ---
 

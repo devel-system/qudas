@@ -24,14 +24,14 @@ Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、
 
 ### 実装状況と既知の制限（要約）
 
-本ツリーは **v0.3.1（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。現状の正確な状態:
+本ツリーは **v0.3.2（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。現状の正確な状態:
 
 | 領域 | 状態 |
 |------|------|
 | Unified API / Algorithm クラス / Metrics / Visualization | `qudas.algorithms`（`ClassicalExact` / `DimodExact` / `QAOA`）、`qudas.metrics`（型付き `MetricSpec`）、`compare_experiments`（`QdComparisonResult`）、`result.visualize()` / `comparison.visualize()`、`QdPipeline` 組み込み・`to_model()` を実装。ガイドは [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md) |
-| 3階層統一 I/O Contract | Algorithm 層の最小 Contract（`DataContract` / `StepIOContract` / `ContractViolationError`）と全体仕様 [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md) を整備。汎用 Application Adapter・DAG 静的型検証は v0.3.2 計画 |
-| 異種 SDK 間の互換性 | Conversion Graph / Capability / 意味保存検証を実装。OpenQASM2 対応、OpenQASM3 は部分対応。QIR は Adapter Contract のみ。Gate↔Annealing 任意変換は unsupported |
-| Pipeline Model の保存・再実行 | `QdPipelineModel` の JSON Round-trip・検証・再実行を実装。Branch / Join / Sub-Pipeline / 論理 Parallel 対応。分散 Scheduler は非目標。秘密情報の Model 埋め込みは拒否 |
+| 3階層統一 I/O Contract & Typed Pipeline | `qudas.core.contract`（形状/次元/単位/ビット順/変数順/JSON Schema 往復）、`qudas.pipeline.typed`（`TypedPipeline`・DAG 検証・Branch/Join/Sub-Pipeline/Loop/Parallel・安全変換）、`qudas.application`（`ApplicationAdapter` / `MaxCutNetworkPartitionAdapter`）、`qudas.exchange.normalize`（Framework 出力正規化・QUBO 定数項保持）を実装。仕様は [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md)、ガイドは [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md) |
+| 異種 SDK 間の互換性 | Conversion Graph（`safe_convert`）・Capability・意味保存検証を実装。OpenQASM2 対応、OpenQASM3 は部分対応。QIR は Adapter Contract のみ。Gate↔Annealing 任意変換は unsupported |
+| Pipeline Model の保存・再実行 | `QdPipelineModel` の JSON Round-trip・契約/環境互換検証・再実行を実装。Branch / Join / Sub-Pipeline / 論理 Parallel / Loop 対応。分散 Scheduler は非目標。秘密情報の保存・未登録コード実行は拒否 |
 | Problem Library | MaxCut / Knapsack / TSP を実装。複数 Algorithm で再利用可能。Graph Coloring 等は未実装 |
 
 詳細は [`docs/guides/`](docs/guides/) と [`docs/architecture/interoperability.md`](docs/architecture/interoperability.md) を参照してください。
@@ -115,7 +115,7 @@ pipeline = QdPipeline([("solver", solver)])
 pipe_result = pipeline.optimize(problem)["solver"]
 ```
 
-サンプル: [`examples/maxcut_unified_v031.py`](examples/maxcut_unified_v031.py) / 従来比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py) / ガイド: [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md)
+サンプル: [`examples/maxcut_unified_v031.py`](examples/maxcut_unified_v031.py) / 3階層 Application サンプル: [`examples/maxcut_application_v032.py`](examples/maxcut_application_v032.py) / 従来比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py) / ガイド: [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md), [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md)
 
 #### 1-3-1. QuData の生成
 ```python

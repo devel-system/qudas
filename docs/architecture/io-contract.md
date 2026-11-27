@@ -1,136 +1,134 @@
-# 3階層統一 I/O Contract 設計仕様（v0.3.1 基礎版）
+# 3階層統一 I/O Contract 設計仕様（v0.3.2 型付き Pipeline / Application I/O 統合版）
 
-最終更新: 2026-11-27 / 対象版: v0.3.1  
-関連: [`docs/architecture/interoperability.md`](interoperability.md)、[`docs/guides/v0.3.1-unified-api.md`](../guides/v0.3.1-unified-api.md)
+最終更新: 2026-11-27 / 対象版: v0.3.2  
+関連: [`docs/architecture/interoperability.md`](interoperability.md)、[`docs/guides/v0.3.2-typed-io.md`](../guides/v0.3.2-typed-io.md)、[`docs/guides/v0.3.1-unified-api.md`](../guides/v0.3.1-unified-api.md)
 
 ## 1. 目的と基本原則
 
-Qudas の最上位目的は、量子・古典ハイブリッドアプリケーションにおける **3階層の入出力** を、単一形式へ無理に潰すのではなく、**各階層の意味（Semantics）を保持したまま共通 Contract と Pipeline によって統一的に接続すること** である。
+Qudas の最上位目的は、量子・アニーリング・古典ハイブリッドアプリケーションにおける **3階層の入出力** を、単一形式へ無理に潰すのではなく、**各階層のデータ構造・意味（Semantics）・変換規則・検証方法を共通 Contract と型付き Pipeline によって統一的に接続すること** である。
 
 ```text
-Application Input (業務データ・グラフ・資産・距離表など)
-    │  [Application Boundary: Encode / Validate]
+Application Input (業務データ・グラフ・資産・制約条件など)
+    │  [Application Boundary: ApplicationAdapter.to_problem() / qudas.application.encode]
     ▼
 Problem (OptimizationProblem / MaxCutProblem / KnapsackProblem / TSPProblem)
-    │  [Algorithm Boundary: StepIOContract / QdAlgorithm / QdPipeline]
+    │  [Algorithm Boundary: StepIOContract / TypedPipeline / QdAlgorithm / QdPipeline]
     ▼
-Algorithm / Pipeline (古典・量子ハイブリッド処理、反復、分岐、Join、Sub-Pipeline)
-    │  [Framework Boundary: Domain IR / ConversionGraph / Executor]
+Algorithm / Pipeline (古典・量子ハイブリッド処理、Branch/Join/Loop/Sub-Pipeline/Parallel)
+    │  [Framework Boundary: ConversionGraph.safe_convert / Executor]
     ▼
-Framework Input (QdGateInput / QdAnnealingInput / Qiskit / dimod / Amplify 等)
+Framework Input (QdGateInput / QdAnnealingInput / QdAnnealingIR / Ising / Qiskit / dimod 等)
     │  [Backend Execution]
     ▼
 Framework Output (QdGateOutput / QdAnnealingOutput / SDK Result)
-    │  [Result Normalization + Problem Re-evaluation]
+    │  [normalize_framework_output() + problem.reevaluate()]
     ▼
 Algorithm Result (QdExperimentResult / TimingBreakdown / ResourceInfo / Metrics)
-    │  [Application Boundary: Decode / Business Interpretation]
+    │  [Application Boundary: ApplicationAdapter.from_result() / qudas.application.decode]
     ▼
-Application Output (カット分割・選択アイテム・巡回ルート・業務KPI)
+Application Output (分割グループ・カット値・制約充足・再評価情報: SDK 非依存)
 ```
 
 ---
 
-## 2. 3階層の責務と既存クラス対応
+## 2. 3階層の Contract 仕様とクラス対応
 
-### 2.1 Application I/O 層（`IOLayer.APPLICATION`）
+### 2.1 `DataContract` / `StepIOContract` の表現項目
 
-| 項目 | 仕様 |
-|------|------|
-| **入力責務** | 業務データ（エッジリスト、NetworkX グラフ、価値/重み/容量、都市座標・距離行列）の受け取り、ドメイン制約・形状の検証、`OptimizationProblem` への符号化 |
-| **出力責務** | 計算解（バイナリ割当等）の業務意味への復元（`decode`）、元問題の目的関数での再評価（`evaluate`）、制約充足判定（`evaluate_constraints` / `reevaluate`） |
-| **既存クラス対応** | `OptimizationProblem`, `BinaryOptimizationProblem`, `MaxCutProblem`, `KnapsackProblem`, `TSPProblem` |
-| **データ型・形状** | グラフ `(nodes, edges)`、配列・辞書・スカラー。`problem.to_dict()` / `from_dict()` は JSON 互換 |
-| **意味・単位** | `problem.sense`（`"maximize"` / `"minimize"`）を明示。目的関数は元問題の単位・符号で評価（QUBO 最小化エネルギーとは分離） |
-| **検証規則** | `problem.validate() -> List[str]`（空リストで妥当）。例: 未知変数参照、負容量、非正方距離行列、brute-force 上限超過を拒否 |
-| **v0.3.1 実装状況** | **部分対応**: Problem 側の `from_*` / `validate` / `decode` / `reevaluate` は実装済み。汎用 `ApplicationAdapter` クラス・業務出力専用スキーマは **v0.3.2 課題** |
+`qudas.core.contract.DataContract` は各階層の境界で最低限以下を保持・検証し、JSON Schema (`to_schema_dict()` / `from_schema_dict()`, `x-qudas-contract` 拡張) で往復可能である。
 
-### 2.2 Algorithm I/O 層（`IOLayer.ALGORITHM`）
+| 項目 | フィールド | 検証内容 |
+|------|-----------|----------|
+| 階層 | `layer` | `IOLayer.APPLICATION` / `ALGORITHM` / `FRAMEWORK` |
+| データ種別 | `data_kind` | 論理種別一致（例: `application_input.maxcut.network_partition`, `optimization_problem`, `experiment_result`, `gate_input`, `gate_output`, `annealing_input`, `annealing_output`, `qubo_model`, `ising_model`, `artifact`） |
+| Python 型 | `python_types` / `python_type_names` | `isinstance` / MRO サブクラス互換性（JSON 復元後も保持） |
+| 必須属性 | `required_attrs` | ダックタイピング属性存在検査 |
+| 形状・次元 | `shape` / `ndim` / `dtype` | 配列・ネスト列の次元・軸長・要素型（ragged 配列拒否） |
+| 意味・役割 | `role` / `semantics` | 役割一致（`problem_input`, `algorithm_result`, `variational_params` 等）、`objective_sense` 一致 |
+| 単位 | `unit` | 適用時の一致検証（例: `radians` vs `energy` の不整合拒否） |
+| 必須・任意 | `required` / `allow_none` | `None` 許可・必須制約 |
+| 変数順序 | `variable_order` | 例: `"problem.variables"` または明示タプル |
+| ビット順序 | `bit_order` | `"little_endian"` / `"big_endian"` / `"variable_keyed"` の一致検査 |
+| バージョン | `schema_version` | major バージョン一致 |
+| 変換処理 | `conversion_format` / `artifact_type` / `converter_id` | `ConversionGraph` または `ArtifactConverterRegistry` の安全経路解決 |
 
-| 項目 | 仕様 |
-|------|------|
-| **入力責務** | 互換 `OptimizationProblem`（または `ArtifactBase` で包まれた問題・中間データ）の受け取り、Algorithm 固有パラメータの型・範囲検証 |
-| **出力責務** | 計算方式横断で比較可能な正規化結果 `QdExperimentResult`、または Pipeline 次段へ渡す `ArtifactBase`（`QuantumArtifact` / `ClassicalArtifact`）の返却 |
-| **既存クラス対応** | `QdAlgorithm` (`ClassicalExact`, `DimodExact`, `QAOA`), `AlgorithmSpec`, `AlgorithmPackage`, `QdPipeline`, `QdPipelineModel`, `AdvancedPipelineRuntime`, `AlgorithmStepAdapter`, `ArtifactBase`, `QdExperimentResult`, `QdComparisonResult`, `MetricSpec` |
-| **データ型・形状** | 入力: `OptimizationProblem` / `ArtifactBase` / Step固有データ。出力: `QdExperimentResult` / `ArtifactBase` / Step結果辞書 |
-| **意味・単位** | `problem_objective`（元問題 `sense` 基準）と `minimized_energy`（QUBO 最小化エネルギー）を厳密分離。時間単位は秒 (`s`) で `total_s` と `qpu_s` / `anneal_s` / `classical_optimize_s` を分離。欠損値は `None`（`0` にしない） |
-| **設定と実行状態の分離** | `QdAlgorithm` は **設定（algorithm_id + 検証済みパラメータ）のみ** を保持し、実行状態（`models`, `results`, `context`, `RuntimeState`）を一切保持しない。実行状態は `QdPipeline` / `AlgorithmStepAdapter` / `RuntimeState` に閉じ込める |
-| **検証規則** | `DataContract` / `StepIOContract`（`qudas.core.contract`）による入出力検証。既存 `AlgorithmSpec.input_schema` / `output_schema` および `QdPipelineModel.input_schema` / `output_schema` へ `to_schema_dict()`（`x-qudas-contract` 拡張）で統合 |
-| **v0.3.1 実装状況** | **対応済み（最小基礎）**: `DataContract`, `StepIOContract`, `ContractViolationError`, `QdAlgorithm`, `AlgorithmStepAdapter`, `QdPipeline.to_model()`, `MetricSpec`, `QdComparisonResult`。DAG 全エッジ間の自動型推論・型付き TypedPipeline は **v0.3.2 課題** |
+### 2.2 3階層の対応表
 
-### 2.3 Framework I/O 層（`IOLayer.FRAMEWORK`）
-
-| 項目 | 仕様 |
-|------|------|
-| **入力責務** | Gate / Annealing / Classical の Domain IR と外部 SDK（Qiskit, OpenQASM, dimod, Amplify, PyQUBO, PuLP, SciPy 等）形式との相互変換 |
-| **出力責務** | SDK 固有の実行結果（Qiskit counts, dimod SampleSet, Amplify Result 等）を `QdGateOutput` / `QdAnnealingOutput` へ正規化し、統計情報・元データ構造を保持 |
-| **既存クラス対応** | `QdGateIR`, `QdAlgorithmIR`, `QdGateBlock`, `QdGateInput`, `QdGateExecutor`, `QdGateOutput`, `QdAnnealingIR`, `QdAnnealingBlock`, `QdAnnealingInput`, `QdAnnealingExecutor`, `QdAnnealingOutput`, `QuData`, `ConversionGraph`, `ConversionReport`, `QdModelEnvelope`, `qudas.exchange.*` |
-| **データ型・形状** | QUBO: `dict[(var_i, var_j), float]`（正規化キー）、Ising: `{linear, quadratic, offset, vartype}`、Gate: `QdAlgorithmIR(gates, num_qubits)`、出力: `results[block_label]` 辞書 |
-| **変数順序・ビット順序** | 下記「3. 変数順序・ビット順序規約」を参照 |
-| **検証規則** | `ConversionGraph.can_convert()` / `convert()` + `ConversionReport`、`verify_unitary_equivalence` / `verify_measurement_probabilities` / `verify_qubo_equivalence` / `verify_qubo_energy` / `verify_ising_energy` |
-| **v0.3.1 実装状況** | **対応済み（既存再利用）**: Gate/Annealing IR・ConversionGraph・意味保存検証をそのまま利用。QAOA 実行結果も `raw["gate_output"]` / `raw["annealing_output"]` として既存 Output 構造へ接続。OpenQASM3 動的制御・QIR 実行アダプタ・全 SDK 出力の自動 Contract 検査は **v0.3.2 以降** |
+| 階層 | 代表入力 Contract | 代表出力 Contract | 実装クラス / ファクトリ |
+|------|------------------|------------------|-------------------------|
+| **Application I/O** (`application`) | `application_input.<adapter_id>`（JSON Schema + 業務制約検証） | `application_output.<adapter_id>`（SDK 非依存ビジネス出力） | `ApplicationAdapter`, `MaxCutNetworkPartitionAdapter`, `qudas.application.encode` / `decode` |
+| **Algorithm I/O** (`algorithm`) | `make_problem_input_contract(...)`, `make_artifact_contract(...)` | `make_experiment_result_contract()` | `QdAlgorithm`, `AlgorithmStepAdapter`, `QdPipeline`, `TypedPipeline`, `TypedStep`, `QdExperimentResult` |
+| **Framework I/O** (`framework`) | `make_gate_input_contract()`, `make_annealing_input_contract()`, `make_qubo_contract()`, `make_ising_contract()` | `make_gate_output_contract()`, `make_annealing_output_contract()` | `QdGateInput/Executor/Output`, `QdAnnealingIR/Input/Executor/Output`, `normalize_framework_output()`, `verify_framework_output_contract()` |
 
 ---
 
-## 3. 変数順序・ビット順序の規約
+## 3. Typed Pipeline（構築時・実行時検証と制御フロー）
 
-異なる SDK・計算方式を横断する際、最もバグを生みやすい変数順序とビット順序を次のように定める。
+### 3.1 既存との統合方針と後方互換
 
-1. **Problem 変数順序（正規順）**
-   - `problem.variables` のリスト順を正とする。
-   - `MaxCutProblem`: ノード集合を明示指定順、または `sorted(nodes, key=str)` で並べた `x{node}`（例: `["x0", "x1", "x2"]`）。
-   - `KnapsackProblem`: アイテム変数 `x0..x{n-1}` の後にスラック変数 `s0..s{k-1}`。
-   - `TSPProblem`: `x_{city}_{time}`（都市×時刻の one-hot）。
-2. **Annealing（QUBO / dimod / Amplify）**
-   - 変数名キー（文字列）ベースの辞書でマッピングするため、物理インデックス順への依存を避ける。
-   - `problem.decode(raw_solution)` が必ず `problem.variables` に基づいて正規化する。
-3. **Gate（Qiskit）のビット順序**
-   - 回路の量子ビット `i` は `problem.nodes[i]`（すなわち `problem.variables[i]`）に対応する。
-   - Qiskit の測定ビット列は **little-endian**（先頭文字 `bits[0]` が最上位量子ビット `n-1`、末尾 `bits[-1]` が量子ビット `0`）である。
-   - したがって `bits[::-1][i]` を `problem.variables[i]` へ割り当てる変換を正規規約とする（`run_qaoa_qiskit` の `bitstring_to_sol` と一致）。
-   - 将来（v0.3.2）は `DataContract.semantics["bit_order"] = "little_endian" | "big_endian"` により SDK 差異を自動変換する。
+- 新規の実行エンジンを重複実装せず、既存の `QdPipelineModel`、`AdvancedPipelineRuntime`、`QdPipeline` へ `TypedPipeline` / `TypedStep` / `validate_pipeline_model_contracts()` / `validate_pipeline_contracts()` を統合する。
+- **Contract 未指定 Step は従来どおり動作** する（`strict=False` 既定で後方互換を維持）。
+- 型付き Contract が付与された Step / Node 間では、構築時（`validate()`, `validate_contracts()`, `assert_valid()`）および実行時（`run()`, `optimize()`, `_execute_node()`）に入出力・変換経路を厳格検証し、違反時は `ContractViolationError` を送出する。
+
+### 3.2 制御フロー別 I/O 条件
+
+| 制御フロー | 検証される I/O 条件 |
+|-----------|---------------------|
+| **Sequential / Graph (DAG)** | 全ノードの `resolve_node_contracts()` 解決（明示宣言とコンポーネント契約の整合含む）、トポロジカル順の全エッジ互換性検証、入口 `input_schema` と出口 `output_schema` の整合 |
+| **Branch** | 分岐条件の宣言辞書形式検証（`eq`/`ne`/`lt`/`le`/`gt`/`ge`、任意コード不可）、`input_schema` → 両ブランチ先頭ノード互換、ダイヤモンド合流（`join="last"` 時は真偽ブランチ出力間の相互互換性検査、実行時は非選択側エッジのみ `dead_edges` として扱い合流ノードを保護） |
+| **Join** | `join="list"` は `list` 入力、`join="dict"` は `dict` 入力、`join="last"` は各前任出力との互換性を検証。カスタムリデューサ Step 接続時は集計値を入力 Contract 検証後に渡す |
+| **Parallel** | 各ブランチの非空検証・内部エッジ検証、`input_schema` → 各ブランチ先頭互換、各ブランチ末尾 → `join` ノード間のエッジおよび戦略別 Contract 整合 |
+| **Sub-Pipeline** | 埋め込みモデルの再帰的 Contract / DAG 検証、外側ノードの `input_contract`/`output_contract` と内側境界（`input_schema`/`output_schema` または先頭・末尾ノード）との互換検証 |
+| **Loop** | `iterations` / `max_iterations >= 1`、`terminate_when` 宣言検証、フィードバックループ時は最終出力 Contract → 先頭入力 Contract の互換性（`loop_feedback_compatible`）を静的・実行時の双方で検証 |
 
 ---
 
-## 4. 変換境界・情報損失・未対応変換・エラー方針
+## 4. 変換境界・責務分離・情報損失防止
 
-### 4.1 変換境界
+| 境界 | 担う機構 | 責務と制限 |
+|------|---------|-----------|
+| Application ↔ Problem | `ApplicationAdapter` + 既存 `Problem.from_*()` / `decode()` / `reevaluate()` | 業務データ検証、Problem 生成、計算結果の SDK 非依存復元と制約・目的値独立再評価 |
+| Artifact コンテナ間 (`ArtifactBase`) | `ArtifactConverterRegistry` (`safe_convert`) | `QuantumArtifact` ↔ `ClassicalArtifact` 等の Pipeline 内部ラッパー変換。`APPROXIMATE` / `UNSUPPORTED` は無条件自動適用不可 |
+| Domain / Framework 形式間 | `ConversionGraph` (`safe_convert`) | `qubo` / `annealing_ir` / `dimod_bqm` / `ising` / `qd_algorithm_ir` / `qiskit` / `openqasm2` 等の変換。`allow_approximate=False`, `allow_problem_level=False` が既定 |
 
-| 境界 | 方向 | 担う機構 |
-|------|------|----------|
-| Application ↔ Problem | 業務データ ↔ `OptimizationProblem` | `Problem.from_*()`, `Problem.decode()`, `Problem.reevaluate()` |
-| Problem ↔ Algorithm / Pipeline | `OptimizationProblem` ↔ `QdExperimentResult` | `StepIOContract`, `QdAlgorithm`, `AlgorithmStepAdapter`, `QdPipeline` |
-| Algorithm ↔ Framework | Problem/IR ↔ SDK Input/Output | `Problem.to_model()`, `ConversionGraph`, `QdGateExecutor`, `QdAnnealingExecutor` |
-| Pipeline 内 Step 間 | `ArtifactBase` ↔ `ArtifactBase` | `ArtifactConverterRegistry`（`ConversionGraph` とは別責務） |
+- **非互換接続**: 型・形状・次元・dtype・役割・単位・ビット順序・変数順序・目的方向・スキーマメジャーバージョンのいずれかが不一致の場合は `ContractCompatibilityReport(compatible=False)` となり、明確な診断メッセージとともに `ContractViolationError` で拒否する。
+- **未対応変換**: `gate` ↔ `annealing`、`qir` ↔ `qd_algorithm_ir` 等は `UNSUPPORTED` であり、自動変換を許可しない。
 
-### 4.2 情報損失と未対応変換
+---
 
-- すべての形式変換は `ConversionKind`（`LOSSLESS` / `PROBLEM_LEVEL` / `APPROXIMATE` / `UNSUPPORTED`）で分類する。
-- **未対応変換を成功扱いしない**（例: 任意の Gate 回路 ↔ Annealing QUBO 変換は `UNSUPPORTED` かつ `ConversionError`）。
-- **元データ不在時に分布や指標を捏造・推定しない**:
-  - 測定分布がない Result に対してビット列ヒストグラムを描画しない。
-  - 未取得の Metric（例: Classical の `num_qubits`、`qpu_s`）は `None` を保持し、`0` へ変換しない。
-- **異なる計算方式の資源指標を無条件比較しない**:
-  - `num_qubits`, `gate_count`, `circuit_depth`, `shots` は `paradigms=("gate",)`, `cross_paradigm_comparable=False` と宣言し、異方式比較時に警告・非適用表示を行う。
+## 5. Framework I/O 整合規約（定数項・符号・変数順・ビット順・正規化）
 
-### 4.3 エラーの扱い
+1. **QUBO 定数項 (`offset` / `constant`) の保存**
+   - `BinaryOptimizationProblem.constant`（例: `KnapsackProblem` のペナルティ定数 \(P C^2\)）は `to_model("annealing_ir")` / `"qudata"` / `"dimod_bqm"` を通じて `QdAnnealingIR.offset` および `dimod.BinaryQuadraticModel.offset` へ引き継ぐ。
+   - `QdAnnealingIR` の加減算・`from_dimod_bqm()`・`to_dimod_bqm()`・`annealing_ir` ↔ `ising` 変換・`QdAnnealingExecutor` 実行・`run_annealing_dimod` すべてで `offset` を保存し、`provenance["constant_offset"]` として記録する。
+2. **符号・目的分離**
+   - `problem_objective`（元問題 `sense` 基準）と `minimized_energy`（QUBO 最小化エネルギー）を分離し、`MaxCut` 等の最大化問題でも符号逆転を明示維持する。
+3. **変数順序・ビット順序の正規規約**
+   - Problem 変数順序は `problem.variables` を正とする。
+   - Gate 系（Qiskit）は `bit_order="little_endian"`（`bits[-1]` が `variables[0]`）、Annealing 系は `bit_order="variable_keyed"`（変数名キー辞書）を正とする。
+   - `bitstring_to_assignment()`・`verify_measurement_objective_correspondence()` により、測定分布と目的関数値の対応を独立検算できる。
+4. **SDK 出力の正規化 (`normalize_framework_output`)**
+   - `QdGateOutput` / `QdAnnealingOutput` に対して `verify_framework_output_contract()` による Contract 検査を実施した上で、`bit_order`, `variable_order`, `shots` / `num_reads`, `timing`, `resources`, `problem.reevaluate()` 結果を共通 `QdExperimentResult` へ正規化する。
+   - 契約で期待する `bit_order` とブロック内 `bit_order` が矛盾する場合は `ContractViolationError` で拒否する。
+
+---
+
+## 6. 保存・復元・セキュリティ・異環境再現性
+
+- `QdPipelineModel`（`QdModelEnvelope` 形式 JSON）はノードの `input_contract` / `output_contract`、エッジの変換フラグ、`input_schema` / `output_schema`、`dependencies`、`execution_requirements`（`python`, `qudas_version`, `adapter_id`, `schema_version`）、`backend_capabilities`（`algorithm_id`, `supported_problems`, `required_dependencies`）を保存・復元する。
+- **任意コード実行禁止**: JSON 復元は登録済み `ComponentRegistry` / `ALGORITHM_CLASS_REGISTRY` / `APPLICATION_ADAPTER_REGISTRY` のみを許可し、未登録 `type_id` は `validate()` / `materialize()` / `run()` で拒否する。
+- **秘密情報禁止**: `token`, `api_key`, `password`, `secret`, `access_token`, `private_key` を含むモデルは `to_envelope()` / `save()` で即拒否し、ロード後検証でも検出・拒否する。
+- **異環境互換チェック**: `model.check_environment_compatibility()` により、再実行に必要な Component / Algorithm / Adapter / パッケージ依存 / Python 要件を事前検査できる。
+
+---
+
+## 7. エラー一覧
 
 | 状況 | 例外 / 表現 |
 |------|-------------|
-| Algorithm パラメータ型・範囲不正 | `TypeError` / `ValueError`（生成時に即拒否） |
-| 秘密情報（`token`, `api_key`, `password`, `secret`）の埋め込み | `ValueError` / `PipelineRuntimeError` / `validate()` エラー |
-| Pipeline Step / Algorithm の入出力契約違反 | `ContractViolationError`（`ValueError` のサブクラス） |
-| 未対応の形式変換 | `ConversionError` + `ConversionReport(success=False)` |
-| 複数アルゴリズム一括比較時の個別実行失敗 | `QdExperimentResult(status="error", message=...)` として記録し他アルゴリズムの比較を継続 |
-
----
-
-## 5. v0.3.1 における対応範囲と v0.3.2 以降の課題
-
-| 領域 | v0.3.1 の状態 | v0.3.2 以降の計画 |
-|------|--------------|-------------------|
-| `DataContract` / `StepIOContract` / `ContractViolationError` | **実装済み**（`qudas.core.contract`） | DAG 全ノード・全エッジ間の自動型検証と暗黙変換候補提示 |
-| `AlgorithmSpec` / `QdPipelineModel` の `input_schema` / `output_schema` 統合 | **実装済み**（`to_schema_dict()` 連携） | JSON Schema からの完全双方向復元 (`DataContract.from_schema_dict`) |
-| `QdAlgorithm` + `AlgorithmStepAdapter` での入出力検証 | **実装済み** | 任意の古典前処理・後処理 Step への `StepIOContract` 適用 |
-| Application 層専用 Adapter (`ApplicationAdapter`) | **未実装**（Problem クラスの `from_*` / `decode` を利用） | 業務入出力スキーマ検証・単位変換・ドメイン出力モデル |
-| Framework 出力の完全統一正規化（Qiskit / dimod / Amplify / OpenQASM3 / QIR） | **部分対応**（Gate/Annealing Output 委譲 + `QdExperimentResult`） | SDK ごとのビット順序・Shot統計・QPU時間・ノイズ情報の統一マッピング |
+| Application 入力・業務制約・出力不正 | `ApplicationValidationError`（`ContractViolationError` サブクラス） |
+| Typed Pipeline / ステップ入出力・変換・DAG 契約違反 | `ContractViolationError` |
+| Algorithm パラメータ型・範囲不正 | `TypeError` / `ValueError` |
+| 秘密情報埋め込み（保存時・検証時） | `ValueError` / `PipelineRuntimeError` |
+| 未対応・未許可変換 | `ConversionError` / `ContractViolationError` |
+| 複数アルゴリズム一括比較時の個別失敗 | `QdExperimentResult(status="error", message=...)` |
