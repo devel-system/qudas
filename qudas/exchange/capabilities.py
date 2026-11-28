@@ -35,12 +35,12 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("openqasm3", "qiskit", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 loads; subset only"),
     ConversionCapability("openqasm3", "qd_algorithm_ir", ConversionKind.APPROXIMATE, True, "via openqasm3->qiskit->IR"),
     ConversionCapability("qir", "qd_algorithm_ir", ConversionKind.UNSUPPORTED, False, "Adapter contract only; no parser"),
-    ConversionCapability("qubo", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM vartype change"),
-    ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "via dimod"),
+    ConversionCapability("qubo", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM vartype change (exact energy)"),
+    ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
     ConversionCapability("qubo", "dimod_bqm", ConversionKind.LOSSLESS, True, "QdAnnealingIR"),
-    ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "BQM to dict"),
+    ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
     ConversionCapability("qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"),
-    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "QdAnnealingIR.qubo (normalizes offset to 0 if nonzero)"),
+    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
     ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm (with offset)"),
     ConversionCapability("annealing_ir", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
     ConversionCapability("ising", "annealing_ir", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
@@ -51,7 +51,7 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
     ConversionCapability("annealing_ir", "amplify", ConversionKind.LOSSLESS, True, "requires amplify (with offset)"),
     ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
-    ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "CompiledModel / QuData"),
+    ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
     ConversionCapability("gate", "annealing", ConversionKind.UNSUPPORTED, False, "Arbitrary circuits cannot map to QUBO"),
     ConversionCapability("annealing", "gate", ConversionKind.UNSUPPORTED, False, "Use problem-level translation (e.g. QAOA)"),
     ConversionCapability("problem", "qubo", ConversionKind.PROBLEM_LEVEL, True, "via OptimizationProblem.to_model"),
@@ -332,3 +332,26 @@ def convert(obj, source: str, target: str, prefer: str = "shortest"):
     """ConversionGraph 経由の変換。"""
     graph = ensure_graph_initialized()
     return graph.convert(obj, source, target, prefer=prefer)
+
+
+def safe_convert(
+    obj,
+    source: str,
+    target: str,
+    *,
+    allow_approximate: bool = False,
+    allow_problem_level: bool = False,
+    allow_constant_shift: bool = False,
+    prefer: str = "lossless",
+):
+    """安全制約付き ConversionGraph 変換（定数欠落・近似・問題レベル変換を明示opt-in時のみ許可）。"""
+    graph = ensure_graph_initialized()
+    return graph.safe_convert(
+        obj,
+        source,
+        target,
+        allow_approximate=allow_approximate,
+        allow_problem_level=allow_problem_level,
+        allow_constant_shift=allow_constant_shift,
+        prefer=prefer,
+    )

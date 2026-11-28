@@ -156,6 +156,51 @@ def _is_artifact_instance(value: Any) -> bool:
     )
 
 
+def _find_non_finite_numeric(value: Any, path: str = "$") -> Optional[str]:
+    """NaN / Inf を含む数値を再帰検出し、検出した箇所の文字列表現を返す。"""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        if not math.isfinite(float(value)):
+            return f"{path}={value!r}"
+        return None
+    if hasattr(value, "shape") and hasattr(value, "dtype"):
+        try:
+            import numpy as np
+
+            arr = np.asarray(value)
+            if np.issubdtype(arr.dtype, np.number):
+                if not bool(np.all(np.isfinite(arr))):
+                    return f"{path} contains NaN or Inf"
+                return None
+            if arr.dtype == object:
+                for idx, elem in np.ndenumerate(arr):
+                    hit = _find_non_finite_numeric(elem, f"{path}{list(idx)}")
+                    if hit:
+                        return hit
+                return None
+        except Exception:  # noqa: BLE001
+            pass
+    if isinstance(value, (list, tuple)):
+        for idx, item in enumerate(value):
+            hit = _find_non_finite_numeric(item, f"{path}[{idx}]")
+            if hit:
+                return hit
+        return None
+    if isinstance(value, dict):
+        for k, v in value.items():
+            hit = _find_non_finite_numeric(v, f"{path}.{k}")
+            if hit:
+                return hit
+        return None
+    if hasattr(value, "qubo") and hasattr(value, "offset"):
+        hit = _find_non_finite_numeric(getattr(value, "offset"), f"{path}.offset")
+        if hit:
+            return hit
+        return _find_non_finite_numeric(getattr(value, "qubo"), f"{path}.qubo")
+    return None
+
+
 def _infer_shape_and_dtype(value: Any) -> Tuple[Optional[Tuple[int, ...]], Optional[str], bool]:
     """値の (shape, dtype, ragged) を推定する。dict 等の非配列では shape=None。"""
     if hasattr(value, "shape") and hasattr(value, "dtype"):
@@ -420,6 +465,7 @@ class DataContract:
     artifact_type: Optional[Union[Type[Any], str]] = None
     converter_id: Optional[str] = None
     python_type_names: Tuple[str, ...] = ()
+    allow_nan: bool = False
 
     def __post_init__(self) -> None:
         if isinstance(self.layer, str):
@@ -665,7 +711,68 @@ class DataContract:
                         f"got {actual_dtype!r}"
                     )
 
-        # 意味・ビット順序・変数順序・スキーマバージョンの検査
+        # 非有限数値（NaN / Infinity）の拒否（allow_nan=True 明示時を除く）
+        allow_nan_effective = bool(self.allow_nan or self.semantics.get("allow_nan"))
+        if not allow_nan_effective:
+            numeric_dtype = (self.dtype or "").lower() in (
+                "float",
+                "float32",
+                "float64",
+                "number",
+                "int",
+                "int32",
+                "int64",
+                "integer",
+                "ndarray",
+            )
+            numeric_kind = self.data_kind in ("qubo_model", "ising_model", "qubo", "ising")
+            if numeric_dtype or numeric_kind:
+                non_finite = _find_non_finite_numeric(target_value)
+                if non_finite is not None:
+                    violations.append(
+                        f"Non-finite numeric value (NaN/Inf) not allowed for {self.data_kind}: {non_finite}"
+                    )
+
+        # 実験結果オブジェクト（QdExperimentResult 等）のスキーマ・数値有限性検証
+        if (
+            self.data_kind == "experiment_result"
+            and not isinstance(target_value, dict)
+            and hasattr(target_value, "status")
+        ):
+            res_status = getattr(target_value, "status", None)
+            if res_status not in ("ok", "error"):
+                violations.append(
+                    f"Invalid experiment_result status {res_status!r}: expected 'ok' or 'error'"
+                )
+            for num_attr in ("problem_objective", "objective_value", "minimized_energy"):
+                val = getattr(target_value, num_attr, None)
+                if val is not None:
+                    if isinstance(val, bool) or not isinstance(val, (int, float)):
+                        violations.append(
+                            f"experiment_result.{num_attr} must be number or None, got {type(val).__name__}"
+                        )
+                    elif not math.isfinite(float(val)):
+                        violations.append(
+                            f"experiment_result.{num_attr} must be finite, got {val!r}"
+                        )
+            res_sense = getattr(target_value, "sense", None)
+            if res_sense is not None and res_sense not in ("maximize", "minimize"):
+                violations.append(
+                    f"Invalid experiment_result sense {res_sense!r}: expected 'maximize' or 'minimize'"
+                )
+
+        # 意味・単位・ビット順序・変数順序・スキーマバージョンの検査
+        if self.unit:
+            val_unit = None
+            if isinstance(target_value, dict) and "unit" in target_value:
+                val_unit = target_value["unit"]
+            elif hasattr(target_value, "unit"):
+                val_unit = getattr(target_value, "unit", None)
+            if val_unit is not None and val_unit != self.unit:
+                violations.append(
+                    f"Unit mismatch for {self.data_kind}: expected {self.unit!r}, got {val_unit!r}"
+                )
+
         if self.bit_order:
             val_bit_order = None
             if isinstance(target_value, dict) and "bit_order" in target_value:
@@ -686,9 +793,18 @@ class DataContract:
                                 f"expected {self.bit_order!r}, got {blk_val['bit_order']!r}"
                             )
 
-        if isinstance(self.variable_order, tuple) and hasattr(target_value, "variables"):
-            actual_vars = list(getattr(target_value, "variables", []))
-            if actual_vars != list(self.variable_order):
+        if isinstance(self.variable_order, tuple):
+            actual_vars: Optional[List[Any]] = None
+            if hasattr(target_value, "variables"):
+                actual_vars = list(getattr(target_value, "variables", []))
+            elif isinstance(target_value, dict) and target_value.get("variable_order") is not None:
+                actual_vars = list(target_value["variable_order"])
+            elif (
+                isinstance(getattr(target_value, "provenance", None), dict)
+                and target_value.provenance.get("variable_order") is not None
+            ):
+                actual_vars = list(target_value.provenance["variable_order"])
+            if actual_vars is not None and actual_vars != list(self.variable_order):
                 violations.append(
                     f"Variable order mismatch for {self.data_kind}: expected {list(self.variable_order)}, got {actual_vars}"
                 )
@@ -806,6 +922,8 @@ class DataContract:
             contract_meta["artifact_type"] = self.artifact_type_name
         if self.converter_id is not None:
             contract_meta["converter_id"] = self.converter_id
+        if self.allow_nan:
+            contract_meta["allow_nan"] = True
         if self.semantics:
             contract_meta["semantics"] = dict(self.semantics)
         base["x-qudas-contract"] = contract_meta
@@ -883,6 +1001,7 @@ class DataContract:
             conversion_format=meta.get("conversion_format"),
             artifact_type=meta.get("artifact_type"),
             converter_id=meta.get("converter_id"),
+            allow_nan=bool(meta.get("allow_nan", False)),
         )
 
 
@@ -1167,6 +1286,48 @@ def check_contract_compatibility(
         conversion_graph=conversion_graph,
     )
     if conv_report is not None:
+        # 変換経路があっても、単位・ビット順序・明示変数順序・Problem互換・エネルギー保存要件は必ず検査する
+        if source.unit and target.unit and source.unit != target.unit:
+            errors.append(
+                f"Unit mismatch: source unit={source.unit!r} != target unit={target.unit!r}"
+            )
+        if source.bit_order and target.bit_order and source.bit_order != target.bit_order:
+            errors.append(
+                f"Bit order mismatch: source bit_order={source.bit_order!r} != target bit_order={target.bit_order!r}"
+            )
+        if (
+            isinstance(source.variable_order, tuple)
+            and isinstance(target.variable_order, tuple)
+            and source.variable_order != target.variable_order
+        ):
+            errors.append(
+                f"Variable order mismatch: source={source.variable_order!r} != target={target.variable_order!r}"
+            )
+        if target.compatible_problem_ids and "*" not in target.compatible_problem_ids:
+            if source.compatible_problem_ids and "*" not in source.compatible_problem_ids:
+                if not (set(source.compatible_problem_ids) & set(target.compatible_problem_ids)):
+                    errors.append(
+                        f"Problem compatibility mismatch: source={list(source.compatible_problem_ids)}, "
+                        f"target={list(target.compatible_problem_ids)}"
+                    )
+        require_exact_energy = bool(
+            source.semantics.get("preserve_energy")
+            or target.semantics.get("preserve_energy")
+            or source.semantics.get("require_exact_energy")
+            or target.semantics.get("require_exact_energy")
+        )
+        src_fmt_l = (source.conversion_format or "").lower()
+        tgt_fmt_l = (target.conversion_format or "").lower()
+        if (
+            require_exact_energy
+            and tgt_fmt_l == "qubo"
+            and src_fmt_l in ("annealing_ir", "dimod_bqm", "ising", "pyqubo")
+            and not allow_approximate
+        ):
+            errors.append(
+                f"Exact energy preservation requested, but target format 'qubo' drops constant offset "
+                f"from {src_fmt_l!r}; use 'annealing_ir'/'dimod_bqm' or enable allow_approximate=True"
+            )
         conv_report.errors = errors + conv_report.errors
         if errors:
             conv_report.compatible = False
@@ -1434,7 +1595,7 @@ def make_gate_input_contract(
         semantics=dict(semantics or {}),
         role="framework_input",
         bit_order=bit_order,
-        conversion_format="qd_algorithm_ir",
+        conversion_format="gate_input",
     )
 
 
@@ -1472,7 +1633,7 @@ def make_annealing_input_contract(
         semantics=dict(semantics or {}),
         role="framework_input",
         bit_order="variable_keyed",
-        conversion_format="annealing_ir",
+        conversion_format="annealing_input",
     )
 
 

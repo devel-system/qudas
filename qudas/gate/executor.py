@@ -151,10 +151,9 @@ class QdGateExecutor(QdExecutorBase):
                 if clbits:
                     for q_idx, c_idx in zip(qargs, clbits):
                         qc.measure(q_idx, c_idx)
-                elif len(qargs) == 1:
-                    qc.measure(qargs[0], qargs[0])
                 else:
-                    qc.measure(qargs[0], qargs[1])
+                    for q_idx in qargs:
+                        qc.measure(q_idx, q_idx)
                 continue
 
             if not hasattr(qc, gate_name):

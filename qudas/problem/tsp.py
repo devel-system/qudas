@@ -44,22 +44,23 @@ class TSPProblem(BinaryOptimizationProblem):
         self.distances = [[float(distances[i][j]) for j in range(n)] for i in range(n)]
         max_d = max(self.distances[i][j] for i in range(n) for j in range(n) if i != j)
         self.penalty = float(penalty if penalty is not None else (max_d * n + 1.0) * 10)
-        variables, qubo, constraints = self._build()
+        variables, qubo, constraints, constant = self._build()
         super().__init__(
             variables=variables,
             qubo=qubo,
             constraints=constraints,
             metadata=metadata or {},
             sense="minimize",
-            constant=0.0,
+            constant=constant,
         )
 
-    def _build(self) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]]]:
+    def _build(self) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]], float]:
         n = self.n
         variables = [_var(i, t) for i in range(n) for t in range(n)]
         qubo: Dict[Tuple[str, str], float] = {}
         constraints: List[Dict[str, Any]] = []
         P = self.penalty
+        constant = 0.0
 
         def add(a: str, b: str, coeff: float) -> None:
             if a == b:
@@ -78,11 +79,13 @@ class TSPProblem(BinaryOptimizationProblem):
                     add(_var(i, t), _var(j, t2), self.distances[i][j])
 
         def add_eq_penalty(vars_: List[str], bound: float = 1.0) -> None:
-            # P (Σ x - bound)^2 （binary: x^2=x）
+            nonlocal constant
+            # P (Σ x - bound)^2 = P (Σ (1 - 2*bound) x_i + 2 Σ_{i<j} x_i x_j + bound^2)
             for i, vi in enumerate(vars_):
                 add(vi, vi, P * (1.0 - 2.0 * bound))
                 for vj in vars_[i + 1 :]:
                     add(vi, vj, 2.0 * P)
+            constant += P * (bound ** 2)
 
         for t in range(n):
             weights = {_var(i, t): 1.0 for i in range(n)}
@@ -108,7 +111,7 @@ class TSPProblem(BinaryOptimizationProblem):
             )
             add_eq_penalty([_var(i, t) for t in range(n)], 1.0)
 
-        return variables, qubo, constraints
+        return variables, qubo, constraints, float(constant)
 
     def tour_length(self, tour: Sequence[int]) -> float:
         if len(tour) != self.n:

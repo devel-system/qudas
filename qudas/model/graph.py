@@ -285,22 +285,53 @@ class ConversionGraph:
                     h_sum = sum(float(v) for v in (current.get("linear") or {}).values())
                     j_sum = sum(float(v) for v in (current.get("quadratic") or {}).values())
                     dropped_constant += c0 - h_sum + j_sum
+                elif edge.source == "pyqubo":
+                    try:
+                        compiled_pq = current.compile() if hasattr(current, "compile") else current
+                        bqm_pq = compiled_pq.to_bqm()
+                        vt_pq = str(getattr(getattr(bqm_pq, "vartype", None), "name", "")).upper()
+                        if vt_pq == "SPIN":
+                            c0 = float(getattr(bqm_pq, "offset", 0.0) or 0.0)
+                            h_sum = sum(float(v) for v in (getattr(bqm_pq, "linear", None) or {}).values())
+                            j_sum = sum(float(v) for v in (getattr(bqm_pq, "quadratic", None) or {}).values())
+                            dropped_constant += c0 - h_sum + j_sum
+                        else:
+                            dropped_constant += float(getattr(bqm_pq, "offset", 0.0) or 0.0)
+                    except Exception:  # noqa: BLE001
+                        pass
             current = edge.converter(current)
 
         details = path.to_dict()
         constraints: List[str] = []
+        report_kind = path.kind
         if target.lower() == "qubo" and abs(dropped_constant) > 1e-9:
+            # 定数項欠落時は完全エネルギー保存ではないため LOSSLESS とみなさない
+            if report_kind == ConversionKind.LOSSLESS:
+                report_kind = ConversionKind.APPROXIMATE
+            details["kind"] = report_kind.value
             details["constant_offset_dropped"] = dropped_constant
+            details["semantic_equivalence"] = "constant_shift_only"
+            details["energy_lossless"] = False
+            details["argmin_preserved"] = True
             details["normalization_rule"] = (
                 "constant_offset_subtracted: E_qubo(x) = E_source(x) - constant_offset"
             )
             constraints.append(
                 f"constant_offset={dropped_constant} dropped in plain qubo dict; "
-                "use annealing_ir/dimod_bqm to preserve offset"
+                "use annealing_ir/dimod_bqm to preserve exact energy"
             )
+        elif report_kind == ConversionKind.LOSSLESS:
+            details["semantic_equivalence"] = "exact_energy"
+            details["energy_lossless"] = True
+        elif report_kind == ConversionKind.PROBLEM_LEVEL:
+            details["semantic_equivalence"] = "problem_level"
+            details["energy_lossless"] = False
+        else:
+            details["semantic_equivalence"] = "approximate"
+            details["energy_lossless"] = False
 
         report = ConversionReport(
-            kind=path.kind,
+            kind=report_kind,
             source=source.lower(),
             target=target.lower(),
             success=True,
@@ -318,6 +349,7 @@ class ConversionGraph:
         *,
         allow_approximate: bool = False,
         allow_problem_level: bool = False,
+        allow_constant_shift: bool = False,
         prefer: str = "lossless",
     ) -> Tuple[Any, ConversionReport]:
         """曖昧変換・情報損失変換を無条件に適用しない安全版 ``convert``。
@@ -325,6 +357,8 @@ class ConversionGraph:
         - ``UNSUPPORTED`` は常に ``ConversionError``
         - ``APPROXIMATE`` は ``allow_approximate=True`` でのみ許可
         - ``PROBLEM_LEVEL`` は ``allow_problem_level=True`` または ``allow_approximate=True`` でのみ許可
+        - 定数項を欠落させる ``qubo`` 変換は ``allow_constant_shift=True`` または
+          ``allow_approximate=True`` でのみ許可（定数差ゼロなら無条件許可）
         """
         path = self.select_path(source, target, prefer=prefer)
         if path is None:
@@ -364,7 +398,27 @@ class ConversionGraph:
                 ),
             )
             raise ConversionError(report.message, report)
-        return self.convert(obj, source, target, prefer=prefer)
+        converted, report = self.convert(obj, source, target, prefer=prefer)
+        if (
+            report.details.get("semantic_equivalence") == "constant_shift_only"
+            and not (allow_approximate or allow_constant_shift)
+        ):
+            dropped = report.details.get("constant_offset_dropped")
+            fail_report = ConversionReport(
+                kind=report.kind,
+                source=source.lower(),
+                target=target.lower(),
+                success=False,
+                message=(
+                    f"Refusing constant-dropping conversion {source} -> {target} "
+                    f"(constant_offset_dropped={dropped}) without "
+                    "allow_constant_shift=True or allow_approximate=True"
+                ),
+                constraints=list(report.constraints),
+                details=dict(report.details),
+            )
+            raise ConversionError(fail_report.message, fail_report)
+        return converted, report
 
 
 # プロセス共通グラフ（capabilities と同期）

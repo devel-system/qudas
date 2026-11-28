@@ -5,6 +5,7 @@ from .capabilities import (
     list_capabilities,
     check_conversion,
     convert,
+    safe_convert,
     list_openqasm3_features,
     ensure_graph_initialized,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "list_capabilities",
     "check_conversion",
     "convert",
+    "safe_convert",
     "list_openqasm3_features",
     "ensure_graph_initialized",
     "import_qiskit_circuit",

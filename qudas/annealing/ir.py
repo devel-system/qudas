@@ -83,12 +83,16 @@ class QdAnnealingIR(Mapping):
         return QdAnnealingIR(qubo, offset=c1 * c2)
 
     def __pow__(self, other: int) -> "QdAnnealingIR":
-        if isinstance(other, int):
-            result = QdAnnealingIR(dict(self.qubo), offset=self.offset)
-            for _ in range(1, other):
-                result = result * self
-            return result
-        raise TypeError(f"{type(other)}は対応していない型です。")
+        if isinstance(other, bool) or not isinstance(other, int):
+            raise TypeError(f"{type(other)}は対応していない型です。")
+        if other < 0:
+            raise ValueError(f"負のべき乗はサポートされていません: {other}")
+        if other == 0:
+            return QdAnnealingIR({}, offset=1.0)
+        result = QdAnnealingIR(dict(self.qubo), offset=self.offset)
+        for _ in range(1, other):
+            result = result * self
+        return result
 
     # ------------------------------
     # 変換 (from_*)
@@ -142,6 +146,8 @@ class QdAnnealingIR(Mapping):
         import numpy as np  # noqa
 
         if isinstance(prob, np.ndarray):
+            if prob.ndim != 2 or prob.shape[0] != prob.shape[1]:
+                raise ValueError(f"QUBO行列は2次元正方配列である必要があります: shape={prob.shape}")
             qubo: dict = {}
             for i, ai in enumerate(prob):
                 for j, aij in enumerate(ai):
