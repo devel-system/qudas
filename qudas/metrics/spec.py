@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+import math
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from qudas.result.common import QdExperimentResult
@@ -145,6 +146,10 @@ class MetricSpec:
             a_num, b_num = int(a), int(b)
         else:
             a_num, b_num = a, b
+        if isinstance(a_num, float) and not math.isfinite(a_num):
+            return None
+        if isinstance(b_num, float) and not math.isfinite(b_num):
+            return None
         if a_num == b_num:
             return 0
         if eff == "maximize":
@@ -249,6 +254,37 @@ def validate_metric_comparison(
 
     if not metric.comparable:
         warnings.append(f"Metric {metric.metric_id!r} is marked as non-comparable.")
+
+    # 4. 実行環境・制約条件の混在検査（警告として明示）
+    env_sigs = sorted(
+        {
+            (
+                str(env.get("python_version") or ""),
+                str(env.get("qudas_version") or ""),
+                str(env.get("platform") or ""),
+            )
+            for r in results
+            if isinstance(r.provenance, dict)
+            for env in (r.provenance.get("environment"),)
+            if isinstance(env, dict) and any(env.get(k) for k in ("python_version", "qudas_version", "platform"))
+        }
+    )
+    if len(env_sigs) > 1:
+        warnings.append(
+            f"Results come from heterogeneous execution environments {env_sigs}; "
+            "timing and statistical comparisons across environments may reflect runtime differences."
+        )
+
+    constraint_modes = {
+        r.provenance.get("constraints_enforced")
+        for r in results
+        if isinstance(r.provenance, dict) and r.provenance.get("constraints_enforced") is not None
+    }
+    if len(constraint_modes) > 1:
+        warnings.append(
+            "Results mix constrained (constraints_enforced=True) and unconstrained "
+            "(constraints_enforced=False) runs."
+        )
 
     effective_dir = (
         "neutral" if sense == "mixed" else metric.effective_direction(sense)

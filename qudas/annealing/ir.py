@@ -1,5 +1,17 @@
+from __future__ import annotations
+
 from collections.abc import Mapping
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:  # pragma: no cover
+    import dimod
+    import networkx as nx
+    import numpy as np
+    import pandas as pd
+    import sympy
+    from amplify import Poly
+    from pulp import LpProblem
+    from pyqubo import Base
 
 
 class QdAnnealingIR(Mapping):

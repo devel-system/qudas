@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, Optional, Sequence, Union
 
 from qudas.result.common import QdExperimentResult
@@ -376,6 +377,8 @@ def compute_optimality_gap(
 
     ref_val = float(reference_objective)
     obs_val = float(result.problem_objective)
+    if not (math.isfinite(ref_val) and math.isfinite(obs_val)):
+        return {"absolute_gap": None, "relative_gap": None, "sense": eff_sense}
     if eff_sense == "minimize":
         abs_gap = obs_val - ref_val
     else:

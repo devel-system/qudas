@@ -84,14 +84,12 @@ def _split_top_level(text: str, sep: str = ",") -> List[str]:
     return parts
 
 
-def _parse_openqasm3_subset(qasm: str):
-    """依存不足環境 (qiskit-qasm3-import 未導入) 向け OpenQASM 3 サブセットパーサ。
+def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]:
+    """依存不足環境 / コア単体環境向け OpenQASM 3 サブセットパーサ（純粋 Python）。
 
     OPENQASM3_FEATURE_CAPABILITIES で宣言された範囲のみ受理し、
     制御構文・サブルーチン・動的制御は ConversionError(UNSUPPORTED) で拒否する。
     """
-    from qiskit import QuantumCircuit  # type: ignore
-
     cleaned = _strip_qasm_comments(qasm)
     qasm_l = cleaned.lower()
 
@@ -247,6 +245,81 @@ def _parse_openqasm3_subset(qasm: str):
         arg_groups = [_resolve_reg_arg(a, qregs) for a in _split_top_level(args_str)]
         ops.append(("gate", (gname, params, arg_groups)))
 
+    single_0p = {"id", "x", "y", "z", "h", "s", "sdg", "t", "tdg", "sx"}
+    single_1p = {"rx", "ry", "rz", "p", "phase"}
+    two_0p = {"cx", "cy", "cz", "swap"}
+    for kind, payload in ops:
+        if kind != "gate":
+            continue
+        gname, params, arg_groups = payload
+        if gname in single_0p and not params and len(arg_groups) == 1:
+            continue
+        if gname in single_1p and len(params) == 1 and len(arg_groups) == 1:
+            continue
+        if gname == "u" and len(params) == 3 and len(arg_groups) == 1:
+            continue
+        if gname in two_0p and not params and len(arg_groups) == 2 and len(arg_groups[0]) == len(arg_groups[1]):
+            continue
+        raise ConversionError(
+            f"Unsupported OpenQASM3 gate or arity: {gname}",
+            ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported gate: {gname}"),
+        )
+
+    return total_q, total_c, ops
+
+
+def _parse_openqasm3_to_ir(qasm: str):
+    """OpenQASM 3 サブセット → QdAlgorithmIR（Qiskit 未導入環境でも動作）。"""
+    from qudas.gate.gate_ir import QdGateIR
+    from qudas.gate.ir import QdAlgorithmIR
+
+    total_q, total_c, ops = _parse_openqasm3_to_ops(qasm)
+    single_0p = {"id", "x", "y", "z", "h", "s", "sdg", "t", "tdg", "sx"}
+    single_1p = {"rx", "ry", "rz", "p", "phase"}
+    two_0p = {"cx", "cy", "cz", "swap"}
+
+    gates: List[QdGateIR] = []
+    for kind, payload in ops:
+        if kind == "measure":
+            for qi, ci in payload:
+                gates.append(QdGateIR(gate="measure", targets=[qi], controls=[], params=[], clbits=[ci]))
+        elif kind == "barrier":
+            t_list = list(payload) if payload else list(range(total_q))
+            gates.append(QdGateIR(gate="barrier", targets=t_list, controls=[], params=[]))
+        elif kind == "gate":
+            gname, params, arg_groups = payload
+            if gname in single_0p:
+                for q_idx in arg_groups[0]:
+                    gates.append(QdGateIR(gate=gname, targets=[q_idx], controls=[], params=[]))
+            elif gname in single_1p:
+                ir_name = "p" if gname == "phase" else gname
+                for q_idx in arg_groups[0]:
+                    gates.append(QdGateIR(gate=ir_name, targets=[q_idx], controls=[], params=[params[0]]))
+            elif gname == "u":
+                for q_idx in arg_groups[0]:
+                    gates.append(QdGateIR(gate="u", targets=[q_idx], controls=[], params=list(params)))
+            elif gname in two_0p:
+                for q0, q1 in zip(arg_groups[0], arg_groups[1]):
+                    gates.append(QdGateIR(gate=gname, targets=[q0, q1], controls=[], params=[]))
+
+    return QdAlgorithmIR(
+        gates=gates,
+        num_qubits=total_q,
+        num_clbits=total_c if total_c > 0 else None,
+    )
+
+
+def _parse_openqasm3_subset(qasm: str):
+    """依存不足環境 (qiskit-qasm3-import 未導入) 向け OpenQASM 3 サブセットパーサ。"""
+    try:
+        from qiskit import QuantumCircuit  # type: ignore
+    except ImportError as exc:
+        raise ConversionError(
+            "qiskit is required to construct QuantumCircuit from OpenQASM3",
+            ConversionReport.unsupported("openqasm3", "qiskit", "qiskit not installed"),
+        ) from exc
+
+    total_q, total_c, ops = _parse_openqasm3_to_ops(qasm)
     qc = QuantumCircuit(total_q, total_c) if total_c > 0 else QuantumCircuit(total_q)
     single_0p = {"id", "x", "y", "z", "h", "s", "sdg", "t", "tdg", "sx"}
     single_1p = {"rx", "ry", "rz", "p", "phase"}

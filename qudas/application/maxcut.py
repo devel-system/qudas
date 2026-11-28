@@ -8,7 +8,7 @@ Algorithm の実行結果 (`QdExperimentResult`) を SDK 非依存の業務出�
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from qudas.problem.maxcut import MaxCutProblem
 from qudas.result.common import QdExperimentResult

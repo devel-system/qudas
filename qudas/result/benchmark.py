@@ -37,6 +37,8 @@ def _infer_problem_size(problem: Any) -> int:
         return len(problem.nodes)
     if hasattr(problem, "n"):
         return int(problem.n)
+    if hasattr(problem, "values"):
+        return len(problem.values)
     if hasattr(problem, "variables"):
         return len(problem.variables)
     raise ValueError(f"Cannot infer problem size for {type(problem).__name__}")
@@ -116,6 +118,10 @@ class QdBenchmarkResult:
 
         points_by_alg: Dict[str, List[Dict[str, Any]]] = {}
         size_reports: List[Dict[str, Any]] = []
+        scaling_notes: List[str] = []
+        seen_sizes: Dict[int, Optional[str]] = {}
+        all_constraint_modes = set()
+        all_env_sigs = set()
 
         for size, comp in zip(self.problem_sizes, self.comparisons):
             obj_sum = comp.summarize_by_algorithm(
@@ -124,6 +130,9 @@ class QdBenchmarkResult:
                 small_sample_threshold=small_sample_threshold,
                 strict=strict,
             )
+            for n in obj_sum.get("notes") or []:
+                if n not in scaling_notes:
+                    scaling_notes.append(n)
             time_sum = comp.summarize_by_algorithm(
                 _m_total_time,
                 small_sample_threshold=small_sample_threshold,
@@ -142,9 +151,32 @@ class QdBenchmarkResult:
                     if isinstance(r.provenance, dict) and r.provenance.get("problem_fingerprint")
                 }
             )
+            fp_val = fps[0] if len(fps) == 1 else None
+            if int(size) in seen_sizes and seen_sizes[int(size)] != fp_val:
+                msg = (
+                    f"Duplicate problem_size={int(size)} with distinct problem instances; "
+                    "interpret scaling curve carefully."
+                )
+                if msg not in scaling_notes:
+                    scaling_notes.append(msg)
+            seen_sizes[int(size)] = fp_val
+            for r in comp.results:
+                if isinstance(r.provenance, dict):
+                    cm = r.provenance.get("constraints_enforced")
+                    if cm is not None:
+                        all_constraint_modes.add(bool(cm))
+                    env = r.provenance.get("environment")
+                    if isinstance(env, dict) and any(env.get(k) for k in ("python_version", "qudas_version", "platform")):
+                        all_env_sigs.add(
+                            (
+                                str(env.get("python_version") or ""),
+                                str(env.get("qudas_version") or ""),
+                                str(env.get("platform") or ""),
+                            )
+                        )
             size_entry: Dict[str, Any] = {
                 "problem_size": int(size),
-                "problem_fingerprint": fps[0] if len(fps) == 1 else None,
+                "problem_fingerprint": fp_val,
                 "reference_objective": obj_sum.get("reference_objective"),
                 "algorithms": {},
             }
@@ -204,6 +236,15 @@ class QdBenchmarkResult:
 
             size_reports.append(size_entry)
 
+        if len(all_constraint_modes) > 1:
+            scaling_notes.append(
+                "Scaling benchmark mixes constrained and unconstrained problem instances across sizes."
+            )
+        if len(all_env_sigs) > 1:
+            scaling_notes.append(
+                f"Scaling benchmark mixes execution environments {sorted(all_env_sigs)}."
+            )
+
         return {
             "metric": spec.to_dict(),
             "problem_id": self.problem_id,
@@ -212,6 +253,7 @@ class QdBenchmarkResult:
             "sizes": list(self.problem_sizes),
             "by_size": size_reports,
             "series": points_by_alg,
+            "notes": scaling_notes,
             "metadata": dict(self.metadata),
         }
 
@@ -246,6 +288,7 @@ class QdBenchmarkResult:
 
 
 def _supports_seed(alg: Any) -> bool:
+    from qudas.algorithm.registry import ALGORITHM_REGISTRY
     from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY, QdAlgorithm
 
     if isinstance(alg, QdAlgorithm):
@@ -257,6 +300,10 @@ def _supports_seed(alg: Any) -> bool:
         cls = ALGORITHM_CLASS_REGISTRY[alg]
         allowed = getattr(cls, "_ALLOWED_KEYS", None)
         return bool(allowed and "seed" in allowed)
+    if isinstance(alg, str) and alg in ALGORITHM_REGISTRY:
+        spec = ALGORITHM_REGISTRY[alg]
+        props = (spec.parameter_schema or {}).get("properties", {})
+        return "seed" in props
     return "qaoa" in str(alg).lower()
 
 

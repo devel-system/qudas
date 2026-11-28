@@ -176,16 +176,16 @@ class QdComparisonResult:
         validation = validate_metric_comparison(self.results, spec)
         entries = self.metric_values(spec)
 
-        valid_entries = [
-            e
-            for e in entries
-            if e["status"] == "ok" and e["applicable"] and e["value"] is not None
-        ]
-        missing_or_error = [
-            e
-            for e in entries
-            if not (e["status"] == "ok" and e["applicable"] and e["value"] is not None)
-        ]
+        def _is_valid_entry(e: Dict[str, Any]) -> bool:
+            if e["status"] != "ok" or not e["applicable"] or e["value"] is None:
+                return False
+            v = e["value"]
+            if isinstance(v, float) and not math.isfinite(v):
+                return False
+            return True
+
+        valid_entries = [e for e in entries if _is_valid_entry(e)]
+        missing_or_error = [e for e in entries if not _is_valid_entry(e)]
 
         eff_dir = validation["effective_direction"]
 
@@ -279,8 +279,18 @@ class QdComparisonResult:
         except KeyError:
             pass
 
-        valid_rows = [row for row in rows if row.get(key) is not None and row.get("status") == "ok"]
-        other_rows = [row for row in rows if not (row.get(key) is not None and row.get("status") == "ok")]
+        def _is_finite_row(row: Dict[str, Any]) -> bool:
+            if row.get("status") != "ok":
+                return False
+            v = row.get(key)
+            if v is None:
+                return False
+            if isinstance(v, float) and not math.isfinite(v):
+                return False
+            return True
+
+        valid_rows = [row for row in rows if _is_finite_row(row)]
+        other_rows = [row for row in rows if not _is_finite_row(row)]
 
         def _val(row: Dict[str, Any]) -> Any:
             v = row.get(key)
@@ -398,6 +408,7 @@ class QdComparisonResult:
         groups_out: Dict[str, Dict[str, Any]] = {}
         guarantees_seen = set()
         any_small_sample = False
+        duplicate_seed_algs: List[str] = []
 
         for alg_key, runs in grouped.items():
             num_trials = len(runs)
@@ -423,7 +434,10 @@ class QdComparisonResult:
                 v = spec.extract(r)
                 if v is None:
                     continue
-                vals.append(float(int(v)) if isinstance(v, bool) else float(v))
+                fval = float(int(v)) if isinstance(v, bool) else float(v)
+                if not math.isfinite(fval):
+                    continue
+                vals.append(fval)
 
             valid_count = len(vals)
             missing_or_error_count = num_trials - valid_count
@@ -504,10 +518,21 @@ class QdComparisonResult:
                 {int(r.resources.num_reads) for r in runs if r.resources.num_reads is not None}
             )
             envs = []
+            env_sigs = set()
             for r in runs:
                 env = (r.provenance or {}).get("environment")
-                if env and env not in envs:
-                    envs.append(env)
+                if isinstance(env, dict):
+                    env_sigs.add(
+                        (
+                            str(env.get("python_version") or ""),
+                            str(env.get("qudas_version") or ""),
+                            str(env.get("platform") or ""),
+                        )
+                    )
+                    if env not in envs:
+                        envs.append(env)
+            if guarantee.startswith("stochastic_") and len(seeds) > len(set(seeds)):
+                duplicate_seed_algs.append(alg_key)
 
             groups_out[alg_key] = {
                 "algorithm": alg_key,
@@ -543,6 +568,8 @@ class QdComparisonResult:
                 "optimality_gap": gap_stats,
                 "execution_conditions": {
                     "seeds": seeds,
+                    "unique_seed_count": len(set(seeds)),
+                    "environment_consistent": len(env_sigs) <= 1,
                     "shots": shots_list,
                     "num_reads": reads_list,
                     "environments": envs,
@@ -561,6 +588,11 @@ class QdComparisonResult:
             notes.append(
                 f"At least one algorithm has fewer than {small_sample_threshold} valid trials; "
                 "interpret statistical estimates cautiously without claiming general superiority."
+            )
+        if duplicate_seed_algs:
+            notes.append(
+                f"Stochastic algorithm(s) {sorted(duplicate_seed_algs)} have duplicate random_seed values "
+                "across trials; verify trial independence."
             )
 
         return {

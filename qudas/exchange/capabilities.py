@@ -119,7 +119,17 @@ def _build_converters():
         return loads_openqasm3(qasm)
 
     def openqasm3_to_ir(qasm: str):
-        return qiskit_to_ir(openqasm3_to_qiskit(qasm))
+        try:
+            return qiskit_to_ir(openqasm3_to_qiskit(qasm))
+        except Exception as exc:
+            from qudas.exchange.gate_io import _parse_openqasm3_to_ir
+            from qudas.model.conversion import ConversionError
+
+            if isinstance(exc, ConversionError) and exc.report.kind.value != "unsupported":
+                raise
+            if isinstance(exc, ImportError) or "qiskit" in str(exc).lower():
+                return _parse_openqasm3_to_ir(qasm)
+            raise
 
     def qiskit_to_openqasm3(qc):
         from qudas.exchange.gate_io import dumps_openqasm3
