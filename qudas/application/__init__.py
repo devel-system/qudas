@@ -10,6 +10,12 @@ from .base import (
 )
 from .knapsack import KnapsackResourceAllocationAdapter
 from .maxcut import MaxCutNetworkPartitionAdapter
+from .tsp import (
+    TSPRouteOptimizationAdapter,
+    canonicalize_tour,
+    is_symmetric_distances,
+    tours_equivalent,
+)
 
 __all__ = [
     "APPLICATION_ADAPTER_REGISTRY",
@@ -20,4 +26,8 @@ __all__ = [
     "register_application_adapter",
     "MaxCutNetworkPartitionAdapter",
     "KnapsackResourceAllocationAdapter",
+    "TSPRouteOptimizationAdapter",
+    "canonicalize_tour",
+    "is_symmetric_distances",
+    "tours_equivalent",
 ]
