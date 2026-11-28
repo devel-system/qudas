@@ -24,15 +24,15 @@ Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、
 
 ### 実装状況と既知の制限（要約）
 
-本ツリーは **v0.3.3（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。現状の正確な状態:
+本ツリーは **v0.3.6（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。現状の正確な状態:
 
 | 領域 | 状態 |
 |------|------|
-| Unified API / Algorithm クラス / Metrics / Visualization | `qudas.algorithms`（`ClassicalExact` / `DimodExact` / `QAOA`）、`qudas.metrics`（型付き `MetricSpec` + timing/resource 指標 + `compute_optimality_gap`）、`compare_experiments`（`QdComparisonResult`）、`benchmark`（`QdBenchmarkResult` 複数試行・スケーリング統計）、`visualize_benchmark_distribution()` / `visualize_algorithm_comparison()` / `visualize_scaling()` を実装。ガイドは [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md), [`docs/guides/v0.3.3-semantic-benchmark.md`](docs/guides/v0.3.3-semantic-benchmark.md) |
-| 3階層統一 I/O Contract & Typed Pipeline | `qudas.core.contract`、`qudas.pipeline.typed`（`TypedPipeline`・DAG/制御フロー検証・安全変換）、`qudas.application`（`MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`、`constraint_mode="post_hoc"|"constrained"`）、`qudas.exchange`（意味保存独立検証 `verify_annealing_equivalence` / `verify_measurement_probabilities` / 正規化）を実装。仕様は [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md)、ガイドは [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md) |
-| 異種 SDK 間の互換性 | Conversion Graph（`safe_convert`）・Capability・全ビット列挙/状態ベクトル意味保存検証を実装。OpenQASM2 対応（Qiskit 2.x 回転角・`clbits` 配線対応）、OpenQASM3 は未導入環境で `UNSUPPORTED` 拒否。QIR は Adapter Contract のみ。Gate↔Annealing 任意変換は `UNSUPPORTED` |
+| Unified API / Algorithm クラス / Metrics / Visualization | `qudas.algorithms`（`ClassicalExact` / `DimodExact` / `SimulatedAnnealing` / `QAOA`）、`qudas.metrics`（型付き `MetricSpec` + timing/resource 指標 + `compute_optimality_gap`）、`qudas.result.provider`（`ProviderJobMetadata` ローカル正規化）、`compare_experiments`（`QdComparisonResult`）、`benchmark`（`QdBenchmarkResult` 複数試行・スケーリング統計）、`visualize_benchmark_distribution()` / `visualize_algorithm_comparison()` / `visualize_scaling()` を実装。ガイドは [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md), [`docs/guides/v0.3.3-semantic-benchmark.md`](docs/guides/v0.3.3-semantic-benchmark.md) |
+| 3階層統一 I/O Contract & Typed Pipeline | `qudas.core.contract`（`NaN`/`Inf`・型・単位・変数/ビット順・`QdExperimentResult` 検査）、`qudas.pipeline.typed`（`TypedPipeline`・DAG/Branch/Join/Parallel/Sub-Pipeline/Loop 状態隔離と安全変換）、`qudas.application`（`MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`, `TSPRouteOptimizationAdapter`、`constraint_mode="post_hoc"|"constrained"`）、`qudas.exchange`（意味保存独立検証 `verify_annealing_equivalence` / `verify_measurement_probabilities` / 正規化）を実装。仕様は [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md)、ガイドは [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md) |
+| 異種 SDK 間の互換性 | Conversion Graph（`safe_convert`, `allow_constant_shift=False` 既定）・Capability・全ビット列挙/状態ベクトル意味保存検証を実装。OpenQASM2（Qiskit 2.x 回転角・`clbits` 配線対応）、OpenQASM3 静的サブセットパーサ・出力対応（動的制御・`reset` は `UNSUPPORTED` 拒否）、Annealing 双方向経路（`dimod_bqm`, `amplify`, `pyqubo`, `sympy`, `pulp`）を実装。QIR は Adapter Contract のみ。Gate↔Annealing 任意変換は `UNSUPPORTED` |
 | Pipeline Model の保存・再現性・再実行 | `QdPipelineModel` / `QdModelEnvelope` の JSON Round-trip・契約/環境互換/Backend Capability 検証・`verify_reproducibility()`（`exact`/`numerical`/`statistical`/`unreproducible`/`unverified`）を実装。秘密情報の保存・未登録コード実行は拒否 |
-| Problem Library | MaxCut / Knapsack / TSP を実装（`MaxCutProblem` / `KnapsackProblem` の業務制約組み込みオプション対応）。Graph Coloring 等は未実装 |
+| Problem Library | MaxCut / Knapsack / TSP を実装（3 問題とも業務制約組み込みオプション・構造的実行不可能性分析に対応）。Graph Coloring 等は未実装 |
 
 詳細は [`docs/guides/`](docs/guides/) と [`docs/architecture/interoperability.md`](docs/architecture/interoperability.md) を参照してください。
 

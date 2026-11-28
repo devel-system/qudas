@@ -13,7 +13,20 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.5 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.6 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.6] - 2026-11-28 (local checkpoint, unpublished)
+### Added
+- **環境・統計 Benchmark 信頼性・サイズ依存性・企業価値計測** (`qudas.metrics`, `qudas.result`, `qudas.exchange`):
+  - `qudas.metrics` / `QdComparisonResult` / `QdBenchmarkResult` に `NaN`/`Inf` 有限値フィルタリング、実行環境不整合警告、制約モード混在警告、確率的手法の重複 seed 警告、サイズ重複インスタンス検出、`KnapsackProblem` 自動サイズ推論、`ALGORITHM_REGISTRY` の `seed` パラメータ検出を追加
+  - `qudas.exchange.gate_io` の OpenQASM 3 サブセットパーサを純粋 Python AST 操作列 `_parse_openqasm3_to_ops()` へ分離し、`qiskit` 未導入のコアのみ環境でも `import_openqasm(..., version=3)` → `QdAlgorithmIR` 変換が動作するよう改善
+  - `examples/benchmark_value_comparison_v036.py` を追加し、MaxCut・Knapsack・TSP の小規模範囲での Qudas オーバーヘッド分離計測（`tracemalloc`・JSON サイズ・保存/読込時間）および docstring/コメント除外 AST 行数と共有ライブラリ側 LOC を併記した企業価値比較を実装
+  - 3階層 I/O 総合 Acceptance Suite（D1〜D10: `tests/e2e/test_v036_acceptance_e2e.py`）および環境・統計検証 Suite（`tests/test_v036_benchmark_portability.py`）を追加
+
+### Fixed
+- `qudas.application.maxcut` の欠落 `Union` import（`F821`）および `qudas.annealing.ir` の `TYPE_CHECKING` 型注釈参照を修正し、`flake8 --select=E9,F63,F7,F82` をエラー 0 件へ解消
 
 ---
 

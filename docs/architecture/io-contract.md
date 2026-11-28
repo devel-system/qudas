@@ -1,6 +1,6 @@
-# 3階層統一 I/O Contract 設計仕様（v0.3.3 意味保存・再現性・Benchmark 統合版）
+# 3階層統一 I/O Contract 設計仕様（v0.3.6 統一契約・相互運用・総合検証版）
 
-最終更新: 2026-11-27 / 対象版: v0.3.3  
+最終更新: 2026-11-28 / 対象版: v0.3.6  
 関連: [`docs/architecture/interoperability.md`](interoperability.md)、[`docs/guides/v0.3.3-semantic-benchmark.md`](../guides/v0.3.3-semantic-benchmark.md)、[`docs/guides/v0.3.2-typed-io.md`](../guides/v0.3.2-typed-io.md)、[`docs/guides/v0.3.1-unified-api.md`](../guides/v0.3.1-unified-api.md)
 
 ## 1. 目的と基本原則
@@ -56,8 +56,8 @@ Application Output (分割グループ・カット値・制約充足・再評価
 
 | 階層 | 代表入力 Contract | 代表出力 Contract | 実装クラス / ファクトリ |
 |------|------------------|------------------|-------------------------|
-| **Application I/O** (`application`) | `application_input.<adapter_id>`（JSON Schema + 業務制約検証） | `application_output.<adapter_id>`（SDK 非依存ビジネス出力） | `ApplicationAdapter`, `MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`, `qudas.application.encode` / `decode` |
-| **Algorithm I/O** (`algorithm`) | `make_problem_input_contract(...)`, `make_artifact_contract(...)` | `make_experiment_result_contract()` | `QdAlgorithm`, `AlgorithmStepAdapter`, `QdPipeline`, `TypedPipeline`, `TypedStep`, `QdExperimentResult` |
+| **Application I/O** (`application`) | `application_input.<adapter_id>`（JSON Schema + 業務制約検証） | `application_output.<adapter_id>`（SDK 非依存ビジネス出力） | `ApplicationAdapter`, `MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`, `TSPRouteOptimizationAdapter`, `qudas.application.encode` / `decode` |
+| **Algorithm I/O** (`algorithm`) | `make_problem_input_contract(...)`, `make_artifact_contract(...)` | `make_experiment_result_contract()` | `QdAlgorithm` (`ClassicalExact`, `DimodExact`, `SimulatedAnnealing`, `QAOA`), `AlgorithmStepAdapter`, `QdPipeline`, `TypedPipeline`, `TypedStep`, `QdExperimentResult`, `ProviderJobMetadata` |
 | **Framework I/O** (`framework`) | `make_gate_input_contract()`, `make_annealing_input_contract()`, `make_qubo_contract()`, `make_ising_contract()` | `make_gate_output_contract()`, `make_annealing_output_contract()` | `QdGateInput/Executor/Output`, `QdAnnealingIR/Input/Executor/Output`, `normalize_framework_output()`, `verify_framework_output_contract()` |
 
 ---
