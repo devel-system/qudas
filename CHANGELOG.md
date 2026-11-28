@@ -13,7 +13,23 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.4 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.5 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.5] - 2026-11-28 (local checkpoint, unpublished)
+### Added
+- **第三の Application Adapter (`TSPRouteOptimizationAdapter`)** (`qudas.application.tsp`, `qudas.problem.tsp`):
+  - 既存の `TSPProblem` と共通 `ApplicationAdapter` / `TypedPipeline` 契約を再利用し、都市座標 / 対称・非対称距離行列、`constraint_mode="post_hoc"|"constrained"`（`start_city`, `forbidden_edges`, `max_total_distance`）、巡回路の回転・反転同値判定（`canonicalize_tour`, `tours_equivalent`, `is_symmetric_distances`）、独立総移動距離再評価、構造的実行不可能性分析を実装（`tsp.route_optimization`）
+  - `TSPProblem` に `is_valid_tour()`・任意制約（`business_constraints`, `enforce_constraints`）・無効巡回路 `float("inf")` ガードを追加
+- **Algorithm ライブラリ拡充 & 安定化 (`SimulatedAnnealing`)** (`qudas.algorithms`, `qudas.algorithm`, `qudas.annealing.executor`):
+  - `dwave-neal` (`neal.SimulatedAnnealingSampler`) を用いた型付き `SimulatedAnnealing` (`annealing.simulated_annealing`) を追加（`num_reads`, `num_sweeps`, `beta_range`, `seed` 検証、`QdAnnealingExecutor(provider="neal")`、`stochastic_annealing_heuristic` 分類、JSON 保存/復元、MaxCut/Knapsack/TSP 対応）
+  - `run_qaoa_qiskit` の O(1) ノード索引化・パラメータ検証強化、`run_annealing_dimod` の `dimod` 未導入時エラー化、非有限目的値（無効巡回路等）の `None` 安全化を実装
+- **SDK 相互運用性拡大** (`qudas.exchange`, `qudas.model.graph`):
+  - `qiskit-qasm3-import` 未導入環境向けの厳格な OpenQASM 3 サブセットパーサ（回転角式・古典ビット交差配線・`U`/`p`/`measure` 対応、動的制御 / `reset` の `UNSUPPORTED` 拒否）および `export_openqasm3` を追加
+  - `ConversionGraph` に `amplify <-> annealing_ir`, `amplify -> qubo`, `pyqubo <-> annealing_ir`, `sympy <-> annealing_ir`, `pulp <-> annealing_ir` の双方向変換および定数項欠落検出を追加
+- **実 Provider メタデータ境界** (`qudas.result.provider`):
+  - `ProviderJobMetadata`, `normalize_provider_metadata()`, `apply_provider_metadata()` を追加し、IBM Quantum / Qiskit Runtime・Fixstars Amplify・dimod / neal のローカルオブジェクトや匿名 Fixture から `backend_name`, `job_id`, `execution_status`, 時刻, `queue_time_s`, `qpu_time_s`, `shots`, `num_reads`, `device_info`, `error_info` を秘密情報除外かつ推測補完なし（未提供は `None`）で共通 `QdExperimentResult` へ正規化
 
 ---
 

@@ -1,6 +1,6 @@
 [project]
 name = "qudas"
-version = "0.3.4"
+version = "0.3.5"
 authors = [
   { name="Keiichiro Higa", email="keiichiro.higa@devel-q.com" },
 ]
