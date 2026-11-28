@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+import math
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 from qudas.algorithm import solvers as _builtin_specs  # noqa: F401 — Spec / Runner 登録を保証
 
@@ -171,8 +172,109 @@ class QAOA(QdAlgorithm):
         }
 
 
+@register_algorithm_class
+class SimulatedAnnealing(QdAlgorithm):
+    """dwave-neal を用いたシミュレーテッド・アニーリング（`annealing.simulated_annealing`）。
+
+    Parameters
+    ----------
+    num_reads : int, default=100
+        サンプル取得回数（1 以上の整数）。
+    num_sweeps : int, default=1000
+        1 サンプルあたりのスイープ回数（1 以上の整数）。
+    beta_range : Sequence[float] | None, default=None
+        逆温度範囲 ``(beta_min, beta_max)``。未指定時は neal の自動スケジュールを使用。
+    seed : int | None, default=None
+        乱数シード（0 以上の整数または None）。
+    """
+
+    algorithm_id = "annealing.simulated_annealing"
+    name = "Simulated Annealing (dwave-neal)"
+    version = "0.1.0"
+    description = "Heuristic simulated annealing for QUBO using neal.SimulatedAnnealingSampler."
+    compatible_problems = ("maxcut", "knapsack", "tsp", "binary_optimization")
+    required_dependencies = ("dimod", "dwave-neal")
+    backend_requirements = ("annealing", "dimod", "neal")
+    required_problem_attrs = ("evaluate", "to_model", "reevaluate")
+    pipeline_step_type_id = "qudas.algorithm.runner"
+
+    _ALLOWED_KEYS = frozenset({"num_reads", "num_sweeps", "beta_range", "seed"})
+
+    def __init__(
+        self,
+        num_reads: int = 100,
+        num_sweeps: int = 1000,
+        beta_range: Optional[Sequence[float]] = None,
+        seed: Optional[int] = None,
+    ) -> None:
+        super().__init__(
+            num_reads=num_reads,
+            num_sweeps=num_sweeps,
+            beta_range=list(beta_range) if beta_range is not None else None,
+            seed=seed,
+        )
+
+    @property
+    def num_reads(self) -> int:
+        return int(self._parameters["num_reads"])
+
+    @property
+    def num_sweeps(self) -> int:
+        return int(self._parameters["num_sweeps"])
+
+    @property
+    def beta_range(self) -> Optional[Tuple[float, float]]:
+        br = self._parameters.get("beta_range")
+        if br is None:
+            return None
+        return (float(br[0]), float(br[1]))
+
+    @property
+    def seed(self) -> Optional[int]:
+        return self._parameters["seed"]
+
+    @classmethod
+    def validate_parameters(cls, params: Dict[str, Any]) -> Dict[str, Any]:
+        super().validate_parameters(params)
+        unknown = sorted(set(params.keys()) - cls._ALLOWED_KEYS)
+        if unknown:
+            raise ValueError(
+                f"SimulatedAnnealing received unknown parameters: {unknown} "
+                f"(allowed={sorted(cls._ALLOWED_KEYS)})"
+            )
+        num_reads = _check_positive_int("num_reads", params.get("num_reads", 100))
+        num_sweeps = _check_positive_int("num_sweeps", params.get("num_sweeps", 1000))
+        seed = _check_optional_seed(params.get("seed", None))
+        raw_beta = params.get("beta_range", None)
+        norm_beta = None
+        if raw_beta is not None:
+            if not isinstance(raw_beta, (list, tuple)) or len(raw_beta) != 2:
+                raise ValueError("beta_range must be a 2-element sequence (beta_min, beta_max)")
+            b0, b1 = raw_beta
+            if (
+                isinstance(b0, bool)
+                or isinstance(b1, bool)
+                or not isinstance(b0, (int, float))
+                or not isinstance(b1, (int, float))
+            ):
+                raise TypeError("beta_range elements must be numeric")
+            f0, f1 = float(b0), float(b1)
+            if not (math.isfinite(f0) and math.isfinite(f1)) or f0 <= 0.0 or f0 > f1:
+                raise ValueError(
+                    f"beta_range must satisfy 0 < beta_min <= beta_max < inf, got {raw_beta!r}"
+                )
+            norm_beta = [f0, f1]
+        return {
+            "num_reads": num_reads,
+            "num_sweeps": num_sweeps,
+            "beta_range": norm_beta,
+            "seed": seed,
+        }
+
+
 __all__ = [
     "ClassicalExact",
     "DimodExact",
     "QAOA",
+    "SimulatedAnnealing",
 ]

@@ -18,13 +18,14 @@ from .base import (
     get_algorithm_class,
     list_algorithm_classes,
 )
-from .solvers import ClassicalExact, DimodExact, QAOA
+from .solvers import ClassicalExact, DimodExact, QAOA, SimulatedAnnealing
 
 __all__ = [
     "QdAlgorithm",
     "ClassicalExact",
     "DimodExact",
     "QAOA",
+    "SimulatedAnnealing",
     "ALGORITHM_CLASS_REGISTRY",
     "register_algorithm_class",
     "register_custom_algorithm",

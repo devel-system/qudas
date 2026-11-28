@@ -61,7 +61,10 @@ class QdAnnealingExecutor(QdExecutorBase):
         config = self.resolve_provider_config(block.label)
 
         _, raw = self._run_single_block(block, provider, config)
-        out = QdAnnealingOutput.from_sdk_format(raw, target=provider)
+        target = "dimod" if provider in ("neal", "simulated_annealing") else provider
+        out = QdAnnealingOutput.from_sdk_format(raw, target=target)
+        if provider in ("neal", "simulated_annealing") and "block0" in out.results:
+            out.results["block0"]["device"] = "neal"
         if block.label != "block0" and "block0" in out.results:
             out.results[block.label] = out.results.pop("block0")
 
@@ -104,8 +107,11 @@ class QdAnnealingExecutor(QdExecutorBase):
                 label = future_map[future]
                 _, raw = future.result()
                 provider = self.resolve_provider(label)
+                target = "dimod" if provider in ("neal", "simulated_annealing") else provider
 
-                out = QdAnnealingOutput.from_sdk_format(raw, target=provider)
+                out = QdAnnealingOutput.from_sdk_format(raw, target=target)
+                if provider in ("neal", "simulated_annealing") and "block0" in out.results:
+                    out.results["block0"]["device"] = "neal"
                 # label に揃える
                 if label != "block0" and "block0" in out.results:
                     out.results[label] = out.results.pop("block0")
@@ -125,6 +131,8 @@ class QdAnnealingExecutor(QdExecutorBase):
             raw = self._run_amplify(block.qubo, offset=offset, **kwargs)
         elif provider in ("dimod", "default"):
             raw = self._run_dimod(block.qubo, offset=offset, **kwargs)
+        elif provider in ("neal", "simulated_annealing"):
+            raw = self._run_neal(block.qubo, offset=offset, **kwargs)
         else:
             raise NotImplementedError(f"Provider '{provider}' は未サポートです。")
 
@@ -133,6 +141,32 @@ class QdAnnealingExecutor(QdExecutorBase):
     # ------------------------------------------------------------------
     # backend 実装
     # ------------------------------------------------------------------
+    @staticmethod
+    def _run_neal(qubo: Dict[Tuple[str, str], float], **kwargs):
+        """dwave-neal (SimulatedAnnealingSampler) を用いて QUBO を解く。"""
+        import dimod  # type: ignore
+        import neal  # type: ignore
+
+        linear: Dict[Any, float] = {}
+        quadratic: Dict[Tuple[Any, Any], float] = {}
+        for (i, j), coeff in qubo.items():
+            if i == j:
+                linear[i] = linear.get(i, 0.0) + float(coeff)
+            else:
+                quadratic[(i, j)] = quadratic.get((i, j), 0.0) + float(coeff)
+
+        offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+        bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
+        sample_kwargs: Dict[str, Any] = {
+            "num_reads": int(kwargs.get("num_reads", 100)),
+            "num_sweeps": int(kwargs.get("num_sweeps", 1000)),
+        }
+        if kwargs.get("beta_range") is not None:
+            sample_kwargs["beta_range"] = tuple(float(x) for x in kwargs["beta_range"])
+        if kwargs.get("seed") is not None:
+            sample_kwargs["seed"] = int(kwargs["seed"])
+        sampler = neal.SimulatedAnnealingSampler()
+        return sampler.sample(bqm, **sample_kwargs)
     @staticmethod
     def _run_amplify(qubo: Dict[Tuple[str, str], float], **kwargs):
         """Fixstars Amplify を用いて QUBO を解く。(トークン未設定時はフォールバック)"""

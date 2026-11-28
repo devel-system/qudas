@@ -98,6 +98,8 @@ def _get_pkg_version(dist_name: str) -> Optional[str]:
         "PuLP": ("PuLP", "pulp"),
         "qiskit_aer": ("qiskit-aer", "qiskit_aer"),
         "qiskit-aer": ("qiskit-aer", "qiskit_aer"),
+        "dwave-neal": ("dwave-neal", "neal"),
+        "neal": ("dwave-neal", "neal"),
     }
     candidates = aliases.get(dist_name, (dist_name, dist_name.replace("_", "-")))
     found: Optional[str] = None

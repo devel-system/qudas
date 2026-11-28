@@ -438,6 +438,13 @@ class QdPipelineModel:
         missing_capabilities: List[str] = []
         warnings: List[str] = []
 
+        pkg_import_map = {
+            "qiskit-aer": "qiskit_aer",
+            "scikit-learn": "sklearn",
+            "PuLP": "pulp",
+            "dwave-neal": "neal",
+        }
+
         def _check_nodes(model: "QdPipelineModel") -> None:
             for n in model.nodes:
                 if n.type_id == "qudas.subpipeline":
@@ -472,6 +479,17 @@ class QdPipelineModel:
                             and alg_id not in ALGORITHM_REGISTRY
                         ):
                             missing_algorithms.append(str(alg_id))
+                        else:
+                            req_deps = ()
+                            if alg_id in ALGORITHM_CLASS_REGISTRY:
+                                req_deps = getattr(ALGORITHM_CLASS_REGISTRY[alg_id], "required_dependencies", ())
+                            elif alg_id in ALGORITHM_REGISTRY:
+                                req_deps = getattr(ALGORITHM_REGISTRY[alg_id], "required_dependencies", ())
+                            for implied_dep in req_deps:
+                                mod_n = pkg_import_map.get(implied_dep, implied_dep.replace("-", "_"))
+                                if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
+                                    if implied_dep not in missing_dependencies:
+                                        missing_dependencies.append(implied_dep)
                 if n.type_id in ("qudas.application.encode", "qudas.application.decode"):
                     adapter_id = (n.parameters or {}).get("adapter_id")
                     if adapter_id:
@@ -482,11 +500,6 @@ class QdPipelineModel:
 
         _check_nodes(self)
 
-        pkg_import_map = {
-            "qiskit-aer": "qiskit_aer",
-            "scikit-learn": "sklearn",
-            "PuLP": "pulp",
-        }
         for dep in self.dependencies:
             mod_name = pkg_import_map.get(dep, dep.replace("-", "_"))
             if importlib.util.find_spec(mod_name) is None:

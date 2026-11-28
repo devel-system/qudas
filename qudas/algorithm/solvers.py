@@ -135,3 +135,48 @@ QAOA_QISKIT = register_algorithm(
         },
     )
 )
+
+SIMULATED_ANNEALING = register_algorithm(
+    AlgorithmSpec(
+        algorithm_id="annealing.simulated_annealing",
+        name="Simulated Annealing (dwave-neal)",
+        version="0.1.0",
+        description="Heuristic simulated annealing for QUBO using neal.SimulatedAnnealingSampler.",
+        input_schema=_ANNEALING_INPUT_SCHEMA,
+        output_schema=_RESULT_SCHEMA,
+        parameters={
+            "num_reads": 100,
+            "num_sweeps": 1000,
+            "beta_range": None,
+            "seed": None,
+        },
+        parameter_schema={
+            "type": "object",
+            "properties": {
+                "num_reads": {"type": "integer", "minimum": 1},
+                "num_sweeps": {"type": "integer", "minimum": 1},
+                "beta_range": {"type": ["array", "null"]},
+                "seed": {"type": ["integer", "null"]},
+            },
+        },
+        compatible_problems=["maxcut", "knapsack", "tsp", "binary_optimization"],
+        required_dependencies=["dimod", "dwave-neal"],
+        backend_requirements=["annealing", "dimod", "neal"],
+        pipeline_model=_sequential_pipeline(
+            "simulated_annealing",
+            "qudas.algorithm.runner",
+            params={
+                "algorithm_id": "annealing.simulated_annealing",
+                "algorithm_params": {
+                    "num_reads": 100,
+                    "num_sweeps": 1000,
+                    "beta_range": None,
+                    "seed": None,
+                },
+            },
+            input_schema=_ANNEALING_INPUT_SCHEMA,
+            output_schema=_RESULT_SCHEMA,
+        ),
+        paper={},
+    )
+)
