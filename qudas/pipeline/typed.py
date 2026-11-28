@@ -193,6 +193,11 @@ def resolve_node_contracts(
         return in_c, out_c, errors
 
     # ComponentRegistry から組み込み Contract を解決
+    if not isinstance(node.type_id, str):
+        errors.append(
+            f"Node {node.id!r} has non-string type_id: {type(node.type_id).__name__}"
+        )
+        return in_c, out_c, errors
     comp_cls = registry._classes.get(node.type_id) if hasattr(registry, "_classes") else None
     comp_contract: Optional[StepIOContract] = None
     if comp_cls is not None:
@@ -1002,7 +1007,7 @@ class TypedPipeline:
     def add_step(
         self,
         node_id: str,
-        type_id: str,
+        type_id: Any,
         *,
         parameters: Optional[Dict[str, Any]] = None,
         metadata: Optional[Dict[str, Any]] = None,
@@ -1010,6 +1015,42 @@ class TypedPipeline:
         input_contract: Optional[DataContract] = None,
         output_contract: Optional[DataContract] = None,
     ) -> "TypedPipeline":
+        from qudas.algorithms.base import QdAlgorithm
+        from qudas.pipeline.algorithm_adapter import AlgorithmStepAdapter
+
+        if isinstance(type_id, QdAlgorithm):
+            adapter = AlgorithmStepAdapter(type_id)
+        elif isinstance(type_id, AlgorithmStepAdapter):
+            adapter = type_id
+        else:
+            adapter = None
+
+        if adapter is not None:
+            node = adapter.to_pipeline_node(node_id)
+            merged_params = dict(node.parameters or {})
+            if parameters:
+                merged_params.update(parameters)
+            merged_meta = dict(node.metadata or {})
+            if metadata:
+                merged_meta.update(metadata)
+            alg_io = adapter.io_contract
+            in_c = input_contract or (io_contract.input_contract if io_contract else alg_io.input_contract)
+            out_c = output_contract or (io_contract.output_contract if io_contract else alg_io.output_contract)
+            self.model.add_node(
+                node_id,
+                node.type_id,
+                parameters=merged_params,
+                metadata=merged_meta,
+                input_contract=in_c,
+                output_contract=out_c,
+            )
+            return self
+
+        if not isinstance(type_id, str):
+            raise TypeError(
+                f"type_id must be str, QdAlgorithm, or AlgorithmStepAdapter, got {type(type_id).__name__}"
+            )
+
         in_c = input_contract or (io_contract.input_contract if io_contract else None)
         out_c = output_contract or (io_contract.output_contract if io_contract else None)
         self.model.add_node(

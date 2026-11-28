@@ -320,12 +320,39 @@ class QdPipelineModel:
         for n in self.nodes:
             # Sub-pipeline はレジストリ外の特殊 type_id
             if n.type_id == "qudas.subpipeline":
-                if "model" not in (n.parameters or {}) and "pipeline_model" not in (
-                    n.parameters or {}
-                ):
+                sub_raw = (n.parameters or {}).get("model") or (n.parameters or {}).get(
+                    "pipeline_model"
+                )
+                if sub_raw is None:
                     errors.append(
                         f"Sub-pipeline node {n.id} requires parameters.model"
                     )
+                else:
+                    try:
+                        if isinstance(sub_raw, QdPipelineModel):
+                            sub_m = sub_raw
+                        elif isinstance(sub_raw, dict):
+                            if "payload" in sub_raw and sub_raw.get("model_type") == "pipeline":
+                                sub_m = QdPipelineModel.from_dict(sub_raw["payload"])
+                            else:
+                                sub_m = QdPipelineModel.from_dict(sub_raw)
+                        else:
+                            errors.append(
+                                f"Sub-pipeline node {n.id} model must be dict or QdPipelineModel"
+                            )
+                            sub_m = None
+                        if sub_m is not None:
+                            sub_errs = sub_m.validate(
+                                registry=registry,
+                                strict_contracts=strict_contracts,
+                                allow_approximate=allow_approximate,
+                                allow_problem_level=allow_problem_level,
+                            )
+                            for se in sub_errs:
+                                if "Incompatible edge" not in se and "Untyped edge" not in se:
+                                    errors.append(f"Sub-pipeline {n.id}: {se}")
+                    except Exception as exc:  # noqa: BLE001
+                        errors.append(f"Sub-pipeline {n.id} invalid model: {exc}")
                 continue
             if not registry.has(n.type_id):
                 errors.append(f"Unregistered type_id: {n.type_id} (node={n.id})")
@@ -424,6 +451,16 @@ class QdPipelineModel:
                     continue
                 if not registry.has(n.type_id):
                     missing_components.append(f"{n.id}:{n.type_id}")
+                if n.type_id == "qudas.algorithm.annealing_dimod":
+                    for implied_dep in ("dimod",):
+                        if implied_dep not in self.dependencies and importlib.util.find_spec(implied_dep) is None:
+                            if implied_dep not in missing_dependencies:
+                                missing_dependencies.append(implied_dep)
+                elif n.type_id == "qudas.algorithm.qaoa_qiskit":
+                    for implied_dep, mod_n in (("qiskit", "qiskit"), ("qiskit-aer", "qiskit_aer"), ("numpy", "numpy")):
+                        if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
+                            if implied_dep not in missing_dependencies:
+                                missing_dependencies.append(implied_dep)
                 if n.type_id == "qudas.algorithm.runner":
                     alg_id = (n.parameters or {}).get("algorithm_id")
                     if alg_id:
@@ -692,6 +729,11 @@ class QdPipelineModel:
     def needs_advanced_runtime(self) -> bool:
         kind = self.control_flow.kind
         if kind in ("branch", "join", "parallel", "graph"):
+            return True
+        if kind == "loop" and (
+            bool(self.metadata.get("loop_feedback"))
+            or bool((self.control_flow.details or {}).get("terminate_when"))
+        ):
             return True
         if any(n.type_id == "qudas.subpipeline" for n in self.nodes):
             return True

@@ -10,9 +10,31 @@ QdPipelineModel の Branch / Join / Sub-Pipeline / Parallel / Loop を解釈す�
 from __future__ import annotations
 
 import copy
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+
+def _safe_deepcopy(obj: Any) -> Any:
+    """deepcopy 不能なオブジェクトが含まれる場合も安全にシャローコピーへフォールバックする。"""
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    try:
+        return copy.deepcopy(obj)
+    except Exception:  # noqa: BLE001
+        if isinstance(obj, dict):
+            return dict(obj)
+        if isinstance(obj, list):
+            return list(obj)
+        return obj
+
+
+class _ParallelJoinInput:
+    """Parallel 分岐出力の束であることを明示する内部ラッパ（単一分岐の list 出力と区別するため）。"""
+
+    def __init__(self, items: List[Any]) -> None:
+        self.items = list(items)
 
 from qudas.core.contract import (
     ContractViolationError,
@@ -115,6 +137,7 @@ class AdvancedPipelineRuntime:
         self.allow_approximate = bool(allow_approximate)
         self.allow_problem_level = bool(allow_problem_level)
         self._active_conversion_history: List[Dict[str, Any]] = []
+        self._history_lock = threading.Lock()
         # Loop 安全性: model.control_flow.iterations と max_iterations の小さい方
         cf = model.control_flow
         declared = int(getattr(cf, "iterations", 1) or 1)
@@ -178,13 +201,14 @@ class AdvancedPipelineRuntime:
             )
 
         # 入口 schema の実行時検証（明示設定がある場合のみ）
-        if getattr(self.model, "input_schema", None) is not None and X is not None:
+        if getattr(self.model, "input_schema", None) is not None:
             entry_c = DataContract.from_schema_dict(self.model.input_schema)
-            entry_c.assert_valid(X, context=f"pipeline:{self.model.name}:input")
+            if X is not None or (not entry_c.allow_none and entry_c.required):
+                entry_c.assert_valid(X, context=f"pipeline:{self.model.name}:input")
 
         state = RuntimeState(
             values={"__input__": X, "__y__": y},
-            context=dict(self.model.context or {}),
+            context=_safe_deepcopy(self.model.context or {}),
         )
         self._active_conversion_history = state.conversion_history
         if X is not None:
@@ -253,6 +277,8 @@ class AdvancedPipelineRuntime:
         source_id: str,
         target_id: str,
         value: Any,
+        *,
+        state: Optional[RuntimeState] = None,
     ) -> Any:
         node_map = self._node_map()
         src_node = node_map.get(source_id)
@@ -322,17 +348,20 @@ class AdvancedPipelineRuntime:
                 allow_approximate=allow_approx,
                 target_contract=tgt_in,
             )
-            self._active_conversion_history.append(
-                {
-                    "source": source_id,
-                    "target": target_id,
-                    "mechanism": "artifact_registry",
-                    "target_artifact": getattr(tgt_cls, "__name__", str(tgt_cls)),
-                    "conversion_kind": getattr(
-                        compat.conversion_kind, "value", compat.conversion_kind
-                    ),
-                }
-            )
+            history_rec = {
+                "source": source_id,
+                "target": target_id,
+                "mechanism": "artifact_registry",
+                "target_artifact": getattr(tgt_cls, "__name__", str(tgt_cls)),
+                "conversion_kind": getattr(
+                    compat.conversion_kind, "value", compat.conversion_kind
+                ),
+            }
+            if state is not None:
+                state.conversion_history.append(history_rec)
+            else:
+                with self._history_lock:
+                    self._active_conversion_history.append(history_rec)
             return converted_art
 
         if compat.conversion_mechanism == "conversion_graph":
@@ -347,26 +376,31 @@ class AdvancedPipelineRuntime:
                     tgt_in.conversion_format or "",
                     allow_approximate=allow_approx,
                     allow_problem_level=allow_prob,
+                    allow_constant_shift=allow_approx,
                 )
             except ConversionError as exc:
                 raise ContractViolationError(
                     f"Conversion failed on edge {source_id!r} -> {target_id!r}: {exc}"
                 ) from exc
             rep_details = getattr(conv_report, "details", {}) or {}
-            self._active_conversion_history.append(
-                {
-                    "source": source_id,
-                    "target": target_id,
-                    "mechanism": "conversion_graph",
-                    "source_format": src_out.conversion_format,
-                    "target_format": tgt_in.conversion_format,
-                    "conversion_kind": conv_report.kind.value if conv_report else None,
-                    "path": list(
-                        rep_details.get("path")
-                        or [src_out.conversion_format, tgt_in.conversion_format]
-                    ),
-                }
-            )
+            history_rec = {
+                "source": source_id,
+                "target": target_id,
+                "mechanism": "conversion_graph",
+                "source_format": src_out.conversion_format,
+                "target_format": tgt_in.conversion_format,
+                "conversion_kind": conv_report.kind.value if conv_report else None,
+                "semantic_equivalence": rep_details.get("semantic_equivalence"),
+                "path": list(
+                    rep_details.get("path")
+                    or [src_out.conversion_format, tgt_in.conversion_format]
+                ),
+            }
+            if state is not None:
+                state.conversion_history.append(history_rec)
+            else:
+                with self._history_lock:
+                    self._active_conversion_history.append(history_rec)
             return converted
 
         return value
@@ -433,24 +467,39 @@ class AdvancedPipelineRuntime:
 
         if role == "join":
             strategy = meta.get("join", "dict")
-            if isinstance(value, list) and strategy in ("list", "dict", "last"):
-                aggregated: Any = (
-                    value if strategy != "last" else (value[-1] if value else None)
-                )
-                if strategy == "dict":
-                    aggregated = {str(i): v for i, v in enumerate(value)}
+            if isinstance(value, _ParallelJoinInput):
+                items = value.items
+                if strategy == "last":
+                    aggregated: Any = items[-1] if items else None
+                elif strategy == "dict":
+                    aggregated = {str(i): v for i, v in enumerate(items)}
+                else:
+                    aggregated = items
             else:
-                pred = self._predecessors().get(node.id, [])
-                merged = {
-                    src: state.results.get(src, state.values.get(src))
-                    for src, _ in pred
-                }
+                skipped_set: Set[str] = set(state.values.get("__skipped_nodes__") or set())
+                active_preds = [
+                    src
+                    for src, _ in self._predecessors().get(node.id, [])
+                    if src not in skipped_set and (src in state.results or src in state.values)
+                ]
                 if strategy == "list":
-                    aggregated = [merged[s] for s, _ in pred]
+                    if active_preds:
+                        aggregated = [
+                            state.results.get(src, state.values.get(src))
+                            for src in active_preds
+                        ]
+                    else:
+                        aggregated = [value]
                 elif strategy == "last":
                     aggregated = value
                 else:
-                    aggregated = merged
+                    if active_preds:
+                        aggregated = {
+                            src: state.results.get(src, state.values.get(src))
+                            for src in active_preds
+                        }
+                    else:
+                        aggregated = value if isinstance(value, dict) else {"0": value}
 
             if node_in_contract is not None:
                 node_in_contract.assert_valid(
@@ -525,7 +574,7 @@ class AdvancedPipelineRuntime:
             raise PipelineRuntimeError("Sub-pipeline model must be dict or QdPipelineModel")
 
         sub_model = QdPipelineModel.from_dict(sub_model.to_dict())
-        sub_model.context = {**state.context, **(sub_model.context or {})}
+        sub_model.context = {**_safe_deepcopy(state.context), **_safe_deepcopy(sub_model.context or {})}
         rt = AdvancedPipelineRuntime(
             sub_model,
             registry=self.registry,
@@ -535,7 +584,12 @@ class AdvancedPipelineRuntime:
             allow_problem_level=self.allow_problem_level,
         )
         out = rt.run(value, y, mode=mode)
+        if getattr(rt, "last_state", None) is not None and rt.last_state.conversion_history:
+            state.conversion_history.extend(
+                {**rec, "subpipeline": node.id} for rec in rt.last_state.conversion_history
+            )
         state.results[node.id] = out
+        state.values[node.id] = out
         return out
 
     def _run_graph(self, state: RuntimeState, X: Any, y: Any, mode: str) -> Any:
@@ -545,7 +599,7 @@ class AdvancedPipelineRuntime:
             for idx, n in enumerate(self.model.nodes):
                 if idx > 0:
                     last = self._apply_edge_conversion(
-                        self.model.nodes[idx - 1].id, n.id, last
+                        self.model.nodes[idx - 1].id, n.id, last, state=state
                     )
                 last = self._execute_node(n, last, y, mode, state)
             return last
@@ -560,6 +614,7 @@ class AdvancedPipelineRuntime:
         ready = [nid for nid, d in indeg.items() if d == 0]
         done: Set[str] = set()
         skipped: Set[str] = set()
+        state.values["__skipped_nodes__"] = skipped
         dead_edges: Set[Tuple[str, str]] = set()
         last = X
         incoming_values: Dict[str, Any] = {nid: X for nid in ready}
@@ -621,7 +676,7 @@ class AdvancedPipelineRuntime:
                         src_id = active[0][0]
                         raw_val = state.results.get(src_id, out)
                         incoming_values[tgt] = self._apply_edge_conversion(
-                            src_id, tgt, raw_val
+                            src_id, tgt, raw_val, state=state
                         )
                     else:
                         incoming_values[tgt] = {
@@ -664,41 +719,48 @@ class AdvancedPipelineRuntime:
             for nid in batch:
                 st = RuntimeState(
                     values=dict(state.values),
-                    context=dict(state.context),
+                    context=_safe_deepcopy(state.context),
                     results=dict(state.results),
                     branch_choices=dict(state.branch_choices),
                     iteration=state.iteration,
                 )
                 node = node_map[nid]
-                inval = incoming_values.get(nid)
+                inval = _safe_deepcopy(incoming_values.get(nid))
                 result = self._execute_node(node, inval, y, mode, st)
                 local_states.append((nid, result, st))
             for nid, result, st in local_states:
                 state.results[nid] = st.results.get(nid, result)
                 state.values[nid] = result
+                state.conversion_history.extend(st.conversion_history)
                 out[nid] = result
             return out
 
         def job(nid):
             st = RuntimeState(
                 values=dict(state.values),
-                context=copy.deepcopy(state.context),
+                context=_safe_deepcopy(state.context),
                 results=dict(state.results),
+                branch_choices=dict(state.branch_choices),
                 iteration=state.iteration,
             )
             node = node_map[nid]
-            inval = incoming_values.get(nid)
+            inval = _safe_deepcopy(incoming_values.get(nid))
             result = self._execute_node(node, inval, y, mode, st)
-            return nid, result, st.results.get(nid, result)
+            return nid, result, st.results.get(nid, result), st.conversion_history
 
         out = {}
+        ordered_hist: Dict[str, List[Dict[str, Any]]] = {}
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futs = [ex.submit(job, nid) for nid in batch]
             for fut in as_completed(futs):
-                nid, result, stored = fut.result()
+                nid, result, stored, conv_hist = fut.result()
                 state.results[nid] = stored
                 state.values[nid] = result
+                ordered_hist[nid] = conv_hist
                 out[nid] = result
+        for nid in batch:
+            if nid in ordered_hist:
+                state.conversion_history.extend(ordered_hist[nid])
         return out
 
     def _run_branch(self, state: RuntimeState, X: Any, y: Any, mode: str) -> Any:
@@ -712,20 +774,23 @@ class AdvancedPipelineRuntime:
         state.branch_choices["__root__"] = choice
         true_nodes = details.get("true_nodes") or []
         false_nodes = details.get("false_nodes") or []
+        if not true_nodes and not false_nodes:
+            return self._run_graph(state, X, y, mode)
         selected = true_nodes if choice == "true" else false_nodes
         node_map = self._node_map()
         last = X
-        if selected:
-            for idx, nid in enumerate(selected):
-                if idx > 0:
-                    last = self._apply_edge_conversion(selected[idx - 1], nid, last)
-                last = self._execute_node(node_map[nid], last, y, mode, state)
-        else:
-            return self._run_graph(state, X, y, mode)
+        for idx, nid in enumerate(selected):
+            if idx > 0:
+                last = self._apply_edge_conversion(
+                    selected[idx - 1], nid, last, state=state
+                )
+            last = self._execute_node(node_map[nid], last, y, mode, state)
         join_id = details.get("join")
         if join_id:
             if selected:
-                last = self._apply_edge_conversion(selected[-1], join_id, last)
+                last = self._apply_edge_conversion(
+                    selected[-1], join_id, last, state=state
+                )
             last = self._execute_node(node_map[join_id], last, y, mode, state)
         return last
 
@@ -736,20 +801,24 @@ class AdvancedPipelineRuntime:
             return self._run_graph(state, X, y, mode)
         node_map = self._node_map()
         results = {}
+        branch_conv: Dict[int, List[Dict[str, Any]]] = {}
 
         def run_branch(idx, node_ids):
             st = RuntimeState(
                 values=dict(state.values),
-                context=copy.deepcopy(state.context),
+                context=_safe_deepcopy(state.context),
                 results={},
+                branch_choices=dict(state.branch_choices),
                 iteration=state.iteration,
             )
-            last = X
+            last = _safe_deepcopy(X)
             for pos, nid in enumerate(node_ids):
                 if pos > 0:
-                    last = self._apply_edge_conversion(node_ids[pos - 1], nid, last)
+                    last = self._apply_edge_conversion(
+                        node_ids[pos - 1], nid, last, state=st
+                    )
                 last = self._execute_node(node_map[nid], last, y, mode, st)
-            return idx, last, st.results
+            return idx, last, st.results, st.conversion_history
 
         if self.parallel_workers > 0:
             with ThreadPoolExecutor(max_workers=self.parallel_workers) as ex:
@@ -757,17 +826,25 @@ class AdvancedPipelineRuntime:
                     ex.submit(run_branch, i, br) for i, br in enumerate(branches)
                 ]
                 for fut in as_completed(futs):
-                    idx, last, res = fut.result()
+                    idx, last, res, conv_hist = fut.result()
                     results[idx] = last
+                    branch_conv[idx] = conv_hist
                     state.results.update({f"branch{idx}.{k}": v for k, v in res.items()})
         else:
             for i, br in enumerate(branches):
-                idx, last, res = run_branch(i, br)
+                idx, last, res, conv_hist = run_branch(i, br)
                 results[idx] = last
+                branch_conv[idx] = conv_hist
                 state.results.update({f"branch{idx}.{k}": v for k, v in res.items()})
+
+        for i in range(len(branches)):
+            if i in branch_conv:
+                state.conversion_history.extend(branch_conv[i])
 
         join_id = details.get("join")
         merged = [results[i] for i in range(len(branches))]
         if join_id:
-            return self._execute_node(node_map[join_id], merged, y, mode, state)
+            return self._execute_node(
+                node_map[join_id], _ParallelJoinInput(merged), y, mode, state
+            )
         return merged

@@ -384,9 +384,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
 
         # Bipartite 2-coloring of component graph
         comp_color: Dict[str, Optional[int]] = {}
+        comp_cc: Dict[str, int] = {}
         free_components: List[Tuple[int, int]] = []
         fixed_a = 0
         fixed_b = 0
+        cc_idx = 0
 
         from collections import deque
 
@@ -394,8 +396,10 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             if root in comp_color:
                 continue
             # BFS connected component of components
+            cc_idx += 1
             queue = deque([root])
             comp_color[root] = 0
+            comp_cc[root] = cc_idx
             cc_nodes = [root]
             bipartite_ok = True
             while queue:
@@ -403,8 +407,8 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
                 for nxt in comp_adj[cur]:
                     if nxt not in comp_color:
                         comp_color[nxt] = 1 - comp_color[cur]  # type: ignore[operator]
-                        comp_nodes_append = nxt
-                        cc_nodes.append(comp_nodes_append)
+                        comp_cc[nxt] = cc_idx
+                        cc_nodes.append(nxt)
                         queue.append(nxt)
                     elif comp_color[nxt] == comp_color[cur]:
                         bipartite_ok = False
@@ -467,15 +471,26 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
 
         # Check min_cut_weight upper bound & exact small-n check
         min_cut = constraints.get("min_cut_weight")
+        proof_scope = "exact"
         if min_cut is not None and not conflicts:
             req_cut = float(min_cut)
-            # Tight simple upper bound excluding edges forced into same group
+            # 健全な必要条件上界: 同一グループ強制辺を除外し、分離強制された負辺は加算
             max_ub = 0.0
             for u, v, w in edges:
                 ru, rv = find(str(u)), find(str(v))
                 if ru == rv:
                     continue
-                if ru in comp_pinned and rv in comp_pinned and comp_pinned[ru] == comp_pinned[rv]:
+                if ru in comp_pinned and rv in comp_pinned:
+                    if comp_pinned[ru] == comp_pinned[rv]:
+                        continue
+                    # 異なるグループに固定された辺は必ずカットされる
+                    max_ub += w
+                    continue
+                if ru in comp_cc and rv in comp_cc and comp_cc[ru] == comp_cc[rv]:
+                    if comp_color.get(ru) == comp_color.get(rv):
+                        continue
+                    # 同一連結成分で異色なら必ず分離される
+                    max_ub += w
                     continue
                 if w > 0:
                     max_ub += w
@@ -483,6 +498,7 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
                 conflicts.append(
                     f"min_cut_weight={req_cut} exceeds maximum achievable cut weight ({max_ub})"
                 )
+                proof_scope = "necessary_bound_violated"
             elif n_nodes <= 14:
                 # Exact check on small graphs
                 tmp_prob = MaxCutProblem(
@@ -496,11 +512,22 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
                     conflicts.append(
                         f"no partition achieves min_cut_weight={req_cut} while satisfying structural constraints"
                     )
+                proof_scope = "exact"
+            else:
+                proof_scope = "necessary_bound_passed_unverified"
 
-        structurally_feasible = len(conflicts) == 0
-        reason = "ok" if structurally_feasible else "; ".join(dict.fromkeys(conflicts))
+        if conflicts:
+            structurally_feasible: Optional[bool] = False
+            reason = "; ".join(dict.fromkeys(conflicts))
+        elif proof_scope == "necessary_bound_passed_unverified":
+            structurally_feasible = None
+            reason = "necessary bounds passed, but exact feasibility is unverified for n > 14"
+        else:
+            structurally_feasible = True
+            reason = "ok"
         return {
             "structurally_feasible": structurally_feasible,
+            "proof_scope": proof_scope,
             "conflicts": list(dict.fromkeys(conflicts)),
             "reason": reason,
         }
@@ -623,13 +650,23 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             and (result.feasibility is not False)
             and bool(biz_cons["feasible"])
         )
-        structurally_feasible = bool(feas_info["structurally_feasible"])
+        raw_struct = feas_info["structurally_feasible"]
         if overall_feasible:
+            structurally_feasible: Optional[bool] = True
             feasibility_status = "feasible"
-        elif not structurally_feasible:
+            proof_scope = "witness"
+        elif raw_struct is False:
+            structurally_feasible = False
             feasibility_status = "problem_structurally_infeasible"
+            proof_scope = str(feas_info.get("proof_scope") or "exact")
+        elif raw_struct is None:
+            structurally_feasible = None
+            feasibility_status = "solver_no_feasible_solution_found_feasibility_unverified"
+            proof_scope = str(feas_info.get("proof_scope") or "necessary_bound_passed_unverified")
         else:
+            structurally_feasible = True
             feasibility_status = "solver_no_feasible_solution_found"
+            proof_scope = str(feas_info.get("proof_scope") or "exact")
 
         enforced = bool(getattr(problem, "enforce_constraints", False))
         enforcement_mode = (
@@ -649,7 +686,7 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         violations = biz_cons["violations"] + [
             str(v) for v in (reeval.get("constraints", {}).get("violations") or [])
         ]
-        if not structurally_feasible:
+        if structurally_feasible is False:
             for cmsg in feas_info["conflicts"]:
                 if cmsg not in violations:
                     violations.append(cmsg)
@@ -670,6 +707,7 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
                 "enforcement_mode": enforcement_mode,
                 "problem_structurally_feasible": structurally_feasible,
                 "feasibility_status": feasibility_status,
+                "feasibility_proof_scope": proof_scope,
                 "structural_conflicts": list(feas_info["conflicts"]),
                 "checks": biz_cons["checks"],
                 "violations": violations,

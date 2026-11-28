@@ -387,7 +387,8 @@ class ApplicationAdapter(ABC):
             output_schema=self.output_contract.to_schema_dict(),
             dependencies=deps,
             execution_requirements={
-                "python": f">={sys.version_info.major}.{sys.version_info.minor}",
+                "python": ">=3.8",
+                "saved_with_python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
                 "qudas_version": qudas.__version__,
                 "schema_version": self.schema_version,
                 "model_schema_version": SCHEMA_VERSION,

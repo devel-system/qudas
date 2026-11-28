@@ -705,6 +705,15 @@ class QdPipeline(QdBaseEstimator):
                             getattr(step_instance, "algorithm_params", {}) or {}
                         ),
                     }
+                elif raw_params is None and hasattr(step_instance, "adapter_id"):
+                    raw_params = {
+                        "adapter_id": getattr(step_instance, "adapter_id"),
+                        "adapter_params": dict(
+                            getattr(step_instance, "adapter_params", {}) or {}
+                        ),
+                    }
+                    if getattr(step_instance, "app_input", None) is not None:
+                        raw_params["app_input"] = getattr(step_instance, "app_input")
                 io_c = resolve_step_io_contract(step_instance)
                 model.add_node(
                     step_name,

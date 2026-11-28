@@ -211,13 +211,20 @@ class RegisteredAlgorithmStep(OptimizerStep):
         from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
 
         problem = _unwrap_problem_candidate(X, self)
+        io_c = self.io_contract
+        if io_c is not None:
+            io_c.assert_valid_input(problem, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})")
         if self.algorithm_id in ALGORITHM_CLASS_REGISTRY:
             alg_cls = ALGORITHM_CLASS_REGISTRY[self.algorithm_id]
             alg = alg_cls(**self.algorithm_params)
-            return alg.run(problem)
-        spec = get_algorithm(self.algorithm_id)
-        pkg = AlgorithmPackage.from_spec(spec, parameters=self.algorithm_params)
-        return pkg.run(problem)
+            res = alg.run(problem)
+        else:
+            spec = get_algorithm(self.algorithm_id)
+            pkg = AlgorithmPackage.from_spec(spec, parameters=self.algorithm_params)
+            res = pkg.run(problem)
+        if io_c is not None:
+            io_c.assert_valid_output(res, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})")
+        return res
 
 
 @register_builtin("qudas.application.encode")
@@ -274,14 +281,23 @@ class ApplicationEncodeStep(OptimizerStep):
 
         candidate = X.data if isinstance(X, ArtifactBase) else X
         if candidate is None:
-            candidate = self.app_input if self.app_input is not None else ctx.get("application_input")
+            params_dict = ctx.get("params") if isinstance(ctx.get("params"), dict) else {}
+            candidate = (
+                self.app_input
+                if self.app_input is not None
+                else (ctx.get("application_input") or params_dict.get("application_input"))
+            )
         problem = adapter.to_problem(candidate)
         app_state = ctx.setdefault("application_state", {})
-        app_state[self.adapter_id] = {
+        state_entry = {
             "app_input": candidate,
             "problem": problem,
         }
+        app_state[self.adapter_id] = state_entry
         ctx["problem"] = problem
+        if isinstance(ctx.get("params"), dict):
+            ctx["params"].setdefault("application_state", {})[self.adapter_id] = state_entry
+            ctx["params"]["problem"] = problem
         return problem
 
 
@@ -334,12 +350,21 @@ class ApplicationDecodeStep(OptimizerStep):
         ctx = self.get_context() if hasattr(self, "get_context") else {}
         if not isinstance(ctx, dict):
             ctx = getattr(self, "global_params", None) or {}
-        app_state = (ctx.get("application_state") or {}).get(self.adapter_id, {})
-        problem = app_state.get("problem") or ctx.get("problem")
+        params_dict = ctx.get("params") if isinstance(ctx.get("params"), dict) else {}
+        app_state = (
+            (ctx.get("application_state") or {}).get(self.adapter_id)
+            or (params_dict.get("application_state") or {}).get(self.adapter_id)
+            or {}
+        )
+        problem = app_state.get("problem") or ctx.get("problem") or params_dict.get("problem")
         app_input = (
             app_state.get("app_input")
             if app_state.get("app_input") is not None
-            else (self.app_input if self.app_input is not None else ctx.get("application_input"))
+            else (
+                self.app_input
+                if self.app_input is not None
+                else (ctx.get("application_input") or params_dict.get("application_input"))
+            )
         )
         return adapter.from_result(X, app_input=app_input, problem=problem)
 

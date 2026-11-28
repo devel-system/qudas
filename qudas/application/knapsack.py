@@ -271,12 +271,27 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 for i, nm in enumerate(names)
                 if nm not in exc_set and (values[i] > 0 or nm in req_set)
             )
+            if max_items is not None:
+                req_sum = sum(values[name_to_idx[nm]] for nm in req_set)
+                rem_slots = max(0, int(max_items) - len(req_set))
+                cand_pos = sorted(
+                    (
+                        values[i]
+                        for i, nm in enumerate(names)
+                        if nm not in exc_set and nm not in req_set and values[i] > 0
+                    ),
+                    reverse=True,
+                )
+                ub_val = min(ub_val, req_sum + sum(cand_pos[:rem_slots]))
             if ub_val < float(min_val) - 1e-9:
                 conflicts.append(
                     f"min_total_value ({float(min_val)}) exceeds upper bound ({ub_val})"
                 )
 
-        if not conflicts and len(items) <= 14:
+        proof_scope = "exact"
+        if conflicts:
+            proof_scope = "necessary_bound_violated" if len(items) > 14 else "exact"
+        elif len(items) <= 14:
             biz: Dict[str, Any] = {}
             if req_set:
                 biz["required_indices"] = [name_to_idx[nm] for nm in req_set]
@@ -298,12 +313,28 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 conflicts.append(
                     "no subset satisfies capacity and all business constraints simultaneously"
                 )
+            proof_scope = "exact"
+        else:
+            # len(items) > 14: 空集合が実行可能（required なし・min_total_value なし・capacity >= 0）なら厳密に実行可能
+            if not req_set and min_val is None and float(capacity) >= -1e-9:
+                proof_scope = "exact"
+            else:
+                proof_scope = "necessary_bound_passed_unverified"
 
-        ok = len(conflicts) == 0
+        if conflicts:
+            structurally_feasible: Optional[bool] = False
+            reason = "; ".join(dict.fromkeys(conflicts))
+        elif proof_scope == "necessary_bound_passed_unverified":
+            structurally_feasible = None
+            reason = "necessary bounds passed, but exact feasibility is unverified for n > 14"
+        else:
+            structurally_feasible = True
+            reason = "ok"
         return {
-            "structurally_feasible": ok,
+            "structurally_feasible": structurally_feasible,
+            "proof_scope": proof_scope,
             "conflicts": list(dict.fromkeys(conflicts)),
-            "reason": "ok" if ok else "; ".join(dict.fromkeys(conflicts)),
+            "reason": reason,
         }
 
     def _evaluate_business_constraints(
@@ -431,13 +462,23 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
             and (result.feasibility is not False)
             and bool(biz_cons["feasible"])
         )
-        structurally_feasible = bool(feas_info["structurally_feasible"])
+        raw_struct = feas_info["structurally_feasible"]
         if overall_feasible:
+            structurally_feasible: Optional[bool] = True
             feasibility_status = "feasible"
-        elif not structurally_feasible:
+            proof_scope = "witness"
+        elif raw_struct is False:
+            structurally_feasible = False
             feasibility_status = "problem_structurally_infeasible"
+            proof_scope = str(feas_info.get("proof_scope") or "exact")
+        elif raw_struct is None:
+            structurally_feasible = None
+            feasibility_status = "solver_no_feasible_solution_found_feasibility_unverified"
+            proof_scope = str(feas_info.get("proof_scope") or "necessary_bound_passed_unverified")
         else:
+            structurally_feasible = True
             feasibility_status = "solver_no_feasible_solution_found"
+            proof_scope = str(feas_info.get("proof_scope") or "exact")
 
         enforced = bool(getattr(problem, "enforce_constraints", False))
         if enforced:
@@ -447,7 +488,16 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         else:
             enforcement_mode = "capacity_only_in_problem"
 
-        is_exact_alg = result.algorithm in ("classical.exact", "annealing.dimod_exact")
+        integer_qubo_weights = (
+            all(abs(w - round(w)) <= 1e-9 for w in problem.weights)
+            and abs(problem.capacity - round(problem.capacity)) <= 1e-9
+        )
+        if result.algorithm == "classical.exact":
+            is_exact_alg = True
+        elif result.algorithm == "annealing.dimod_exact":
+            is_exact_alg = integer_qubo_weights
+        else:
+            is_exact_alg = False
         constrained_optimal_certified = bool(overall_feasible and is_exact_alg)
 
         reported_obj = (
@@ -461,7 +511,7 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
             vs = str(v)
             if vs not in violations:
                 violations.append(vs)
-        if not structurally_feasible:
+        if structurally_feasible is False:
             for cmsg in feas_info["conflicts"]:
                 if cmsg not in violations:
                     violations.append(cmsg)
@@ -480,6 +530,7 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 "enforcement_mode": enforcement_mode,
                 "problem_structurally_feasible": structurally_feasible,
                 "feasibility_status": feasibility_status,
+                "feasibility_proof_scope": proof_scope,
                 "structural_conflicts": list(feas_info["conflicts"]),
                 "checks": biz_cons["checks"],
                 "violations": violations,
