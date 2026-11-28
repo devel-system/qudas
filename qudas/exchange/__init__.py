@@ -14,6 +14,7 @@ from .gate_io import (
     import_openqasm,
     export_qiskit,
     export_openqasm2,
+    export_openqasm3,
     port_gate,
     openqasm3_capability_report,
 )
@@ -46,6 +47,7 @@ __all__ = [
     "import_openqasm",
     "export_qiskit",
     "export_openqasm2",
+    "export_openqasm3",
     "port_gate",
     "openqasm3_capability_report",
     "port_annealing",

@@ -299,6 +299,27 @@ class ConversionGraph:
                             dropped_constant += float(getattr(bqm_pq, "offset", 0.0) or 0.0)
                     except Exception:  # noqa: BLE001
                         pass
+                elif edge.source == "amplify" and hasattr(current, "as_dict"):
+                    try:
+                        dropped_constant += float(current.as_dict().get((), 0.0) or 0.0)
+                    except Exception:  # noqa: BLE001
+                        pass
+                elif edge.source == "sympy":
+                    try:
+                        import sympy  # type: ignore
+
+                        if isinstance(current, sympy.core.expr.Expr):
+                            cdict = sympy.expand(current).as_coefficients_dict()
+                            dropped_constant += float(cdict.get(1, 0.0) or 0.0)
+                    except Exception:  # noqa: BLE001
+                        pass
+                elif edge.source == "pulp":
+                    try:
+                        dropped_constant += float(
+                            getattr(getattr(current, "objective", None), "constant", 0.0) or 0.0
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
             current = edge.converter(current)
 
         details = path.to_dict()

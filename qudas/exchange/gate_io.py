@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+import ast
+import math
+import operator
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 from qudas.model.conversion import ConversionError, ConversionReport
 from qudas.model.schema import ConversionKind
@@ -13,17 +17,281 @@ from .capabilities import (
     list_openqasm3_features,
 )
 
+_SAFE_BINOPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Pow: operator.pow,
+}
+_SAFE_UNARYOPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+_SAFE_CONSTS = {
+    "pi": math.pi,
+    "tau": math.tau,
+    "e": math.e,
+}
+
+
+def _eval_qasm3_angle(expr_text: str) -> float:
+    node = ast.parse(expr_text.strip(), mode="eval").body
+
+    def _eval(n: ast.AST) -> float:
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            val = float(n.value)
+        elif isinstance(n, ast.Name) and n.id in _SAFE_CONSTS:
+            val = float(_SAFE_CONSTS[n.id])
+        elif isinstance(n, ast.BinOp) and type(n.op) in _SAFE_BINOPS:
+            val = float(_SAFE_BINOPS[type(n.op)](_eval(n.left), _eval(n.right)))
+        elif isinstance(n, ast.UnaryOp) and type(n.op) in _SAFE_UNARYOPS:
+            val = float(_SAFE_UNARYOPS[type(n.op)](_eval(n.operand)))
+        else:
+            raise ValueError(f"Unsupported numeric expression in OpenQASM3: {expr_text!r}")
+        if not math.isfinite(val):
+            raise ValueError(f"Non-finite OpenQASM3 parameter: {expr_text!r}")
+        return val
+
+    return _eval(node)
+
+
+def _strip_qasm_comments(qasm: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", qasm, flags=re.DOTALL)
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def _split_top_level(text: str, sep: str = ",") -> List[str]:
+    parts: List[str] = []
+    depth = 0
+    buf: List[str] = []
+    for ch in text:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        if ch == sep and depth == 0:
+            item = "".join(buf).strip()
+            if item:
+                parts.append(item)
+            buf = []
+        else:
+            buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def _parse_openqasm3_subset(qasm: str):
+    """依存不足環境 (qiskit-qasm3-import 未導入) 向け OpenQASM 3 サブセットパーサ。
+
+    OPENQASM3_FEATURE_CAPABILITIES で宣言された範囲のみ受理し、
+    制御構文・サブルーチン・動的制御は ConversionError(UNSUPPORTED) で拒否する。
+    """
+    from qiskit import QuantumCircuit  # type: ignore
+
+    cleaned = _strip_qasm_comments(qasm)
+    qasm_l = cleaned.lower()
+
+    # 追加の動的制御 / 未対応宣言チェック
+    unsupported_tokens = (
+        ("reset ", "reset"),
+        ("if (", "classical_control"),
+        ("if(", "classical_control"),
+        ("while ", "classical_control"),
+        ("while(", "classical_control"),
+        ("switch ", "classical_control"),
+        ("for ", "classical_control"),
+        ("def ", "subroutines"),
+        ("defcal", "pulse_calibrations"),
+        ("extern ", "extern"),
+    )
+    for tok, feat in unsupported_tokens:
+        if tok in qasm_l:
+            raise ConversionError(
+                f"OpenQASM3 feature not supported: {feat}",
+                ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported feature: {feat}"),
+            )
+
+    # レジスタ宣言と命令を順番に収集
+    statements = [s.strip() for s in cleaned.split(";") if s.strip()]
+    qregs: Dict[str, Tuple[int, int]] = {}
+    cregs: Dict[str, Tuple[int, int]] = {}
+    total_q = 0
+    total_c = 0
+    ops: List[Tuple[str, Any]] = []
+
+    def _resolve_reg_arg(arg: str, regs: Dict[str, Tuple[int, int]]) -> List[int]:
+        arg = arg.strip()
+        m_idx = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", arg)
+        if m_idx:
+            name, idx_s = m_idx.group(1), int(m_idx.group(2))
+            if name not in regs:
+                raise ConversionError(
+                    f"Unknown register {name!r} in OpenQASM3",
+                    ConversionReport.unsupported("openqasm3", "qiskit", f"unknown register {name}"),
+                )
+            base, size = regs[name]
+            if idx_s < 0 or idx_s >= size:
+                raise ConversionError(
+                    f"Register index out of bounds: {arg}",
+                    ConversionReport.unsupported("openqasm3", "qiskit", f"index out of bounds: {arg}"),
+                )
+            return [base + idx_s]
+        if arg in regs:
+            base, size = regs[arg]
+            return [base + i for i in range(size)]
+        raise ConversionError(
+            f"Unsupported operand in OpenQASM3: {arg!r}",
+            ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported operand: {arg}"),
+        )
+
+    for stmt in statements:
+        low = stmt.lower()
+        if low.startswith("openqasm"):
+            ver_m = re.match(r"openqasm\s+([0-9]+(?:\.[0-9]+)?)", low)
+            if ver_m and not ver_m.group(1).startswith("3"):
+                raise ConversionError(
+                    f"Expected OpenQASM 3 header, got {stmt!r}",
+                    ConversionReport.unsupported("openqasm3", "qiskit", stmt),
+                )
+            continue
+        if low.startswith("include "):
+            continue
+
+        # qubit[n] q / qubit q / qreg q[n]
+        m_q = re.fullmatch(r"qubit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt)
+        if not m_q:
+            m_q = re.fullmatch(r"qreg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt)
+            if m_q:
+                name = m_q.group(1)
+                size = int(m_q.group(2))
+                qregs[name] = (total_q, size)
+                total_q += size
+                continue
+        else:
+            size = int(m_q.group(1)) if m_q.group(1) is not None else 1
+            name = m_q.group(2)
+            qregs[name] = (total_q, size)
+            total_q += size
+            continue
+
+        # bit[n] c / bit c / creg c[n]
+        m_c = re.fullmatch(r"bit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt)
+        if not m_c:
+            m_c = re.fullmatch(r"creg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt)
+            if m_c:
+                name = m_c.group(1)
+                size = int(m_c.group(2))
+                cregs[name] = (total_c, size)
+                total_c += size
+                continue
+        else:
+            size = int(m_c.group(1)) if m_c.group(1) is not None else 1
+            name = m_c.group(2)
+            cregs[name] = (total_c, size)
+            total_c += size
+            continue
+
+        # c = measure q  / c[i] = measure q[j]
+        m_meas_assign = re.fullmatch(r"(.+?)\s*=\s*measure\s+(.+)", stmt)
+        if m_meas_assign:
+            c_idx = _resolve_reg_arg(m_meas_assign.group(1), cregs)
+            q_idx = _resolve_reg_arg(m_meas_assign.group(2), qregs)
+            if len(c_idx) != len(q_idx):
+                raise ConversionError(
+                    f"Measure register width mismatch: {stmt!r}",
+                    ConversionReport.unsupported("openqasm3", "qiskit", "measure width mismatch"),
+                )
+            ops.append(("measure", list(zip(q_idx, c_idx))))
+            continue
+
+        # measure q -> c / measure q[j] -> c[i]
+        m_meas_arrow = re.fullmatch(r"measure\s+(.+?)\s*->\s*(.+)", stmt)
+        if m_meas_arrow:
+            q_idx = _resolve_reg_arg(m_meas_arrow.group(1), qregs)
+            c_idx = _resolve_reg_arg(m_meas_arrow.group(2), cregs)
+            if len(c_idx) != len(q_idx):
+                raise ConversionError(
+                    f"Measure register width mismatch: {stmt!r}",
+                    ConversionReport.unsupported("openqasm3", "qiskit", "measure width mismatch"),
+                )
+            ops.append(("measure", list(zip(q_idx, c_idx))))
+            continue
+
+        # barrier / barrier q[0], q[1]
+        if low == "barrier" or re.match(r"barrier\s+", low):
+            arg_str = stmt[len("barrier") :].strip()
+            if not arg_str:
+                ops.append(("barrier", []))
+            else:
+                q_list: List[int] = []
+                for a in _split_top_level(arg_str):
+                    q_list.extend(_resolve_reg_arg(a, qregs))
+                ops.append(("barrier", q_list))
+            continue
+
+        # gate_name(p1, ...) arg1, arg2
+        m_gate = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s+(.+)", stmt)
+        if not m_gate:
+            raise ConversionError(
+                f"Unsupported OpenQASM3 statement: {stmt!r}",
+                ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported statement: {stmt}"),
+            )
+        gname = m_gate.group(1).lower()
+        params_str = m_gate.group(2)
+        args_str = m_gate.group(3)
+        params = [_eval_qasm3_angle(p) for p in _split_top_level(params_str)] if params_str else []
+        arg_groups = [_resolve_reg_arg(a, qregs) for a in _split_top_level(args_str)]
+        ops.append(("gate", (gname, params, arg_groups)))
+
+    qc = QuantumCircuit(total_q, total_c) if total_c > 0 else QuantumCircuit(total_q)
+    single_0p = {"id", "x", "y", "z", "h", "s", "sdg", "t", "tdg", "sx"}
+    single_1p = {"rx", "ry", "rz", "p", "phase"}
+    two_0p = {"cx", "cy", "cz", "swap"}
+
+    for kind, payload in ops:
+        if kind == "measure":
+            for qi, ci in payload:
+                qc.measure(qi, ci)
+        elif kind == "barrier":
+            if payload:
+                qc.barrier(*payload)
+            else:
+                qc.barrier()
+        elif kind == "gate":
+            gname, params, arg_groups = payload
+            if gname in single_0p and not params and len(arg_groups) == 1:
+                for q_idx in arg_groups[0]:
+                    getattr(qc, gname)(q_idx)
+            elif gname in single_1p and len(params) == 1 and len(arg_groups) == 1:
+                fn = getattr(qc, "p" if gname == "phase" else gname)
+                for q_idx in arg_groups[0]:
+                    fn(params[0], q_idx)
+            elif gname == "u" and len(params) == 3 and len(arg_groups) == 1:
+                for q_idx in arg_groups[0]:
+                    qc.u(params[0], params[1], params[2], q_idx)
+            elif gname in two_0p and not params and len(arg_groups) == 2 and len(arg_groups[0]) == len(arg_groups[1]):
+                for q0, q1 in zip(arg_groups[0], arg_groups[1]):
+                    getattr(qc, gname)(q0, q1)
+            else:
+                raise ConversionError(
+                    f"Unsupported OpenQASM3 gate or arity: {gname}",
+                    ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported gate: {gname}"),
+                )
+
+    return qc
+
 
 def loads_openqasm3(qasm: str):
-    """OpenQASM 3 文字列 → Qiskit QuantumCircuit（外部パーサ優先）。
+    """OpenQASM 3 文字列 → Qiskit QuantumCircuit（外部パーサ優先、未導入時はサブセットパーサ）。
 
     対応範囲は capabilities.OPENQASM3_FEATURE_CAPABILITIES を参照。
-    Classical control / dynamic circuits は拒否または警告対象。
+    Classical control / dynamic circuits は拒否する。
     """
     qasm_l = qasm.lstrip().lower()
-    if "openqasm 3" not in qasm_l and "openqasm3" not in qasm_l:
-        # 明示バージョン無しでも qasm3 ローダを試す
-        pass
 
     # 未対応構文の事前チェック（厳密パーサではない）
     forbidden = []
@@ -31,6 +299,7 @@ def loads_openqasm3(qasm: str):
     for token, feat in (
         ("reset ", "reset"),
         ("if (", "classical_control"),
+        ("if(", "classical_control"),
         ("while ", "classical_control"),
         ("switch ", "classical_control"),
     ):
@@ -53,21 +322,11 @@ def loads_openqasm3(qasm: str):
         from qiskit import qasm3  # type: ignore
 
         return qasm3.loads(qasm)
-    except ImportError as exc:
-        raise ConversionError(
-            "qiskit.qasm3 is required for OpenQASM3 import",
-            ConversionReport.unsupported(
-                "openqasm3", "qiskit", "install qiskit with qasm3 support"
-            ),
-        ) from exc
+    except ImportError:
+        return _parse_openqasm3_subset(qasm)
     except Exception as exc:
         if exc.__class__.__name__ == "MissingOptionalLibraryError":
-            raise ConversionError(
-                f"Optional dependency required for OpenQASM3 import: {exc}",
-                ConversionReport.unsupported(
-                    "openqasm3", "qiskit", "install qiskit-qasm3-import"
-                ),
-            ) from exc
+            return _parse_openqasm3_subset(qasm)
         raise ConversionError(
             f"Failed to parse OpenQASM3: {exc}",
             ConversionReport(
@@ -77,6 +336,19 @@ def loads_openqasm3(qasm: str):
                 success=False,
                 message=str(exc),
             ),
+        ) from exc
+
+
+def dumps_openqasm3(qc: Any) -> str:
+    """Qiskit QuantumCircuit → OpenQASM 3 文字列。"""
+    try:
+        from qiskit import qasm3  # type: ignore
+
+        return qasm3.dumps(qc)
+    except Exception as exc:
+        raise ConversionError(
+            f"Failed to export OpenQASM3: {exc}",
+            ConversionReport.unsupported("qiskit", "openqasm3", str(exc)),
         ) from exc
 
 
@@ -106,7 +378,6 @@ def import_openqasm(qasm: str, version: Optional[int] = None):
         try:
             return graph_convert(text, "openqasm2", "qd_algorithm_ir")
         except ConversionError:
-            # ヘッダ誤認の救済: 3 を試す
             if "openqasm 3" in header:
                 return graph_convert(text, "openqasm3", "qd_algorithm_ir")
             raise
@@ -138,6 +409,12 @@ def export_qiskit(algorithm_ir: Any):
 def export_openqasm2(algorithm_ir: Any) -> Tuple[str, ConversionReport]:
     ensure_graph_initialized()
     return graph_convert(algorithm_ir, "qd_algorithm_ir", "openqasm2")
+
+
+def export_openqasm3(algorithm_ir: Any) -> Tuple[str, ConversionReport]:
+    """QdAlgorithmIR → OpenQASM 3 文字列。"""
+    ensure_graph_initialized()
+    return graph_convert(algorithm_ir, "qd_algorithm_ir", "openqasm3")
 
 
 def port_gate(source_obj: Any, source_format: str, target_format: str):

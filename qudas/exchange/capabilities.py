@@ -32,8 +32,10 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("qd_algorithm_ir", "qiskit", ConversionKind.LOSSLESS, True, "Supported gates subset"),
     ConversionCapability("qd_algorithm_ir", "openqasm2", ConversionKind.LOSSLESS, True, "via to_qiskit().qasm()"),
     ConversionCapability("qiskit", "openqasm2", ConversionKind.LOSSLESS, True, "QuantumCircuit.qasm()"),
-    ConversionCapability("openqasm3", "qiskit", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 loads; subset only"),
-    ConversionCapability("openqasm3", "qd_algorithm_ir", ConversionKind.APPROXIMATE, True, "via openqasm3->qiskit->IR"),
+    ConversionCapability("openqasm3", "qiskit", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 loads or strict subset fallback"),
+    ConversionCapability("openqasm3", "qd_algorithm_ir", ConversionKind.APPROXIMATE, True, "via openqasm3->qiskit->IR (subset only)"),
+    ConversionCapability("qiskit", "openqasm3", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 dumps; static subset"),
+    ConversionCapability("qd_algorithm_ir", "openqasm3", ConversionKind.APPROXIMATE, True, "via to_qiskit() + qasm3.dumps; static subset"),
     ConversionCapability("qir", "qd_algorithm_ir", ConversionKind.UNSUPPORTED, False, "Adapter contract only; no parser"),
     ConversionCapability("qubo", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM vartype change (exact energy)"),
     ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
@@ -50,8 +52,16 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("gate_input", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "Single-block QdGateInput -> QdAlgorithmIR"),
     ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
     ConversionCapability("annealing_ir", "amplify", ConversionKind.LOSSLESS, True, "requires amplify (with offset)"),
+    ConversionCapability("amplify", "annealing_ir", ConversionKind.LOSSLESS, True, "requires amplify; preserves constant offset"),
+    ConversionCapability("amplify", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
     ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
     ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("pyqubo", "annealing_ir", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
+    ConversionCapability("annealing_ir", "pyqubo", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
+    ConversionCapability("sympy", "annealing_ir", ConversionKind.LOSSLESS, True, "requires sympy; preserves constant offset"),
+    ConversionCapability("annealing_ir", "sympy", ConversionKind.LOSSLESS, True, "requires sympy; preserves constant offset"),
+    ConversionCapability("pulp", "annealing_ir", ConversionKind.LOSSLESS, True, "requires PuLP; linear + constant offset"),
+    ConversionCapability("annealing_ir", "pulp", ConversionKind.PROBLEM_LEVEL, True, "requires PuLP; linear-only subset (rejects quadratic)"),
     ConversionCapability("gate", "annealing", ConversionKind.UNSUPPORTED, False, "Arbitrary circuits cannot map to QUBO"),
     ConversionCapability("annealing", "gate", ConversionKind.UNSUPPORTED, False, "Use problem-level translation (e.g. QAOA)"),
     ConversionCapability("problem", "qubo", ConversionKind.PROBLEM_LEVEL, True, "via OptimizationProblem.to_model"),
@@ -110,6 +120,14 @@ def _build_converters():
 
     def openqasm3_to_ir(qasm: str):
         return qiskit_to_ir(openqasm3_to_qiskit(qasm))
+
+    def qiskit_to_openqasm3(qc):
+        from qudas.exchange.gate_io import dumps_openqasm3
+
+        return dumps_openqasm3(qc)
+
+    def ir_to_openqasm3(ir):
+        return qiskit_to_openqasm3(ir.to_qiskit())
 
     def qubo_to_annealing_ir(qubo):
         from qudas.annealing import QdAnnealingIR
@@ -241,6 +259,39 @@ def _build_converters():
         bqm = compiled.to_bqm()
         return dimod_to_qubo(bqm)
 
+    def pyqubo_to_annealing_ir(model):
+        from qudas.annealing import QdAnnealingIR
+
+        compiled = model.compile() if hasattr(model, "compile") else model
+        return QdAnnealingIR().from_dimod_bqm(compiled.to_bqm())
+
+    def annealing_ir_to_pyqubo(ir):
+        return ir.to_pyqubo()
+
+    def amplify_to_annealing_ir(poly):
+        from qudas.annealing import QdAnnealingIR
+
+        return QdAnnealingIR().from_amplify(poly)
+
+    def amplify_to_qubo(poly):
+        return dict(amplify_to_annealing_ir(poly).qubo)
+
+    def sympy_to_annealing_ir(expr):
+        from qudas.annealing import QdAnnealingIR
+
+        return QdAnnealingIR().from_sympy(expr)
+
+    def annealing_ir_to_sympy(ir):
+        return ir.to_sympy()
+
+    def pulp_to_annealing_ir(prob):
+        from qudas.annealing import QdAnnealingIR
+
+        return QdAnnealingIR().from_pulp(prob)
+
+    def annealing_ir_to_pulp(ir):
+        return ir.to_pulp()
+
     return {
         ("openqasm2", "qiskit"): openqasm2_to_qiskit,
         ("qiskit", "openqasm2"): qiskit_to_openqasm2,
@@ -250,6 +301,8 @@ def _build_converters():
         ("openqasm2", "qd_algorithm_ir"): openqasm2_to_ir,
         ("openqasm3", "qiskit"): openqasm3_to_qiskit,
         ("openqasm3", "qd_algorithm_ir"): openqasm3_to_ir,
+        ("qiskit", "openqasm3"): qiskit_to_openqasm3,
+        ("qd_algorithm_ir", "openqasm3"): ir_to_openqasm3,
         ("qubo", "annealing_ir"): qubo_to_annealing_ir,
         ("annealing_ir", "qubo"): annealing_ir_to_qubo,
         ("qubo", "dimod_bqm"): qubo_to_dimod,
@@ -267,7 +320,15 @@ def _build_converters():
         ("networkx", "qubo"): networkx_to_qubo,
         ("qubo", "amplify"): qubo_to_amplify,
         ("annealing_ir", "amplify"): annealing_ir_to_amplify,
+        ("amplify", "annealing_ir"): amplify_to_annealing_ir,
+        ("amplify", "qubo"): amplify_to_qubo,
         ("pyqubo", "qubo"): pyqubo_to_qubo,
+        ("pyqubo", "annealing_ir"): pyqubo_to_annealing_ir,
+        ("annealing_ir", "pyqubo"): annealing_ir_to_pyqubo,
+        ("sympy", "annealing_ir"): sympy_to_annealing_ir,
+        ("annealing_ir", "sympy"): annealing_ir_to_sympy,
+        ("pulp", "annealing_ir"): pulp_to_annealing_ir,
+        ("annealing_ir", "pulp"): annealing_ir_to_pulp,
         ("gate", "annealing"): None,
         ("annealing", "gate"): None,
         ("qir", "qd_algorithm_ir"): None,
