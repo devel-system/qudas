@@ -8,7 +8,7 @@ import pytest
 from qudas.algorithms import ClassicalExact, DimodExact, QAOA
 from qudas.api import solve, solve_many
 from qudas.application import MaxCutNetworkPartitionAdapter
-from qudas.core.contract import DataContract, IOLayer, StepIOContract
+from qudas.core.contract import ContractViolationError, DataContract, IOLayer, StepIOContract
 from qudas.model import (
     ConversionKind,
     QdModelEnvelope,
@@ -259,6 +259,21 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
         )
 
         def optimize(self, X=None, y=None):
+            # 0.5 * s0 + 0.5 = x0（定数差 0 の真に Lossless な Ising -> QUBO）
+            return {"linear": {"x0": 0.5}, "quadratic": {}, "offset": 0.5, "vartype": "SPIN"}
+
+    class StepOutShifted(OptimizerStep):
+        io_contract = StepIOContract(
+            DataContract(layer=IOLayer.ALGORITHM, data_kind="any", allow_none=True),
+            DataContract(
+                layer=IOLayer.FRAMEWORK,
+                data_kind="ising",
+                conversion_format="ising",
+            ),
+        )
+
+        def optimize(self, X=None, y=None):
+            # 0.5 * s0 = x0 - 0.5（plain QUBO dict では定数 -0.5 が欠落）
             return {"linear": {"x0": 0.5}, "quadratic": {}, "offset": 0.0, "vartype": "SPIN"}
 
     class StepIn(OptimizerStep):
@@ -280,15 +295,33 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
             )
 
     reg.register("t.out", cls=StepOut)
+    reg.register("t.out_shift", cls=StepOutShifted)
     reg.register("t.in", cls=StepIn)
 
-    # 許可された変換ありエッジ -> conversion_history に記録
+    # 真に定数差ゼロの変換 -> LOSSLESS として conversion_history に記録
     tp = TypedPipeline("conv_audit", registry=reg)
     tp.add_step("s1", "t.out")
     tp.add_step("s2", "t.in")
     tp.connect("s1", "s2", allow_conversion=True)
     res = tp.run(None)
     assert res.provenance["pipeline_conversions"][0]["conversion_kind"] == ConversionKind.LOSSLESS.value
+
+    # 定数項が欠落する Ising -> plain QUBO dict は allow_approximate=False では拒否され、
+    # allow_approximate=True でのみ APPROXIMATE (constant_shift_only) として記録される
+    tp_shift_blocked = TypedPipeline("conv_shift_blocked", registry=reg)
+    tp_shift_blocked.add_step("s1", "t.out_shift")
+    tp_shift_blocked.add_step("s2", "t.in")
+    tp_shift_blocked.connect("s1", "s2", allow_conversion=True, allow_approximate=False)
+    with pytest.raises(ContractViolationError, match="constant-dropping"):
+        tp_shift_blocked.run(None)
+
+    tp_shift_ok = TypedPipeline("conv_shift_ok", registry=reg)
+    tp_shift_ok.add_step("s1", "t.out_shift")
+    tp_shift_ok.add_step("s2", "t.in")
+    tp_shift_ok.connect("s1", "s2", allow_conversion=True, allow_approximate=True)
+    res_shift = tp_shift_ok.run(None)
+    assert res_shift.provenance["pipeline_conversions"][0]["conversion_kind"] == ConversionKind.APPROXIMATE.value
+    assert res_shift.provenance["pipeline_conversions"][0]["semantic_equivalence"] == "constant_shift_only"
 
     # allow_conversion=False の変換ありエッジ -> 拒否
     tp_bad = TypedPipeline("conv_blocked", registry=reg)

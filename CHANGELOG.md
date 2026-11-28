@@ -13,7 +13,29 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.3 を整備完了。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.4 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.4] - 2026-11-28 (local checkpoint, unpublished)
+### Added
+- **統一 I/O Contract・意味保存・実行時ハードニング** (`qudas.core.contract`, `qudas.model.graph`, `qudas.exchange`):
+  - `DataContract.allow_nan` と有限値検査（`NaN`/`Inf` 拒否、`QdAnnealingIR` / 配列 / `QdExperimentResult` 対象）および `unit` / `variable_order` / `provenance` 検証を追加
+  - `ConversionGraph.safe_convert()` / `qudas.exchange.safe_convert()` に `allow_constant_shift: bool = False` を追加し、QUBO 変換で定数項（offset）が欠落する場合は `ConversionKind.APPROXIMATE`（`semantic_equivalence="constant_shift_only"`）へ降格してデフォルトで拒否
+  - `TypedPipeline.add_step()` が `QdAlgorithm` / `AlgorithmStepAdapter` の直接指定をサポートし、非文字列 `type_id` での `TypeError` を明示エラー化
+- **制約最適化・意味検査テスト** (`tests/test_v034_hardening.py`): 異常系 I/O Contract、Parallel/Branch/Join/Sub-pipeline/Loop の状態隔離と再現検証、定数項欠落拒否、MaxCut/Knapsack の構造的実行不可能性判定の健全性を検証
+
+### Fixed
+- **Pipeline Runtime / Model 状態隔離・整合修正** (`qudas.pipeline`):
+  - `AdvancedPipelineRuntime` の Parallel 実行時に単一ブランチが `list` を返しても `_ParallelJoinInput` により正しく識別・集約し、`context` / 入力ペイロードの `deepcopy` 隔離、未選択 Branch の `__skipped_nodes__` 除外、スレッド安全な `conversion_history` 集約を修正
+  - `QdPipelineModel.validate()` の `qudas.subpipeline` 再帰検証、`needs_advanced_runtime()` の `loop_feedback` 検出、`check_environment_compatibility()` の依存抽出、`ApplicationAdapter.build_pipeline_model()` の `python >= 3.8` 互換要件を修正
+  - `QdPipeline.to_model()` の `ApplicationEncodeStep` / `ApplicationDecodeStep` 直列化および `RegisteredAlgorithmStep.optimize()` の `io_contract` 強制を修正
+- **変換・表現の正当性修正** (`qudas.annealing.ir`, `qudas.gate.executor`, `qudas.problem.tsp`):
+  - `QdAnnealingIR.__pow__` の 0 乗・負乗・`bool` 指数、および `from_array()` の 2D 正方行列検証を修正
+  - `QdGateExecutor._block_to_qiskit` の複数量子ビット測定（`clbits=None`）の古典ビット配線を修正
+  - `TSPProblem._build()` の one-hot 制約定数項 `2*n*P` を蓄積し、実行可能巡回路で QUBO エネルギーと巡回路長が一致するよう修正
+- **制約最適化の判定健全性** (`qudas.application.maxcut`, `qudas.application.knapsack`):
+  - 大規模問題（`n > 14`）や全探索未実施ケースで必要条件のみから誤って `structurally_feasible=True/False` と断定せず `None`（未検証）および `proof_scope` を返すよう修正し、二部成分上界・`max_items` 上界と厳密最適性証明条件を厳格化
 
 ---
 
