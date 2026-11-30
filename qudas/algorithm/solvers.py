@@ -97,16 +97,27 @@ _QAOA_INPUT_SCHEMA = make_problem_input_contract(
 QAOA_QISKIT = register_algorithm(
     AlgorithmSpec(
         algorithm_id="qaoa.qiskit",
-        name="QAOA (Qiskit sample)",
-        version="0.1.0",
+        name="QAOA (Qiskit / PennyLane)",
+        version="0.2.0",
         description=(
-            "Sample QAOA for MaxCut using Qiskit Aer. "
-            "This is NOT a complete reproduction of Farhi et al.; "
-            "use for Import/Adapt demonstration."
+            "Gate-based QAOA supporting Qiskit and PennyLane backends via shared "
+            "QUBO->Ising Hamiltonian and QdAlgorithmIR circuit representation."
         ),
         input_schema=_QAOA_INPUT_SCHEMA,
         output_schema=_RESULT_SCHEMA,
-        parameters={"p": 1, "shots": 512, "opt_steps": 20, "lr": 0.4},
+        parameters={
+            "p": 1,
+            "shots": 512,
+            "opt_steps": 20,
+            "lr": 0.4,
+            "seed": None,
+            "backend": "qiskit",
+            "expectation_mode": "shots",
+            "optimizer": "finite_diff",
+            "init_params": None,
+            "problem_scope": "maxcut",
+            "max_qubits": None,
+        },
         parameter_schema={
             "type": "object",
             "properties": {
@@ -115,15 +126,36 @@ QAOA_QISKIT = register_algorithm(
                 "seed": {"type": ["integer", "null"]},
                 "opt_steps": {"type": "integer", "minimum": 1},
                 "lr": {"type": "number"},
+                "backend": {"type": "string", "enum": ["qiskit", "pennylane"]},
+                "expectation_mode": {"type": "string", "enum": ["shots", "exact"]},
+                "optimizer": {
+                    "type": "string",
+                    "enum": ["finite_diff", "cobyla", "powell", "nelder-mead", "spsa"],
+                },
+                "init_params": {"type": ["array", "null"]},
+                "problem_scope": {"type": "string", "enum": ["maxcut", "general_qubo"]},
+                "max_qubits": {"type": ["integer", "null"], "minimum": 1},
             },
         },
         compatible_problems=["maxcut"],
-        required_dependencies=["qiskit", "qiskit-aer"],
+        required_dependencies=["qiskit", "qiskit-aer", "numpy"],
         backend_requirements=["gate", "qiskit"],
         pipeline_model=_sequential_pipeline(
             "qaoa_qiskit",
             "qudas.algorithm.qaoa_qiskit",
-            params={"p": 1, "shots": 512, "opt_steps": 20, "lr": 0.4},
+            params={
+                "p": 1,
+                "shots": 512,
+                "opt_steps": 20,
+                "lr": 0.4,
+                "seed": None,
+                "backend": "qiskit",
+                "expectation_mode": "shots",
+                "optimizer": "finite_diff",
+                "init_params": None,
+                "problem_scope": "maxcut",
+                "max_qubits": None,
+            },
             input_schema=_QAOA_INPUT_SCHEMA,
             output_schema=_RESULT_SCHEMA,
         ),
@@ -131,7 +163,7 @@ QAOA_QISKIT = register_algorithm(
             "title": "A Quantum Approximate Optimization Algorithm",
             "authors": "Farhi, Goldstone, Gutmann",
             "arXiv": "1411.4028",
-            "note": "Sample adaptation only; not a bit-exact reproduction.",
+            "note": "Shared QdAlgorithmIR QUBO->Ising formulation across Qiskit and PennyLane.",
         },
     )
 )

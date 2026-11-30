@@ -148,11 +148,25 @@ class QdAlgorithm:
             semantics=dict(cls.io_semantics),
         )
 
+    def _build_instance_input_contract(self) -> Any:
+        if self.problem_data_kind == "optimization_problem":
+            return make_problem_input_contract(
+                self.compatible_problems,
+                required_attrs=self.required_problem_attrs,
+                semantics=dict(self.io_semantics),
+            )
+        return make_typed_problem_contract(
+            self.compatible_problems,
+            data_kind=self.problem_data_kind,
+            required_attrs=self.required_problem_attrs,
+            semantics=dict(self.io_semantics),
+        )
+
     @property
     def io_contract(self) -> StepIOContract:
         """Algorithm 層の入出力 Contract。"""
         return StepIOContract(
-            input_contract=self._build_input_contract(),
+            input_contract=self._build_instance_input_contract(),
             output_contract=make_experiment_result_contract(),
         )
 
@@ -235,6 +249,18 @@ class QdAlgorithm:
             node_params = self.get_parameters()
         deps = list(self.required_dependencies or self.spec.required_dependencies)
         env_info = collect_execution_environment(deps)
+        caps: Dict[str, Any] = {
+            "algorithm_id": self.algorithm_id,
+            "supported_problems": list(self.compatible_problems),
+            "backend_requirements": list(self.backend_requirements),
+            "required_dependencies": list(deps),
+        }
+        backend_val = getattr(self, "backend", None)
+        if isinstance(backend_val, str) and backend_val:
+            caps["required_backend"] = backend_val
+        max_q_val = getattr(self, "max_qubits", None)
+        if isinstance(max_q_val, int) and max_q_val > 0:
+            caps["max_qubits_supported"] = int(max_q_val)
         model = QdPipelineModel(
             name=name or self.algorithm_id.replace(".", "_"),
             control_flow=ControlFlowSpec(kind="sequential"),
@@ -249,12 +275,7 @@ class QdAlgorithm:
                 "dependency_versions": env_info["packages"],
                 "algorithm_id": self.algorithm_id,
             },
-            backend_capabilities={
-                "algorithm_id": self.algorithm_id,
-                "supported_problems": list(self.compatible_problems),
-                "backend_requirements": list(self.backend_requirements),
-                "required_dependencies": list(deps),
-            },
+            backend_capabilities=caps,
         )
         model.add_node(
             node_id,

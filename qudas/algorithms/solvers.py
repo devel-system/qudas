@@ -78,10 +78,12 @@ class DimodExact(QdAlgorithm):
 
 @register_algorithm_class
 class QAOA(QdAlgorithm):
-    """MaxCut 向けサンプル QAOA（`qaoa.qiskit` ラッパー）。
+    """Qiskit / PennyLane 両対応の QAOA (``qaoa.qiskit``)。
 
-    既存の Qiskit Aer サンプル runner をラップした実装であり、
-    Farhi et al. (arXiv:1411.4028) の完全な論文再現ではありません。
+    ``QdAlgorithmIR`` を介して Qiskit と PennyLane で同一の Ising ハミルトニアン・
+    回路構造（初期 ``|+>^n`` 状態、各層 ``exp(-i gamma H_C)`` と ``exp(-i beta H_M)``）を
+    共有し、有限ショット測定（``expectation_mode="shots"``）または厳密期待値
+    （``expectation_mode="exact"``）により最適化する。
 
     Parameters
     ----------
@@ -92,26 +94,53 @@ class QAOA(QdAlgorithm):
     opt_steps : int, default=20
         古典パラメータ更新ステップ数（1 以上の整数）。
     lr : float, default=0.4
-        数値勾配ステップ幅（正の有限実数）。
+        ``optimizer="finite_diff"`` 時の学習率（正の有限実数）。
     seed : int | None, default=None
         乱数シード（0 以上の整数または None）。
+    backend : str, default="qiskit"
+        実行 Gate SDK（``"qiskit"`` または ``"pennylane"``）。
+    expectation_mode : str, default="shots"
+        期待値評価モード（``"shots"`` または ``"exact"``）。
+    optimizer : str, default="finite_diff"
+        古典最適化器（``"finite_diff"``, ``"cobyla"``, ``"powell"``, ``"nelder-mead"``, ``"spsa"``）。
+    init_params : Sequence[float] | None, default=None
+        初期パラメータ ``[gamma_0..gamma_{p-1}, beta_0..beta_{p-1}]``（長さ ``2*p``）。
+    problem_scope : str, default="maxcut"
+        対象問題の互換範囲（``"maxcut"`` 既定、または ``"general_qubo"`` で
+        小規模 Knapsack / TSP / BinaryOptimization も許可）。
+    max_qubits : int, default=12
+        シミュレーションを許可する最大量子ビット数（既定 12）。
     """
 
     algorithm_id = "qaoa.qiskit"
-    name = "QAOA (Qiskit sample)"
-    version = "0.1.0"
+    name = "QAOA (Qiskit / PennyLane)"
+    version = "0.2.0"
     description = (
-        "Sample QAOA for MaxCut using Qiskit Aer. "
-        "This wraps the sample runner and is NOT a faithful paper reproduction."
+        "Gate-based QAOA supporting Qiskit and PennyLane backends via shared "
+        "QUBO->Ising Hamiltonian and QdAlgorithmIR circuit representation."
     )
     compatible_problems = ("maxcut",)
-    required_dependencies = ("qiskit", "qiskit-aer")
+    required_dependencies = ("qiskit", "qiskit-aer", "numpy")
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("evaluate", "nodes", "edges", "cut_value")
     io_semantics = {"bit_order": "little_endian"}
     pipeline_step_type_id = "qudas.algorithm.qaoa_qiskit"
 
-    _ALLOWED_KEYS = frozenset({"p", "shots", "opt_steps", "lr", "seed"})
+    _ALLOWED_KEYS = frozenset(
+        {
+            "p",
+            "shots",
+            "opt_steps",
+            "lr",
+            "seed",
+            "backend",
+            "expectation_mode",
+            "optimizer",
+            "init_params",
+            "problem_scope",
+            "max_qubits",
+        }
+    )
 
     def __init__(
         self,
@@ -120,6 +149,12 @@ class QAOA(QdAlgorithm):
         opt_steps: int = 20,
         lr: float = 0.4,
         seed: Optional[int] = None,
+        backend: str = "qiskit",
+        expectation_mode: str = "shots",
+        optimizer: str = "finite_diff",
+        init_params: Optional[Sequence[float]] = None,
+        problem_scope: str = "maxcut",
+        max_qubits: Optional[int] = None,
     ) -> None:
         super().__init__(
             p=p,
@@ -127,7 +162,29 @@ class QAOA(QdAlgorithm):
             opt_steps=opt_steps,
             lr=lr,
             seed=seed,
+            backend=backend,
+            expectation_mode=expectation_mode,
+            optimizer=optimizer,
+            init_params=(list(init_params) if init_params is not None else None),
+            problem_scope=problem_scope,
+            max_qubits=max_qubits,
         )
+        deps = []
+        if self.backend == "pennylane":
+            deps = ["pennylane", "numpy"]
+            self.backend_requirements = ("gate", "pennylane")
+        else:
+            deps = ["qiskit", "qiskit-aer", "numpy"] if self.expectation_mode == "shots" else ["qiskit", "numpy"]
+            self.backend_requirements = ("gate", "qiskit")
+        if self.optimizer in ("cobyla", "powell", "nelder-mead"):
+            deps.append("scipy")
+        self.required_dependencies = tuple(deps)
+        if self.problem_scope == "general_qubo":
+            self.compatible_problems = ("maxcut", "knapsack", "tsp", "binary_optimization")
+            self.required_problem_attrs = ("evaluate", "to_model", "reevaluate")
+        else:
+            self.compatible_problems = ("maxcut",)
+            self.required_problem_attrs = ("evaluate", "nodes", "edges", "cut_value")
 
     @property
     def p(self) -> int:
@@ -149,6 +206,32 @@ class QAOA(QdAlgorithm):
     def seed(self) -> Optional[int]:
         return self._parameters["seed"]
 
+    @property
+    def backend(self) -> str:
+        return str(self._parameters["backend"])
+
+    @property
+    def expectation_mode(self) -> str:
+        return str(self._parameters["expectation_mode"])
+
+    @property
+    def optimizer(self) -> str:
+        return str(self._parameters["optimizer"])
+
+    @property
+    def init_params(self) -> Optional[Tuple[float, ...]]:
+        val = self._parameters.get("init_params")
+        return tuple(float(x) for x in val) if val is not None else None
+
+    @property
+    def problem_scope(self) -> str:
+        return str(self._parameters["problem_scope"])
+
+    @property
+    def max_qubits(self) -> Optional[int]:
+        val = self._parameters["max_qubits"]
+        return int(val) if val is not None else None
+
     @classmethod
     def validate_parameters(cls, params: Dict[str, Any]) -> Dict[str, Any]:
         super().validate_parameters(params)
@@ -163,12 +246,60 @@ class QAOA(QdAlgorithm):
         opt_steps = _check_positive_int("opt_steps", params.get("opt_steps", 20))
         lr = _check_positive_float("lr", params.get("lr", 0.4))
         seed = _check_optional_seed(params.get("seed", None))
+        backend = str(params.get("backend", "qiskit")).lower()
+        if backend not in ("qiskit", "pennylane"):
+            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+        expectation_mode = str(params.get("expectation_mode", "shots")).lower()
+        if expectation_mode not in ("shots", "exact"):
+            raise ValueError(
+                f"expectation_mode must be 'shots' or 'exact', got {expectation_mode!r}"
+            )
+        optimizer = str(params.get("optimizer", "finite_diff")).lower()
+        if optimizer not in ("finite_diff", "cobyla", "powell", "nelder-mead", "spsa"):
+            raise ValueError(
+                "optimizer must be one of ('finite_diff', 'cobyla', 'powell', 'nelder-mead', 'spsa'), "
+                f"got {optimizer!r}"
+            )
+        raw_init = params.get("init_params", None)
+        norm_init: Optional[list] = None
+        if raw_init is not None:
+            if not isinstance(raw_init, (list, tuple)):
+                raise TypeError("init_params must be a sequence of floats or None")
+            norm_init = []
+            for v in raw_init:
+                if isinstance(v, bool) or not isinstance(v, (int, float)):
+                    raise TypeError("init_params elements must be numeric")
+                fv = float(v)
+                if not math.isfinite(fv):
+                    raise ValueError("init_params elements must be finite")
+                norm_init.append(fv)
+            if len(norm_init) != 2 * p:
+                raise ValueError(
+                    f"init_params must have length 2*p={2 * p}, got {len(norm_init)}"
+                )
+        problem_scope = str(params.get("problem_scope", "maxcut")).lower()
+        if problem_scope not in ("maxcut", "general_qubo"):
+            raise ValueError(
+                f"problem_scope must be 'maxcut' or 'general_qubo', got {problem_scope!r}"
+            )
+        raw_mq = params.get("max_qubits", None)
+        max_qubits = (
+            None
+            if raw_mq is None
+            else _check_positive_int("max_qubits", raw_mq)
+        )
         return {
             "p": p,
             "shots": shots,
             "opt_steps": opt_steps,
             "lr": lr,
             "seed": seed,
+            "backend": backend,
+            "expectation_mode": expectation_mode,
+            "optimizer": optimizer,
+            "init_params": norm_init,
+            "problem_scope": problem_scope,
+            "max_qubits": max_qubits,
         }
 
 
