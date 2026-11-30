@@ -204,12 +204,13 @@ def verify_result_reproducibility(
     statistical_z: float = 3.0,
     require_same_problem: bool = True,
 ) -> Dict[str, Any]:
-    """2 つの `QdExperimentResult`（および任意で統計試行群）の再現性を検証・分類する。
+    """2 つの ``QdExperimentResult`` （および任意で統計試行群）の再現性を検証・分類する。
 
     注意:
+
     - ``seed`` が一致していても、実測結果（解・目的値・エネルギー・制約充足）が
       一致しなければ再現されたとは判定しない。
-    - ``reference`` または ``candidate`` がエラー終了（``status != "ok"``）の場合は
+    - ``reference`` または ``candidate`` がエラー終了（ ``status != "ok"`` ）の場合は
       ``unreproducible`` と判定し失敗情報を返す。
     """
     ref_prov = dict(getattr(reference, "provenance", None) or {})

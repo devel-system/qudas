@@ -1,13 +1,14 @@
-"""PennyLane Gate SDK Adapter (`qudas.exchange.pennylane_io`)。
+"""PennyLane Gate SDK Adapter (``qudas.exchange.pennylane_io``)。
 
 Qudas の SDK 非依存中間表現 ``QdAlgorithmIR`` と PennyLane の ``QuantumTape`` /
 ``default.qubit`` 実行器を相互変換・実行する。
 
 意味保存ポリシー:
+
 - 対応ゲート集合 (18 種 + measure) を明示定義し、非対応ゲートや意味を保持できない
   命令は暗黙無視せず ``ValueError`` で明示拒否する。
-- PennyLane (big-endian: |q_0 q_1 ... q_{n-1}>) と Qudas / Qiskit 標準
-  (little-endian: |q_{n-1} ... q_1 q_0>) のビット順規約の差を明示的に変換し、
+- PennyLane (big-endian: ``|q_0 q_1 ... q_{n-1}>``) と Qudas / Qiskit 標準
+  (little-endian: ``|q_{n-1} ... q_1 q_0>``) のビット順規約の差を明示的に変換し、
   状態ベクトル・測定カウントともに Qiskit と同一の規約へ正規化する。
 """
 
@@ -330,7 +331,7 @@ def compute_fidelity_shots_pennylane(
     shots: int = 1024,
     seed: Optional[int] = None,
 ) -> float:
-    """Compute-Uncompute 回路 U_left^dagger U_right |0> の |0...0> 頻度を PennyLane で推定する。"""
+    """Compute-Uncompute 回路 ``U_left^dagger U_right |0>`` の ``|0...0>`` 頻度を PennyLane で推定する。"""
     qml = _require_pennylane()
     num_qubits = max(_infer_num_qubits(ir_left), _infer_num_qubits(ir_right))
     left_gates, _, _ = _extract_measurements(ir_left, num_qubits)

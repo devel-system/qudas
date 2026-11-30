@@ -1,6 +1,7 @@
 """安全なブラックボックス評価関数レジストリと宣言的評価仕様リゾルバ。
 
 設計原則（Model Exchange & Security）:
+
 1. 宣言的評価仕様 (``evaluator_spec``) — JSON 互換パラメータのみで記述でき、保存・復元可能。
 2. 登録済み評価関数 (``evaluator_id`` + JSON ``evaluator_params``) — ``BLACKBOX_EVALUATOR_REGISTRY``
    へ明示登録された関数のみ解決可能。未登録 ID や安全でないパラメータは拒否する。

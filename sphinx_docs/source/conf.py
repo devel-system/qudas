@@ -30,6 +30,10 @@ extensions = [
     'sphinx.ext.githubpages',
 ]
 
+# Dataclass fields are already documented via autodoc :members:, so render
+# Napoleon Attributes sections as :ivar: fields to avoid duplicate py:attribute entries.
+napoleon_use_ivar = True
+
 autodoc_mock_imports = [
     'pennylane',
     'pennylane_lightning',

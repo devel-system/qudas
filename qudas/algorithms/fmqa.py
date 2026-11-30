@@ -41,17 +41,20 @@ SUPPORTED_FMQA_SAMPLERS = ("simulated_annealing", "dimod_exact", "random_search"
 
 
 class FactorizationMachineSurrogate:
-    """2 次 Factorization Machine 代理モデル（バイナリ変数 x in {0, 1}^d 向け）。
+    """2 次 Factorization Machine 代理モデル（バイナリ変数 ``x in {0, 1}^d`` 向け）。
 
-    数式:
+    数式::
+
         y_hat(x) = w0 + sum_i w_i x_i + sum_{i<j} <v_i, v_j> x_i x_j
                  = w0 + x @ w + 0.5 * sum_f ((x @ V)^2 - (x^2 @ V^2))
 
-    x_i in {0, 1} のため QUBO (Q, offset) への変換は:
+    ``x_i in {0, 1}`` のため QUBO ``(Q, offset)`` への変換は::
+
         offset = w0
         Q[(i, i)] = w_i
         Q[(i, j)] = <v_i, v_j>   (i < j)
-    であり、全割当て x in {0, 1}^d で y_hat(x) == E_QUBO(x) + offset が厳密成立する。
+
+    であり、全割当て ``x in {0, 1}^d`` で ``y_hat(x) == E_QUBO(x) + offset`` が厳密成立する。
     """
 
     def __init__(
