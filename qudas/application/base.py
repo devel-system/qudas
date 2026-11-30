@@ -392,10 +392,11 @@ class ApplicationAdapter(ABC):
             }
         elif isinstance(algorithm, str):
             from qudas.algorithm.registry import get_algorithm
+            from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
 
             spec = get_algorithm(algorithm)
             alg_id = spec.algorithm_id
-            merged_params = dict(spec.default_params)
+            merged_params = dict(spec.parameters)
             merged_params.update(alg_params)
             solve_type_id = "qudas.algorithm.runner"
             solve_params = {
@@ -403,19 +404,19 @@ class ApplicationAdapter(ABC):
                 "algorithm_params": merged_params,
             }
             solve_meta = {"algorithm_id": alg_id}
-            alg_in_contract = (
-                spec.io_contract.input_contract
-                if spec.io_contract is not None and spec.io_contract.input_contract is not None
-                else make_problem_input_contract(spec.supported_problems or ["*"])
-            )
+            alg_cls = ALGORITHM_CLASS_REGISTRY.get(alg_id)
+            if alg_cls is not None:
+                alg_in_contract = alg_cls().io_contract.input_contract
+            else:
+                alg_in_contract = make_problem_input_contract(spec.compatible_problems or ["*"])
             alg_out_contract = self.result_contract
-            for d in spec.dependencies:
+            for d in spec.required_dependencies:
                 if d not in deps:
                     deps.append(d)
             backend_cap = {
                 "algorithm_id": alg_id,
-                "supported_problems": list(spec.supported_problems),
-                "required_dependencies": list(spec.dependencies),
+                "supported_problems": list(spec.compatible_problems),
+                "required_dependencies": list(spec.required_dependencies),
             }
         else:
             raise TypeError(
