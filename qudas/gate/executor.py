@@ -108,6 +108,8 @@ class QdGateExecutor(QdExecutorBase):
                 circuit = self._ensure_qiskit_circuit(getattr(block, "circuit", None))
 
             result = self._run_qiskit(circuit, **kwargs)
+        elif provider == "pennylane":
+            result = self._run_pennylane(block, **kwargs)
         else:
             raise NotImplementedError(f"Provider '{provider}' は未サポートです。")
 
@@ -195,6 +197,32 @@ class QdGateExecutor(QdExecutorBase):
         except Exception:  # noqa: BLE001 – ImportError or runtime errors
             # qiskit 非インストール or その他エラー → naive fallback
             return QdGateExecutor._run_naive(device="qiskit_simulator(fallback)")
+
+    @staticmethod
+    def _run_pennylane(block, **kwargs):
+        """PennyLane (`default.qubit`) を用いてブロックを実行し共通スキーマへ正規化。"""
+        from qudas.exchange.pennylane_io import run_ir_counts_pennylane
+        from qudas.gate.ir import QdAlgorithmIR
+
+        if hasattr(block, "gates"):
+            ir = QdAlgorithmIR(
+                gates=list(block.gates),
+                num_qubits=getattr(block, "num_qubits", None),
+            )
+        elif getattr(block, "circuit", None) is not None:
+            ir = QdAlgorithmIR.from_qasm(block.circuit)
+        else:
+            raise ValueError("PennyLane provider requires QdGateBlock with 'gates' or convertible 'circuit'")
+
+        shots = int(kwargs.get("shots", 1024))
+        seed = kwargs.get("seed", kwargs.get("seed_simulator", None))
+        counts = run_ir_counts_pennylane(ir, shots=shots, seed=seed)
+        return {
+            "counts": dict(counts),
+            "shots": shots,
+            "bit_order": "little_endian",
+            "device": "pennylane_default_qubit",
+        }
 
     # ------------------------------------------------------------------
     # フォールバック実装

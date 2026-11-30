@@ -31,6 +31,8 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("openqasm2", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "Qiskit QuantumCircuit.from_qasm_str"),
     ConversionCapability("openqasm2", "qiskit", ConversionKind.LOSSLESS, True, "Qiskit from_qasm_str"),
     ConversionCapability("qd_algorithm_ir", "qiskit", ConversionKind.LOSSLESS, True, "Supported gates subset"),
+    ConversionCapability("qd_algorithm_ir", "pennylane_tape", ConversionKind.LOSSLESS, True, "PennyLane QuantumTape (19 supported gates + terminal measure; rejects barrier/mid-measure)"),
+    ConversionCapability("pennylane_tape", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "PennyLane QuantumTape -> QdAlgorithmIR (supported gates subset)"),
     ConversionCapability("qd_algorithm_ir", "openqasm2", ConversionKind.LOSSLESS, True, "via to_qiskit().qasm()"),
     ConversionCapability("qiskit", "openqasm2", ConversionKind.LOSSLESS, True, "QuantumCircuit.qasm()"),
     ConversionCapability("openqasm3", "qiskit", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 loads or strict subset fallback"),
@@ -309,11 +311,23 @@ def _build_converters():
     def annealing_ir_to_pulp(ir):
         return ir.to_pulp()
 
+    def ir_to_pennylane(ir):
+        from qudas.exchange.pennylane_io import ir_to_pennylane_tape
+
+        return ir_to_pennylane_tape(ir)
+
+    def pennylane_to_ir(tape):
+        from qudas.exchange.pennylane_io import pennylane_tape_to_ir
+
+        return pennylane_tape_to_ir(tape)
+
     return {
         ("openqasm2", "qiskit"): openqasm2_to_qiskit,
         ("qiskit", "openqasm2"): qiskit_to_openqasm2,
         ("qiskit", "qd_algorithm_ir"): qiskit_to_ir,
         ("qd_algorithm_ir", "qiskit"): ir_to_qiskit,
+        ("qd_algorithm_ir", "pennylane_tape"): ir_to_pennylane,
+        ("pennylane_tape", "qd_algorithm_ir"): pennylane_to_ir,
         ("qd_algorithm_ir", "openqasm2"): ir_to_openqasm2,
         ("openqasm2", "qd_algorithm_ir"): openqasm2_to_ir,
         ("openqasm3", "qiskit"): openqasm3_to_qiskit,

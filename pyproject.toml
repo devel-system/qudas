@@ -24,6 +24,10 @@ gate = [
     "qiskit>=1.0",
     "qiskit-aer>=0.14",
 ]
+# 量子ゲート（PennyLane 追加相互運用）
+pennylane = [
+    "pennylane>=0.38",
+]
 # アニーリング・データ変換一式（matplotlib はコアに含む）
 annealing = [
     "dimod>=0.12",
