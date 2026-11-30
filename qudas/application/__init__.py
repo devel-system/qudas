@@ -16,6 +16,9 @@ from .tsp import (
     is_symmetric_distances,
     tours_equivalent,
 )
+from .probability import ProbabilityEstimation, ProbabilityEstimationAdapter
+from .clustering import QuantumKernelClustering, QuantumKernelClusteringAdapter
+from .vqe_app import VQEGroundState, VQEGroundStateAdapter
 
 __all__ = [
     "APPLICATION_ADAPTER_REGISTRY",
@@ -27,6 +30,12 @@ __all__ = [
     "MaxCutNetworkPartitionAdapter",
     "KnapsackResourceAllocationAdapter",
     "TSPRouteOptimizationAdapter",
+    "ProbabilityEstimationAdapter",
+    "ProbabilityEstimation",
+    "QuantumKernelClusteringAdapter",
+    "QuantumKernelClustering",
+    "VQEGroundStateAdapter",
+    "VQEGroundState",
     "canonicalize_tour",
     "is_symmetric_distances",
     "tours_equivalent",

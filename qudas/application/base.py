@@ -21,8 +21,9 @@ from qudas.core.contract import (
     StepIOContract,
     make_experiment_result_contract,
     make_problem_input_contract,
+    make_typed_problem_contract,
 )
-from qudas.problem.base import OptimizationProblem
+from qudas.problem.base import OptimizationProblem, QdProblem
 from qudas.result.common import QdExperimentResult
 
 
@@ -136,6 +137,10 @@ class ApplicationAdapter(ABC):
     adapter_id: str = ""
     problem_id: str = ""
     schema_version: str = "1.0.0"
+    category: str = "optimization"
+    problem_data_kind: str = "optimization_problem"
+    required_problem_attrs: Tuple[str, ...] = ("evaluate", "to_model", "decode", "reevaluate")
+    default_algorithm: str = "classical.exact"
 
     @property
     @abstractmethod
@@ -162,9 +167,16 @@ class ApplicationAdapter(ABC):
     @property
     def problem_contract(self) -> DataContract:
         pids = [self.problem_id] if self.problem_id else ["*"]
-        return make_problem_input_contract(
+        if self.problem_data_kind == "optimization_problem":
+            return make_problem_input_contract(
+                pids,
+                required_attrs=self.required_problem_attrs,
+                semantics={"adapter_id": self.adapter_id},
+            )
+        return make_typed_problem_contract(
             pids,
-            required_attrs=("evaluate", "to_model", "decode", "reevaluate"),
+            data_kind=self.problem_data_kind,
+            required_attrs=self.required_problem_attrs,
             semantics={"adapter_id": self.adapter_id},
         )
 
@@ -323,19 +335,20 @@ class ApplicationAdapter(ABC):
     def execute(
         self,
         app_input: Dict[str, Any],
-        algorithm: Union[str, Any] = "classical.exact",
+        algorithm: Union[str, Any, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
         """Application Input → Problem → Algorithm 実行 → Application Output を一気通貫で実行する。"""
         from qudas.api import solve
 
+        eff_alg = self.default_algorithm if algorithm is None else algorithm
         problem = self.to_problem(app_input)
-        result = solve(problem, algorithm, **params)
+        result = solve(problem, eff_alg, **params)
         return self.from_result(result, app_input=app_input, problem=problem)
 
     def build_pipeline_model(
         self,
-        algorithm: Union[str, Any] = "classical.exact",
+        algorithm: Union[str, Any, None] = None,
         *,
         name: Optional[str] = None,
         algorithm_params: Optional[Dict[str, Any]] = None,
@@ -347,6 +360,8 @@ class ApplicationAdapter(ABC):
         from qudas.pipeline.algorithm_adapter import AlgorithmStepAdapter
         from qudas.pipeline.model import ControlFlowSpec, QdPipelineModel
 
+        if algorithm is None:
+            algorithm = self.default_algorithm
         deps: List[str] = ["qudas"]
         alg_params = dict(algorithm_params or {})
         adapter_params = self.get_adapter_parameters()
@@ -388,7 +403,11 @@ class ApplicationAdapter(ABC):
                 "algorithm_params": merged_params,
             }
             solve_meta = {"algorithm_id": alg_id}
-            alg_in_contract = make_problem_input_contract(spec.supported_problems or ["*"])
+            alg_in_contract = (
+                spec.io_contract.input_contract
+                if spec.io_contract is not None and spec.io_contract.input_contract is not None
+                else make_problem_input_contract(spec.supported_problems or ["*"])
+            )
             alg_out_contract = self.result_contract
             for d in spec.dependencies:
                 if d not in deps:
