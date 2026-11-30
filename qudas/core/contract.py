@@ -70,26 +70,38 @@ def _resolve_safe_type(type_name: str) -> Optional[Type[Any]]:
 
     # Qudas 型は循環 import 回避のため遅延参照
     if type_name in (
+        "QdProblem",
         "OptimizationProblem",
         "BinaryOptimizationProblem",
         "MaxCutProblem",
         "KnapsackProblem",
         "TSPProblem",
+        "HamiltonianProblem",
+        "AmplitudeEstimationProblem",
+        "QuantumKernelProblem",
     ):
         from qudas.problem import (
+            AmplitudeEstimationProblem,
             BinaryOptimizationProblem,
+            HamiltonianProblem,
             KnapsackProblem,
             MaxCutProblem,
             OptimizationProblem,
+            QdProblem,
+            QuantumKernelProblem,
             TSPProblem,
         )
 
         return {
+            "QdProblem": QdProblem,
             "OptimizationProblem": OptimizationProblem,
             "BinaryOptimizationProblem": BinaryOptimizationProblem,
             "MaxCutProblem": MaxCutProblem,
             "KnapsackProblem": KnapsackProblem,
             "TSPProblem": TSPProblem,
+            "HamiltonianProblem": HamiltonianProblem,
+            "AmplitudeEstimationProblem": AmplitudeEstimationProblem,
+            "QuantumKernelProblem": QuantumKernelProblem,
         }[type_name]
 
     if type_name == "QdExperimentResult":
@@ -665,7 +677,7 @@ class DataContract:
                 )
 
         # Problem 自身が validate() を持つ場合は内容検証も連携する
-        if self.data_kind == "optimization_problem" and callable(
+        if self.data_kind.endswith("_problem") and callable(
             getattr(target_value, "validate", None)
         ):
             prob_errors = target_value.validate()
@@ -756,9 +768,9 @@ class DataContract:
                             f"experiment_result.{num_attr} must be finite, got {val!r}"
                         )
             res_sense = getattr(target_value, "sense", None)
-            if res_sense is not None and res_sense not in ("maximize", "minimize"):
+            if res_sense is not None and res_sense not in ("maximize", "minimize", "estimate", "none"):
                 violations.append(
-                    f"Invalid experiment_result sense {res_sense!r}: expected 'maximize' or 'minimize'"
+                    f"Invalid experiment_result sense {res_sense!r}: expected 'maximize', 'minimize', 'estimate', or 'none'"
                 )
 
         # 意味・単位・ビット順序・変数順序・スキーマバージョンの検査
@@ -1510,6 +1522,34 @@ def make_problem_input_contract(
     )
 
 
+def make_typed_problem_contract(
+    compatible_problems: Sequence[str] = (),
+    *,
+    data_kind: str = "qd_problem",
+    python_types: Optional[Tuple[Type[Any], ...]] = None,
+    required_attrs: Sequence[str] = ("validate", "to_dict"),
+    semantics: Optional[Dict[str, Any]] = None,
+    role: str = "problem_input",
+) -> DataContract:
+    """非組合せ最適化を含む汎用 Problem 向けの Algorithm 層 Contract を生成する。"""
+    from qudas.problem.base import QdProblem
+
+    sem: Dict[str, Any] = dict(semantics or {})
+    return DataContract(
+        layer=IOLayer.ALGORITHM,
+        data_kind=data_kind,
+        python_types=python_types if python_types is not None else (QdProblem,),
+        required_attrs=tuple(required_attrs),
+        compatible_problem_ids=tuple(compatible_problems),
+        semantics=sem,
+        role=role,
+        schema={
+            "type": "object",
+            "description": f"QdProblem ({data_kind}) compatible with algorithm",
+        },
+    )
+
+
 def make_experiment_result_contract(
     *,
     semantics: Optional[Dict[str, Any]] = None,
@@ -1724,6 +1764,7 @@ __all__ = [
     "ContractCompatibilityReport",
     "check_contract_compatibility",
     "make_problem_input_contract",
+    "make_typed_problem_contract",
     "make_experiment_result_contract",
     "make_qubo_contract",
     "make_ising_contract",

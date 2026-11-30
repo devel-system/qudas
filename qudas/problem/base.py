@@ -6,15 +6,46 @@ from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional
 
 
-class OptimizationProblem(ABC):
-    """実問題の共通インターフェース。"""
+class QdProblem(ABC):
+    """Qudas 計算問題の最上位共通インターフェース。
 
-    problem_id: str = "optimization"
-    sense: str = "minimize"  # minimize | maximize
+    組合せ最適化問題（``OptimizationProblem``）だけでなく、
+    ハミルトニアン固有値問題・確率/振幅推定・量子カーネル計算・ブラックボックス最適化など
+    数学的意味が異なる問題を無理に QUBO 最適化へ押し込めず共通 Contract で扱う。
+    """
+
+    problem_id: str = "problem"
+    problem_kind: str = "generic"  # optimization | hamiltonian | probability_estimation | kernel | blackbox
+    sense: str = "minimize"  # minimize | maximize | estimate | none
 
     @abstractmethod
     def validate(self) -> List[str]:
         """入力検証。エラーメッセージのリスト（空なら OK）。"""
+
+    def input_schema(self) -> Dict[str, Any]:
+        return {"type": "object", "description": self.problem_id}
+
+    def output_schema(self) -> Dict[str, Any]:
+        return {"type": "object", "description": f"{self.problem_id}_output"}
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "problem_id": self.problem_id,
+            "problem_kind": self.problem_kind,
+            "sense": self.sense,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "QdProblem":
+        raise NotImplementedError
+
+
+class OptimizationProblem(QdProblem):
+    """組合せ最適化問題の共通インターフェース。"""
+
+    problem_id: str = "optimization"
+    problem_kind: str = "optimization"
+    sense: str = "minimize"  # minimize | maximize
 
     @abstractmethod
     def evaluate(self, solution: Any) -> float:

@@ -37,6 +37,7 @@ from qudas.core.contract import (
     StepIOContract,
     make_experiment_result_contract,
     make_problem_input_contract,
+    make_typed_problem_contract,
 )
 from qudas.model.envelope import QdModelEnvelope
 from qudas.model.schema import SCHEMA_VERSION, ModelType
@@ -96,10 +97,12 @@ class QdAlgorithm:
     name: ClassVar[str] = ""
     version: ClassVar[str] = "0.1.0"
     description: ClassVar[str] = ""
+    category: ClassVar[str] = "optimization"
     compatible_problems: ClassVar[Tuple[str, ...]] = ()
     required_dependencies: ClassVar[Tuple[str, ...]] = ()
     backend_requirements: ClassVar[Tuple[str, ...]] = ()
     required_problem_attrs: ClassVar[Tuple[str, ...]] = ("evaluate",)
+    problem_data_kind: ClassVar[str] = "optimization_problem"
     io_semantics: ClassVar[Dict[str, Any]] = {}
     pipeline_step_type_id: ClassVar[Optional[str]] = None
 
@@ -130,15 +133,26 @@ class QdAlgorithm:
         return self.__class__(**merged)
 
     # ---- I/O Contract / Spec / Package / Pipeline 連携 ------------------
+    @classmethod
+    def _build_input_contract(cls) -> Any:
+        if cls.problem_data_kind == "optimization_problem":
+            return make_problem_input_contract(
+                cls.compatible_problems,
+                required_attrs=cls.required_problem_attrs,
+                semantics=dict(cls.io_semantics),
+            )
+        return make_typed_problem_contract(
+            cls.compatible_problems,
+            data_kind=cls.problem_data_kind,
+            required_attrs=cls.required_problem_attrs,
+            semantics=dict(cls.io_semantics),
+        )
+
     @property
     def io_contract(self) -> StepIOContract:
         """Algorithm 層の入出力 Contract。"""
         return StepIOContract(
-            input_contract=make_problem_input_contract(
-                self.compatible_problems,
-                required_attrs=self.required_problem_attrs,
-                semantics=dict(self.io_semantics),
-            ),
+            input_contract=self._build_input_contract(),
             output_contract=make_experiment_result_contract(),
         )
 
@@ -153,11 +167,7 @@ class QdAlgorithm:
     def build_spec(cls, default_parameters: Optional[Dict[str, Any]] = None) -> AlgorithmSpec:
         """クラス定義から `AlgorithmSpec` を構築する。"""
         contract = StepIOContract(
-            input_contract=make_problem_input_contract(
-                cls.compatible_problems,
-                required_attrs=cls.required_problem_attrs,
-                semantics=dict(cls.io_semantics),
-            ),
+            input_contract=cls._build_input_contract(),
             output_contract=make_experiment_result_contract(),
         )
         type_id = cls.pipeline_step_type_id or "qudas.algorithm.runner"
