@@ -329,7 +329,7 @@ def run_quantum_kernel(
                 backend_capabilities={"paradigm": "gate", "requires_qpu": False},
                 conversion_path=["quantum_kernel_problem", f"quantum_kernel:{backend}"],
                 conversion_kind="problem_level",
-                dependencies=("qiskit",),
+                dependencies=("qiskit", "numpy") if backend == "qiskit" else (backend, "numpy"),
                 extra={"failure_info": {"status": "error", "message": str(exc)}},
             ),
         )
@@ -363,6 +363,8 @@ def run_quantum_kernel(
     final_diag["psd_projection_applied"] = psd_applied
     final_diag["psd_projection_frobenius_delta"] = psd_delta
     final_diag["raw_min_eigenvalue"] = raw_diag["min_eigenvalue"]
+    final_diag["raw_is_psd"] = raw_diag["is_psd"]
+    final_diag["raw_diagonal_max_deviation_from_one"] = raw_diag["diagonal_max_deviation_from_one"]
 
     # 古典カーネルとの比較
     classical = problem.classical_kernel_matrix(kernel=classical_baseline)

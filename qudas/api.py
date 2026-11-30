@@ -241,6 +241,12 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "recommended_metrics": ["kernel_alignment", "kernel_min_eigenvalue", "total_time", "num_qubits"],
         "sample_code": "from qudas.applications import QuantumKernelClustering\nout = QuantumKernelClustering(features=..., n_clusters=2).solve()",
     },
+    "classification.quantum_kernel": {
+        "category": "classification",
+        "supported_algorithms": ["quantum_kernel.qiskit"],
+        "recommended_metrics": ["total_time", "num_qubits", "kernel_alignment", "kernel_min_eigenvalue"],
+        "sample_code": "from qudas.applications import QuantumKernelClassification\nout = QuantumKernelClassification(X_train, y_train, X_test, y_test=y_test).solve()",
+    },
     "vqe.ground_state": {
         "category": "variational_eigenvalue",
         "supported_algorithms": ["vqe.qiskit"],

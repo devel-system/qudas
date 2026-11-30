@@ -106,10 +106,13 @@ class QuantumKernelProblem(QdProblem):
                     )
                 if not bool(np.all(np.isfinite(self.X_test))):
                     errors.append("X_test contains NaN or Inf values")
-                if self.test_sample_ids is not None and len(self.test_sample_ids) != self.X_test.shape[0]:
-                    errors.append(
-                        f"test_sample_ids length ({len(self.test_sample_ids)}) != X_test rows ({self.X_test.shape[0]})"
-                    )
+                if self.test_sample_ids is not None:
+                    if len(self.test_sample_ids) != self.X_test.shape[0]:
+                        errors.append(
+                            f"test_sample_ids length ({len(self.test_sample_ids)}) != X_test rows ({self.X_test.shape[0]})"
+                        )
+                    elif len(set(self.test_sample_ids)) != len(self.test_sample_ids):
+                        errors.append("test_sample_ids must be unique")
         return errors
 
     def classical_kernel_matrix(

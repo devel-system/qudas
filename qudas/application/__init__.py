@@ -18,6 +18,7 @@ from .tsp import (
 )
 from .probability import ProbabilityEstimation, ProbabilityEstimationAdapter
 from .clustering import QuantumKernelClustering, QuantumKernelClusteringAdapter
+from .classification import QuantumKernelClassification, QuantumKernelClassificationAdapter
 from .vqe_app import VQEGroundState, VQEGroundStateAdapter
 
 __all__ = [
@@ -34,6 +35,8 @@ __all__ = [
     "ProbabilityEstimation",
     "QuantumKernelClusteringAdapter",
     "QuantumKernelClustering",
+    "QuantumKernelClassificationAdapter",
+    "QuantumKernelClassification",
     "VQEGroundStateAdapter",
     "VQEGroundState",
     "canonicalize_tour",
