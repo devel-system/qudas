@@ -17,6 +17,7 @@ class ConversionCapability:
     kind: ConversionKind
     available: bool
     notes: str = ""
+    may_drop_constant: bool = False
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -38,12 +39,13 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("qd_algorithm_ir", "openqasm3", ConversionKind.APPROXIMATE, True, "via to_qiskit() + qasm3.dumps; static subset"),
     ConversionCapability("qir", "qd_algorithm_ir", ConversionKind.UNSUPPORTED, False, "Adapter contract only; no parser"),
     ConversionCapability("qubo", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM vartype change (exact energy)"),
-    ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
     ConversionCapability("qubo", "dimod_bqm", ConversionKind.LOSSLESS, True, "QdAnnealingIR"),
-    ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
     ConversionCapability("qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"),
-    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
     ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm (with offset)"),
+    ConversionCapability("dimod_bqm", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR.from_dimod_bqm (preserves offset)"),
     ConversionCapability("annealing_ir", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
     ConversionCapability("ising", "annealing_ir", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
     ConversionCapability("annealing_ir", "annealing_input", ConversionKind.LOSSLESS, True, "QdAnnealingInput wrapping QdAnnealingIR (with offset)"),
@@ -53,9 +55,9 @@ _CAPABILITY_SPECS: List[ConversionCapability] = [
     ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
     ConversionCapability("annealing_ir", "amplify", ConversionKind.LOSSLESS, True, "requires amplify (with offset)"),
     ConversionCapability("amplify", "annealing_ir", ConversionKind.LOSSLESS, True, "requires amplify; preserves constant offset"),
-    ConversionCapability("amplify", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("amplify", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
     ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
-    ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0"),
+    ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
     ConversionCapability("pyqubo", "annealing_ir", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
     ConversionCapability("annealing_ir", "pyqubo", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
     ConversionCapability("sympy", "annealing_ir", ConversionKind.LOSSLESS, True, "requires sympy; preserves constant offset"),
@@ -164,6 +166,11 @@ def _build_converters():
 
     def annealing_ir_to_dimod(ir):
         return ir.to_dimod_bqm()
+
+    def dimod_to_annealing_ir(bqm):
+        from qudas.annealing import QdAnnealingIR
+
+        return QdAnnealingIR().from_dimod_bqm(bqm)
 
     def annealing_ir_to_annealing_input(ir):
         from qudas.annealing import QdAnnealingBlock, QdAnnealingInput
@@ -318,6 +325,7 @@ def _build_converters():
         ("qubo", "dimod_bqm"): qubo_to_dimod,
         ("dimod_bqm", "qubo"): dimod_to_qubo,
         ("annealing_ir", "dimod_bqm"): annealing_ir_to_dimod,
+        ("dimod_bqm", "annealing_ir"): dimod_to_annealing_ir,
         ("annealing_ir", "ising"): annealing_ir_to_ising,
         ("ising", "annealing_ir"): ising_to_annealing_ir,
         ("annealing_ir", "annealing_input"): annealing_ir_to_annealing_input,
@@ -359,27 +367,16 @@ def ensure_graph_initialized(graph: Optional[ConversionGraph] = None) -> Convers
     for cap in _CAPABILITY_SPECS:
         key = (cap.source, cap.target)
         conv = converters.get(key)
-        if graph.has_edge(cap.source, cap.target):
-            # overwrite sync
-            graph.register(
-                cap.source,
-                cap.target,
-                cap.kind,
-                converter=conv,
-                notes=cap.notes,
-                available=cap.available,
-                overwrite=True,
-            )
-        else:
-            graph.register(
-                cap.source,
-                cap.target,
-                cap.kind,
-                converter=conv,
-                notes=cap.notes,
-                available=cap.available,
-                overwrite=True,
-            )
+        graph.register(
+            cap.source,
+            cap.target,
+            cap.kind,
+            converter=conv,
+            notes=cap.notes,
+            available=cap.available,
+            overwrite=True,
+            may_drop_constant=cap.may_drop_constant,
+        )
     if graph is default_conversion_graph:
         _GRAPH_READY = True
     return graph

@@ -1055,9 +1055,11 @@ class ContractCompatibilityReport:
     conversion_path: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    preserves_energy: Optional[bool] = None
+    preserves_argmin: Optional[bool] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d = {
             "compatible": self.compatible,
             "requires_conversion": self.requires_conversion,
             "conversion_mechanism": self.conversion_mechanism,
@@ -1066,6 +1068,11 @@ class ContractCompatibilityReport:
             "errors": list(self.errors),
             "warnings": list(self.warnings),
         }
+        if self.preserves_energy is not None:
+            d["preserves_energy"] = self.preserves_energy
+        if self.preserves_argmin is not None:
+            d["preserves_argmin"] = self.preserves_argmin
+        return d
 
 
 def _types_compatible(src: DataContract, tgt: DataContract) -> bool:
@@ -1250,6 +1257,8 @@ def _check_safe_conversion_path(
             conversion_kind=kind_val,
             conversion_path=formats,
             warnings=warnings,
+            preserves_energy=bool((report.details or {}).get("exact_energy_preserved", kind_val == "lossless")),
+            preserves_argmin=bool((report.details or {}).get("optimal_solution_preserved", kind_val == "lossless")),
         )
 
     return None
@@ -1316,17 +1325,34 @@ def check_contract_compatibility(
             or source.semantics.get("require_exact_energy")
             or target.semantics.get("require_exact_energy")
         )
+        require_argmin_only = bool(
+            (source.semantics.get("preserve_argmin") or target.semantics.get("preserve_argmin"))
+            and not require_exact_energy
+        )
         src_fmt_l = (source.conversion_format or "").lower()
         tgt_fmt_l = (target.conversion_format or "").lower()
+        path_fmts = [str(f).lower() for f in (conv_report.conversion_path or [])]
+        passes_through_qubo = (
+            tgt_fmt_l == "qubo"
+            or (len(path_fmts) > 2 and "qubo" in path_fmts[1:])
+            or (conv_report.preserves_energy is False and conv_report.preserves_argmin is True)
+        )
         if (
             require_exact_energy
-            and tgt_fmt_l == "qubo"
-            and src_fmt_l in ("annealing_ir", "dimod_bqm", "ising", "pyqubo")
+            and passes_through_qubo
+            and src_fmt_l in ("annealing_ir", "dimod_bqm", "ising", "pyqubo", "amplify", "sympy", "pulp")
             and not allow_approximate
         ):
             errors.append(
-                f"Exact energy preservation requested, but target format 'qubo' drops constant offset "
-                f"from {src_fmt_l!r}; use 'annealing_ir'/'dimod_bqm' or enable allow_approximate=True"
+                f"Exact energy preservation requested, but conversion path "
+                f"{' -> '.join(path_fmts) or f'{src_fmt_l} -> {tgt_fmt_l}'} may drop constant offset "
+                f"from {src_fmt_l!r}; use an offset-preserving path (e.g. 'annealing_ir'/'dimod_bqm') "
+                "or enable allow_approximate=True"
+            )
+        elif require_argmin_only and passes_through_qubo:
+            conv_report.warnings.append(
+                f"Conversion path {' -> '.join(path_fmts)} preserves optimal solution (argmin) "
+                "but may shift absolute energy by a constant offset"
             )
         conv_report.errors = errors + conv_report.errors
         if errors:
