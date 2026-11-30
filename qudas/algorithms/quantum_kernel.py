@@ -353,7 +353,9 @@ def run_quantum_kernel(
             backend=backend,
         )
 
+    raw_frob = float(np.linalg.norm(K_train, ord="fro"))
     raw_diag = _diagnose_kernel_matrix(K_train)
+    K_raw = K_train.copy()
     psd_applied = False
     psd_delta = 0.0
     if enforce_psd and not raw_diag["is_psd"]:
@@ -362,6 +364,14 @@ def run_quantum_kernel(
     final_diag = _diagnose_kernel_matrix(K_train)
     final_diag["psd_projection_applied"] = psd_applied
     final_diag["psd_projection_frobenius_delta"] = psd_delta
+    final_diag["psd_projection_relative_delta"] = float(psd_delta / max(raw_frob, 1e-15))
+    final_diag["pre_post_psd_alignment"] = _kernel_alignment(K_raw, K_train) if psd_applied else 1.0
+    final_diag["values_in_unit_interval"] = bool(
+        np.min(K_train) >= -1e-9 and np.max(K_train) <= 1.0 + 1e-9
+    )
+    final_diag["train_test_feature_space_consistent"] = (
+        True if K_test is None else (not psd_applied)
+    )
     final_diag["raw_min_eigenvalue"] = raw_diag["min_eigenvalue"]
     final_diag["raw_is_psd"] = raw_diag["is_psd"]
     final_diag["raw_diagonal_max_deviation_from_one"] = raw_diag["diagonal_max_deviation_from_one"]
@@ -532,8 +542,10 @@ class QuantumKernel(QdAlgorithm):
             backend=backend,
         )
         if self.backend == "pennylane":
-            self.required_dependencies = ("pennylane", "numpy", "scipy", "scikit-learn")
+            self.required_dependencies = ("pennylane", "numpy")
             self.backend_requirements = ("gate", "pennylane")
+        elif self.execution_mode == "shots":
+            self.required_dependencies = ("qiskit", "qiskit-aer", "numpy")
 
     @property
     def feature_map(self) -> str:

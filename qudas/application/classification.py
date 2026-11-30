@@ -578,6 +578,11 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
         test_sample_ids = list(sol.get("test_sample_ids") or problem.test_sample_ids or [])
 
         train_diag = dict(sol.get("diagnostics") or {})
+        psd_applied_train = bool(train_diag.get("psd_projection_applied", False))
+        psd_delta = float(train_diag.get("psd_projection_frobenius_delta", 0.0))
+        psd_rel_delta = float(train_diag.get("psd_projection_relative_delta", 0.0))
+        pre_post_align = float(train_diag.get("pre_post_psd_alignment", 1.0))
+
         test_diag = {
             "shape": list(K_test.shape),
             "expected_shape": [n_test, n_train],
@@ -585,29 +590,71 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             "all_finite": bool(np.all(np.isfinite(K_test))),
             "min_value": float(np.min(K_test)),
             "max_value": float(np.max(K_test)),
+            "values_in_unit_interval": bool(np.min(K_test) >= -1e-9 and np.max(K_test) <= 1.0 + 1e-9),
             "psd_projection_applied": False,
             "psd_policy": (
                 "Train-kernel PSD projection (eigendecomposition) is NEVER applied unconditionally "
                 "to the rectangular test kernel matrix K_test (n_test, n_train)."
             ),
         }
+        consistency_diag = {
+            "train_test_feature_space_consistent": not psd_applied_train,
+            "psd_projection_applied_to_train": psd_applied_train,
+            "psd_projection_applied_to_test": False,
+            "psd_projection_frobenius_delta": psd_delta,
+            "psd_projection_relative_delta": psd_rel_delta,
+            "pre_post_psd_alignment": pre_post_align,
+            "policy": (
+                "No PSD clipping applied; K_train and K_test are evaluated under the identical "
+                "quantum fidelity kernel estimator."
+                if not psd_applied_train
+                else (
+                    "K_train had negative eigenvalues clipped for convex SVM dual QP stability, while "
+                    "K_test remains unprojected. Consequently K_train and K_test do NOT correspond "
+                    "to an identical RKHS inner product; prefer increasing shots so raw K_train is PSD."
+                )
+            ),
+            "warning": (
+                f"PSD projection perturbed K_train (rel_delta={psd_rel_delta:.4e}) without modifying K_test."
+                if psd_applied_train
+                else None
+            ),
+        }
 
+        min_class_count = min(Counter(y_train).values()) if y_train else 0
+        eff_cv_folds = min(5, int(min_class_count)) if prob_flag else None
         prob_cal_info = (
             {
                 "enabled": True,
                 "calibrated": True,
                 "method": "sklearn_svc_platt_sigmoid_cv",
+                "effective_cv_folds": eff_cv_folds,
+                "min_class_count": int(min_class_count),
+                "small_sample_calibration_warning": bool(min_class_count < 5),
                 "classes_order": q_svm["classes"],
-                "note": "Predicted probabilities come from scikit-learn Platt sigmoid calibration over precomputed SVC.",
+                "note": (
+                    "Predicted probabilities come from scikit-learn Platt sigmoid calibration over "
+                    "precomputed SVC (internal CV folds <= 5; small class counts yield higher variance)."
+                ),
             }
             if prob_flag
             else {
                 "enabled": False,
                 "calibrated": False,
                 "method": None,
+                "effective_cv_folds": None,
+                "min_class_count": int(min_class_count),
+                "small_sample_calibration_warning": False,
                 "classes_order": q_svm["classes"],
                 "note": "SVM decision_scores are uncalibrated margins and MUST NOT be interpreted as probabilities.",
             }
+        )
+
+        n_cls = len(q_svm["classes"])
+        dec_convention = (
+            "1d_signed_margin (>0 => classes[1], <0 => classes[0]; uncalibrated)"
+            if n_cls == 2
+            else f"2d_multiclass_margin (strategy={dfs}, shape=({n_test}, {n_cls if dfs == 'ovr' else n_cls * (n_cls - 1) // 2}); uncalibrated)"
         )
 
         ev = build_common_evaluation(result)
@@ -633,11 +680,13 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             "kernel_diagnostics": {
                 "train": train_diag,
                 "test": test_diag,
+                "consistency": consistency_diag,
             },
             "svm_summary": {
                 "C": C_val,
                 "probability": prob_flag,
                 "decision_function_shape": dfs,
+                "decision_score_convention": dec_convention,
                 "num_support_vectors": q_svm["num_support_vectors"],
                 "support_vectors_per_class": q_svm["support_vectors_per_class"],
             },
@@ -655,7 +704,8 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
                 "kernel_alignment": sol_cls_comp.get("kernel_alignment"),
                 "frobenius_distance": sol_cls_comp.get("frobenius_distance"),
                 "scope_note": (
-                    "Small-scale benchmark comparison only; quantum superiority is NOT assumed."
+                    "Small-scale benchmark comparison only; quantum superiority is NOT assumed "
+                    "and high accuracy on small separable datasets does NOT establish general performance."
                 ),
             },
             "computation_roles": {
@@ -757,6 +807,106 @@ class QuantumKernelClassification:
             alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)
         return self.adapter.execute(self.app_input, algorithm=algorithm, **params)
+
+    @classmethod
+    def cross_validate(
+        cls,
+        X: Sequence[Sequence[float]],
+        y: Sequence[Any],
+        *,
+        n_splits: int = 3,
+        algorithm: Union[QdAlgorithm, str, None] = None,
+        preprocess: str = "minmax_pi",
+        C: float = 1.0,
+        probability: bool = False,
+        decision_function_shape: str = "ovr",
+        compare_classical_kernel: str = "rbf",
+        classical_gamma: Optional[float] = None,
+        random_state: int = 0,
+        **algorithm_params: Any,
+    ) -> Dict[str, Any]:
+        """データリークなしで層化 K 分割交差検証を実行する。
+
+        各 fold の訓練分割 ``X_train_fold`` のみで前処理統計量（min/max または mean/std）を
+        fit し、検証分割へ適用した上で ``QuantumKernel`` + 古典 SVM 及び古典ベースラインを比較する。
+        """
+        from sklearn.model_selection import StratifiedKFold
+
+        X_arr = np.asarray(X, dtype=float)
+        y_list = [_to_native_label(v) for v in y]
+        if X_arr.ndim != 2 or X_arr.shape[0] != len(y_list):
+            raise ApplicationValidationError(
+                f"cross_validate requires 2D X and matching y length; got X.shape={X_arr.shape}, len(y)={len(y_list)}"
+            )
+        if int(n_splits) < 2:
+            raise ApplicationValidationError(f"n_splits must be >= 2, got {n_splits}")
+
+        skf = StratifiedKFold(n_splits=int(n_splits), shuffle=True, random_state=int(random_state))
+        eff_alg: Union[QdAlgorithm, str] = (
+            algorithm
+            if algorithm is not None
+            else QuantumKernel(**algorithm_params)
+            if algorithm_params
+            else QuantumKernel()
+        )
+
+        fold_reports: List[Dict[str, Any]] = []
+        q_accs: List[float] = []
+        c_accs: List[float] = []
+        for fold_idx, (tr_idx, va_idx) in enumerate(skf.split(X_arr, y_list)):
+            X_tr_f = X_arr[tr_idx].tolist()
+            y_tr_f = [y_list[int(i)] for i in tr_idx]
+            X_va_f = X_arr[va_idx].tolist()
+            y_va_f = [y_list[int(i)] for i in va_idx]
+            fold_app = cls(
+                X_tr_f,
+                y_tr_f,
+                X_va_f,
+                y_test=y_va_f,
+                train_sample_ids=[f"sample_{int(i)}" for i in tr_idx],
+                test_sample_ids=[f"sample_{int(i)}" for i in va_idx],
+                preprocess=preprocess,
+                C=C,
+                probability=probability,
+                decision_function_shape=decision_function_shape,
+                compare_classical_kernel=compare_classical_kernel,
+                classical_gamma=classical_gamma,
+                random_state=random_state,
+                name=f"cv_fold_{fold_idx}",
+            )
+            out = fold_app.solve(eff_alg)
+            q_acc = float(out["classification_metrics"]["accuracy"])
+            c_acc = float(out["classical_baseline_comparison"]["classical_accuracy"])
+            q_accs.append(q_acc)
+            c_accs.append(c_acc)
+            fold_reports.append(
+                {
+                    "fold": fold_idx,
+                    "n_train": len(tr_idx),
+                    "n_val": len(va_idx),
+                    "quantum_accuracy": q_acc,
+                    "classical_accuracy": c_acc,
+                    "preprocessing": out["preprocessing"],
+                    "train_test_feature_space_consistent": out["kernel_diagnostics"]["consistency"][
+                        "train_test_feature_space_consistent"
+                    ],
+                }
+            )
+
+        return {
+            "n_splits": int(n_splits),
+            "leakage_prevented": True,
+            "preprocess": preprocess,
+            "quantum_accuracy_mean": float(np.mean(q_accs)),
+            "quantum_accuracy_std": float(np.std(q_accs)),
+            "classical_accuracy_mean": float(np.mean(c_accs)),
+            "classical_accuracy_std": float(np.std(c_accs)),
+            "folds": fold_reports,
+            "scope_note": (
+                "Leak-free per-fold scaling and precomputed SVM evaluation on small dataset; "
+                "does NOT imply general performance superiority."
+            ),
+        }
 
 
 __all__ = [
