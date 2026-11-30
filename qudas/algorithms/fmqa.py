@@ -321,11 +321,13 @@ def run_fmqa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
         last_fm = fm
         last_ir = ir
 
-        # FM 代理モデル予測値と QUBO+offset の厳密一致チェック
-        sample_check = X_list[-1]
-        fm_pred_chk = float(fm.predict(np.asarray(sample_check, dtype=float))[0])
-        ir_energy_chk = _evaluate_ir_energy(ir, sample_check, names)
-        max_fm_qubo_mismatch = max(max_fm_qubo_mismatch, abs(fm_pred_chk - ir_energy_chk))
+        # FM 代理モデル予測値と QUBO+offset の厳密一致チェック（データセット全体で確認）
+        fm_preds_chk = fm.predict(X_arr)
+        for sample_vec, fm_pred_chk in zip(X_list, fm_preds_chk):
+            ir_energy_chk = _evaluate_ir_energy(ir, sample_vec, names)
+            max_fm_qubo_mismatch = max(
+                max_fm_qubo_mismatch, abs(float(fm_pred_chk) - ir_energy_chk)
+            )
 
         # Annealing / Sampler による候補生成
         samp_seed = (int(seed) + it * 3571) if seed is not None else None

@@ -253,6 +253,18 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "recommended_metrics": ["problem_objective", "vqe_exact_gap", "total_time", "num_qubits"],
         "sample_code": "from qudas.applications import VQEGroundState\nout = VQEGroundState(pauli_terms={'Z': 0.5, 'X': 0.5}).solve()",
     },
+    "fmqa.feature_selection": {
+        "category": "feature_selection",
+        "supported_algorithms": ["fmqa.hybrid"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_variables"],
+        "sample_code": "from qudas.applications import FeatureSelection\nout = FeatureSelection(features=X, targets=y, constraints={'max_features': 3}).solve(seed=42)",
+    },
+    "fmqa.design_optimization": {
+        "category": "design_optimization",
+        "supported_algorithms": ["fmqa.hybrid"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_variables"],
+        "sample_code": "from qudas.applications import BinaryDesignOptimization\nout = BinaryDesignOptimization(variables=['a','b','c'], evaluator_spec={'kind':'quadratic_binary','linear':[-1,2,-1]}).solve(seed=42)",
+    },
 }
 
 
