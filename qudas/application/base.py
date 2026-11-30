@@ -367,16 +367,12 @@ class ApplicationAdapter(ABC):
         adapter_params = self.get_adapter_parameters()
 
         if isinstance(algorithm, QdAlgorithm):
+            if alg_params:
+                algorithm = algorithm.with_parameters(**alg_params)
             alg_id = algorithm.algorithm_id
             merged_params = algorithm.get_parameters()
-            merged_params.update(alg_params)
             adapter_step = AlgorithmStepAdapter(algorithm)
             solve_node = adapter_step.to_pipeline_node("solve")
-            if alg_params:
-                if solve_node.type_id == "qudas.algorithm.runner":
-                    solve_node.parameters["algorithm_params"] = merged_params
-                else:
-                    solve_node.parameters.update(alg_params)
             alg_in_contract = algorithm.io_contract.input_contract
             alg_out_contract = algorithm.io_contract.output_contract
             for d in algorithm.required_dependencies:
@@ -390,6 +386,12 @@ class ApplicationAdapter(ABC):
                 "supported_problems": list(algorithm.compatible_problems),
                 "required_dependencies": list(algorithm.required_dependencies),
             }
+            backend_val = getattr(algorithm, "backend", None)
+            if isinstance(backend_val, str) and backend_val:
+                backend_cap["required_backend"] = backend_val
+            max_q_val = getattr(algorithm, "max_qubits", None)
+            if isinstance(max_q_val, int) and max_q_val > 0:
+                backend_cap["max_qubits_supported"] = int(max_q_val)
         elif isinstance(algorithm, str):
             from qudas.algorithm.registry import get_algorithm
             from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
@@ -405,19 +407,37 @@ class ApplicationAdapter(ABC):
             }
             solve_meta = {"algorithm_id": alg_id}
             alg_cls = ALGORITHM_CLASS_REGISTRY.get(alg_id)
+            alg_inst = None
             if alg_cls is not None:
-                alg_in_contract = alg_cls().io_contract.input_contract
+                try:
+                    alg_inst = alg_cls(**merged_params)
+                except Exception:  # noqa: BLE001
+                    alg_inst = alg_cls()
+            if alg_inst is not None:
+                alg_in_contract = alg_inst.io_contract.input_contract
+                req_deps_seq = alg_inst.required_dependencies
+                compat_probs = alg_inst.compatible_problems
+                backend_val = getattr(alg_inst, "backend", None)
+                max_q_val = getattr(alg_inst, "max_qubits", None)
             else:
                 alg_in_contract = make_problem_input_contract(spec.compatible_problems or ["*"])
+                req_deps_seq = spec.required_dependencies
+                compat_probs = spec.compatible_problems
+                backend_val = None
+                max_q_val = None
             alg_out_contract = self.result_contract
-            for d in spec.required_dependencies:
+            for d in req_deps_seq:
                 if d not in deps:
                     deps.append(d)
             backend_cap = {
                 "algorithm_id": alg_id,
-                "supported_problems": list(spec.compatible_problems),
-                "required_dependencies": list(spec.required_dependencies),
+                "supported_problems": list(compat_probs),
+                "required_dependencies": list(req_deps_seq),
             }
+            if isinstance(backend_val, str) and backend_val:
+                backend_cap["required_backend"] = backend_val
+            if isinstance(max_q_val, int) and max_q_val > 0:
+                backend_cap["max_qubits_supported"] = int(max_q_val)
         else:
             raise TypeError(
                 f"algorithm must be QdAlgorithm or str, got {type(algorithm).__name__}"

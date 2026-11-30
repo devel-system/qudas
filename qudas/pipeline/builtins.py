@@ -124,33 +124,59 @@ class QaoaQiskitStep(OptimizerStep):
         required_attrs=("evaluate", "nodes", "edges", "cut_value"),
         semantics={"bit_order": "little_endian"},
     )
-    _output_contract = make_experiment_result_contract()
-    io_contract = StepIOContract(
-        input_contract=_contract,
-        output_contract=_output_contract,
+    _general_contract = make_problem_input_contract(
+        ["maxcut", "knapsack", "tsp", "binary_optimization"],
+        required_attrs=("evaluate", "to_model", "reevaluate"),
+        semantics={"bit_order": "little_endian"},
     )
+    _output_contract = make_experiment_result_contract()
 
     def __init__(self, **params: Any) -> None:
         super().__init__()
         self.params = dict(params)
 
+    @classmethod
+    def resolve_io_contract(
+        cls, params: Optional[Dict[str, Any]] = None
+    ) -> Optional[StepIOContract]:
+        scope = str((params or {}).get("problem_scope", "maxcut")).lower()
+        in_c = cls._general_contract if scope == "general_qubo" else cls._contract
+        return StepIOContract(
+            input_contract=in_c,
+            output_contract=cls._output_contract,
+        )
+
+    @property
+    def io_contract(self) -> StepIOContract:
+        return self.resolve_io_contract(self.params)  # type: ignore[return-value]
+
     def optimize(self, X=None, y=None):
         from qudas.algorithm.runners import run_qaoa_qiskit
+
+        scope = str(self.params.get("problem_scope", "maxcut")).lower()
+        active_contract = (
+            self._general_contract if scope == "general_qubo" else self._contract
+        )
+        allowed_ids = (
+            ("maxcut", "knapsack", "tsp", "binary_optimization")
+            if scope == "general_qubo"
+            else ("maxcut",)
+        )
 
         candidate = X.data if isinstance(X, ArtifactBase) else X
         if candidate is None:
             problem = _problem_from_context(self)
-        elif getattr(candidate, "problem_id", None) == "maxcut":
+        elif getattr(candidate, "problem_id", None) in allowed_ids:
             problem = candidate
         else:
             try:
                 problem = _problem_from_context(self)
             except RuntimeError:
-                self._contract.assert_valid(
+                active_contract.assert_valid(
                     candidate, context="qudas.algorithm.qaoa_qiskit"
                 )
                 problem = candidate
-        self._contract.assert_valid(problem, context="qudas.algorithm.qaoa_qiskit")
+        active_contract.assert_valid(problem, context="qudas.algorithm.qaoa_qiskit")
         return run_qaoa_qiskit(problem, self.params)
 
 
@@ -185,7 +211,11 @@ class RegisteredAlgorithmStep(OptimizerStep):
 
         if alg_id in ALGORITHM_CLASS_REGISTRY:
             alg_cls = ALGORITHM_CLASS_REGISTRY[alg_id]
-            return alg_cls().io_contract
+            alg_params = dict(params.get("algorithm_params") or {})
+            try:
+                return alg_cls(**alg_params).io_contract
+            except Exception:  # noqa: BLE001
+                return alg_cls().io_contract
         from qudas.algorithm.registry import ALGORITHM_REGISTRY
 
         if alg_id in ALGORITHM_REGISTRY:
@@ -203,7 +233,9 @@ class RegisteredAlgorithmStep(OptimizerStep):
 
     @property
     def io_contract(self) -> Optional[StepIOContract]:
-        return self.resolve_io_contract({"algorithm_id": self.algorithm_id})
+        return self.resolve_io_contract(
+            {"algorithm_id": self.algorithm_id, "algorithm_params": self.algorithm_params}
+        )
 
     def optimize(self, X=None, y=None) -> QdExperimentResult:
         from qudas.algorithm.package import AlgorithmPackage

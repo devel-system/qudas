@@ -465,7 +465,19 @@ class QdPipelineModel:
                             if implied_dep not in missing_dependencies:
                                 missing_dependencies.append(implied_dep)
                 elif n.type_id == "qudas.algorithm.qaoa_qiskit":
-                    for implied_dep, mod_n in (("qiskit", "qiskit"), ("qiskit-aer", "qiskit_aer"), ("numpy", "numpy")):
+                    node_p = dict(n.parameters or {})
+                    q_backend = str(node_p.get("backend", "qiskit")).lower()
+                    q_exp_mode = str(node_p.get("expectation_mode", "shots")).lower()
+                    q_opt = str(node_p.get("optimizer", "finite_diff")).lower()
+                    if q_backend == "pennylane":
+                        q_deps = [("pennylane", "pennylane"), ("numpy", "numpy")]
+                    elif q_exp_mode == "exact":
+                        q_deps = [("qiskit", "qiskit"), ("numpy", "numpy")]
+                    else:
+                        q_deps = [("qiskit", "qiskit"), ("qiskit-aer", "qiskit_aer"), ("numpy", "numpy")]
+                    if q_opt in ("cobyla", "powell", "nelder-mead"):
+                        q_deps.append(("scipy", "scipy"))
+                    for implied_dep, mod_n in q_deps:
                         if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
                             if implied_dep not in missing_dependencies:
                                 missing_dependencies.append(implied_dep)
@@ -491,11 +503,30 @@ class QdPipelineModel:
                                 "vqe.qiskit",
                                 "qae.iterative",
                                 "quantum_kernel.qiskit",
+                                "qaoa.qiskit",
                             ):
                                 if alg_id == "quantum_kernel.qiskit":
                                     req_deps = ("pennylane", "numpy", "scipy", "scikit-learn")
+                                elif alg_id == "qaoa.qiskit":
+                                    q_opt = str(node_alg_params.get("optimizer", "finite_diff")).lower()
+                                    req_deps = (
+                                        ("pennylane", "numpy", "scipy")
+                                        if q_opt in ("cobyla", "powell", "nelder-mead")
+                                        else ("pennylane", "numpy")
+                                    )
                                 else:
                                     req_deps = ("pennylane", "scipy")
+                            elif alg_id == "qaoa.qiskit":
+                                q_exp_mode = str(node_alg_params.get("expectation_mode", "shots")).lower()
+                                q_opt = str(node_alg_params.get("optimizer", "finite_diff")).lower()
+                                req_list = (
+                                    ["qiskit", "numpy"]
+                                    if q_exp_mode == "exact"
+                                    else ["qiskit", "qiskit-aer", "numpy"]
+                                )
+                                if q_opt in ("cobyla", "powell", "nelder-mead"):
+                                    req_list.append("scipy")
+                                req_deps = tuple(req_list)
                             else:
                                 req_deps = ()
                                 if alg_id in ALGORITHM_CLASS_REGISTRY:

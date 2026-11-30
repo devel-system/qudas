@@ -189,12 +189,16 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
     },
     "qaoa.qiskit": {
         "category": "variational_gate",
-        "supported_frameworks": ["qiskit", "qiskit-aer"],
-        "supported_backends": ["qiskit"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits", "circuit_depth", "shots"],
-        "constraints_and_limitations": ["Qiskit simulator only; variational heuristic with local optimizer convergence."],
-        "recommended_uses": ["Gate-based combinatorial QAOA benchmarking on MaxCut/QUBO instances."],
-        "sample_code": "from qudas.algorithms import QAOA\nres = QAOA(p=2, shots=1024, seed=42).run(maxcut_problem)",
+        "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
+        "supported_backends": ["qiskit", "pennylane"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits", "gate_count", "circuit_depth", "shots"],
+        "constraints_and_limitations": [
+            "Supports both Qiskit (qiskit_aer / Statevector) and PennyLane (default.qubit) via shared QUBO->Ising Hamiltonian and QdAlgorithmIR.",
+            "Default problem_scope='maxcut' restricts inputs to MaxCut; set problem_scope='general_qubo' for small Knapsack (items + capacity slack <= max_qubits) or TSP (N<=3, 9 qubits) within max_qubits (default 12).",
+            "Variational heuristic with standard X-mixer; constraint-preserving XY-mixer QAOA and N>=4 TSP QUBO simulation are unimplemented.",
+        ],
+        "recommended_uses": ["Gate-based QAOA benchmarking with Qiskit/PennyLane portability on MaxCut and small QUBO instances."],
+        "sample_code": "from qudas.algorithms import QAOA\nres = QAOA(p=2, shots=1024, backend='pennylane', seed=42).run(maxcut_problem)",
     },
     "vqe.qiskit": {
         "category": "variational_gate",
@@ -249,30 +253,43 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
     "maxcut.network_partition": {
         "category": "combinatorial_optimization",
         "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing", "qaoa.qiskit"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time"],
+        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits", "circuit_depth"],
         "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["Graph partitioning over weighted undirected graphs."],
-        "recommended_uses": ["Network partitioning and multi-paradigm solver benchmarking."],
-        "sample_code": "from qudas.application import MaxCutNetworkPartitionAdapter\nout = MaxCutNetworkPartitionAdapter().execute(app_input, algorithm='classical.exact')",
+        "constraints_and_limitations": [
+            "Graph partitioning over weighted undirected graphs.",
+            "QAOA runs on Qiskit or PennyLane within max_qubits (default 12); business constraints use QUBO penalties in constraint_mode='constrained' and post-hoc evaluation/filtering.",
+        ],
+        "recommended_uses": ["Network partitioning and multi-paradigm solver / multi-SDK QAOA benchmarking."],
+        "sample_code": "from qudas.application import MaxCutNetworkPartitionAdapter\nout = MaxCutNetworkPartitionAdapter().execute(app_input, algorithm='qaoa.qiskit', backend='pennylane', p=2, seed=42)",
     },
     "knapsack.resource_allocation": {
         "category": "combinatorial_optimization",
         "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time"],
+        "opt_in_algorithms": ["qaoa.qiskit (problem_scope='general_qubo', total qubits <= 12)"],
+        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits"],
         "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["Integer capacity constraint encoded via penalty or post-hoc filtering."],
+        "constraints_and_limitations": [
+            "Integer capacity constraint encoded via slack variables in QUBO penalty or post-hoc filtering.",
+            "Default supported_algorithms cover classical/annealing solvers for arbitrary small/medium capacity.",
+            "QAOA (Qiskit/PennyLane) is opt-in only via explicit problem_scope='general_qubo' and requires total qubits (items + capacity slack bits) <= 12.",
+        ],
         "recommended_uses": ["Budget/resource allocation under capacity constraints."],
         "sample_code": "from qudas.application import KnapsackResourceAllocationAdapter\nout = KnapsackResourceAllocationAdapter().execute(app_input, algorithm='classical.exact')",
     },
     "tsp.route_optimization": {
         "category": "combinatorial_optimization",
         "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time"],
+        "opt_in_algorithms": ["qaoa.qiskit (problem_scope='general_qubo', N <= 3 cities / 9 qubits)"],
+        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
+        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits"],
         "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["Tour constraints increase variables O(N^2); best suited to N <= 6 locally."],
+        "constraints_and_limitations": [
+            "Tour constraints increase variables O(N^2); classical/annealing best suited to N <= 6 locally.",
+            "Default supported_algorithms cover classical/annealing solvers (N >= 4 QAOA is unimplemented).",
+            "QAOA (Qiskit/PennyLane) is opt-in only via explicit problem_scope='general_qubo' for N <= 3 (9 qubits <= 12); N >= 4 TSP is rejected cleanly.",
+        ],
         "recommended_uses": ["Routing optimization with symmetric or asymmetric distance matrices."],
         "sample_code": "from qudas.application import TSPRouteOptimizationAdapter\nout = TSPRouteOptimizationAdapter().execute(app_input, algorithm='classical.exact')",
     },
@@ -427,6 +444,16 @@ _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
         "notes": "Deferred (v0.4+ scope); Qiskit and PennyLane are the supported local gate backends.",
     },
     {
+        "id": "qaoa.large_and_constraint_preserving_mixers",
+        "name": "QAOA Large-Qubit Combinatorial & Constraint-Preserving XY-Mixer",
+        "implementation_status": "unimplemented",
+        "notes": (
+            "QAOA supports Qiskit and PennyLane via penalty QUBO/Ising and standard X-mixer "
+            "up to max_qubits (default 12; e.g. TSP N<=3, small integer-capacity Knapsack). "
+            "TSP N>=4, large Knapsack slack circuits, and constraint-preserving XY-mixers are unimplemented."
+        ),
+    },
+    {
         "id": "cloud.qpu_live_execution",
         "name": "Live Cloud QPU Job Submission",
         "implementation_status": "unimplemented",
@@ -514,6 +541,7 @@ def catalog() -> Dict[str, Any]:
                 "schema_version": getattr(cls, "schema_version", "1.0.0"),
                 "default_algorithm": getattr(cls, "default_algorithm", "classical.exact"),
                 "supported_algorithms": list(meta.get("supported_algorithms", [getattr(cls, "default_algorithm", "classical.exact")])),
+                "opt_in_algorithms": list(meta.get("opt_in_algorithms", [])),
                 "supported_backends": list(meta.get("supported_backends", [])),
                 "io_schema": {
                     "input_schema": inst.input_schema,

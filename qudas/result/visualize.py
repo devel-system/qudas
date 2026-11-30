@@ -84,9 +84,19 @@ def visualize_experiment_result(
 
     raw = result.raw or {}
 
-    # 1.5. FMQA / VQE 等の収束履歴可視化
+    # 1.5. FMQA / VQE / QAOA(exact) 等の収束履歴可視化
+    # QAOA shots モードで gate_output カウントが存在する場合は、既存の QdGateOutput.visualize() 委譲を優先する
     conv_history = raw.get("convergence_history")
-    if isinstance(conv_history, list) and conv_history and isinstance(conv_history[0], dict) and "energy" in conv_history[0]:
+    if (
+        isinstance(conv_history, list)
+        and conv_history
+        and isinstance(conv_history[0], dict)
+        and "energy" in conv_history[0]
+        and not (
+            (result.algorithm or "") == "qaoa.qiskit"
+            and _has_gate_counts(raw.get("gate_output"))
+        )
+    ):
         iters = [int(item.get("iteration", i)) for i, item in enumerate(conv_history)]
         energies = [float(item["energy"]) for item in conv_history]
         is_fmqa = (result.algorithm or "") == "fmqa.hybrid" or "candidate_objective" in conv_history[0]
