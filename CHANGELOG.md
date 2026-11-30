@@ -13,7 +13,43 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.6 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.11 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.11] - 2026-11-30 (local checkpoint, unpublished)
+### Added
+- **Gate Application 再利用 (`QuantumKernelClassification`)** (`qudas.application.classification`, `qudas.problem.kernel`, `qudas.algorithms.quantum_kernel`):
+  - 既存の `QuantumKernel` アルゴリズムを再実装せず教師あり分類（`classification.quantum_kernel`）へ再利用する `QuantumKernelClassification` / `QuantumKernelClassificationAdapter` を追加
+  - Train-only 前処理（データリーク防止）、scikit-learn `precomputed` SVC、`K_test` への無条件 PSD 射影禁止、Platt 校正ゲート（`probability=True` 時のみ）、古典 RBF SVM ベースライン比較、再学習ベースの安全な保存方針を実装
+- **IQAE PennyLane バックエンドと統計監査** (`qudas.algorithms.amplitude_estimation`, `qudas.problem.amplitude`):
+  - 推定ロジックを共有したまま `IterativeAmplitudeEstimation(backend="pennylane")` に対応（Qiskit 非依存の `QdAlgorithmIR` 状態準備・オラクル・Grover 演算子分解と `QdGateExecutor(provider="pennylane")` 実行）
+  - 単一ラウンド Clopper-Pearson、Bonferroni 反復予算配分、同一 `k` 累積プーリング境界を記録する `provenance.statistical_audit` を追加
+- **FMQA Application 化と安全な評価関数管理** (`qudas.application.fmqa_app`, `qudas.application.fmqa_evaluators`):
+  - 共通 `BlackBoxBinaryProblem` / `FMQA` を再利用する `FeatureSelection` (`fmqa.feature_selection`) と `BinaryDesignOptimization` (`fmqa.design_optimization`) を追加
+  - 宣言的 `evaluator_spec`、登録済み `evaluator_id`、実行時任意 Callable、非シリアライズ区分を分離し、任意 Python Callable や `pickle` / `eval` / `exec` の JSON 保存を厳格拒否
+- **Model Exchange・Metrics・可視化・Catalog・Sphinx・サンプル統合**:
+  - `QdPipelineModel._coerce_run_output_to_result()` / `check_environment_compatibility()` を全 v0.3.x Application・PennyLane バックエンド・登録済み評価関数 ID に対応
+  - 新規 Metrics（`classification_accuracy`, `classification_f1`, `kernel_psd_delta`, `fm_qubo_mismatch`, `blackbox_evaluations`）、異定義 Metric 比較禁止チェック、FMQA 収束／Kernel Train・Test 可視化、拡張 `catalog()`（`partial_or_unimplemented` 区分明記）を追加
+  - Sphinx `whatsnew_0_3_7`〜`0_3_11`・API リファレンス・利用者ガイド、および新規サンプル 6 本（`examples/v03x/enterprise_10_*.py` 〜 `enterprise_15_*.py`）を追加
+
+---
+
+## [0.3.10] - 2026-11-29 (local checkpoint, unpublished)
+### Added
+- `BlackBoxBinaryProblem` / `FMQA` (`fmqa.hybrid`)、PennyLane Gate SDK アダプタ (`qudas.exchange.pennylane_io`, `QdGateExecutor(provider="pennylane")`)、`VQE` / `QuantumKernel` の PennyLane 切替対応、Catalog メタデータと `examples/v03x/` ショーケース 6 本を追加
+
+## [0.3.9] - 2026-11-29 (local checkpoint, unpublished)
+### Added
+- Gate Application Library (`qudas.applications`: `ProbabilityEstimation`, `QuantumKernelClustering`, `VQEGroundState`) を追加
+
+## [0.3.8] - 2026-11-29 (local checkpoint, unpublished)
+### Added
+- `QdProblem` 基底、`HamiltonianProblem` / `VQE`、`AmplitudeEstimationProblem` / `IterativeAmplitudeEstimation`、`QuantumKernelProblem` / `QuantumKernel`、ゲート系 Metrics と可視化を追加
+
+## [0.3.7] - 2026-11-28 (local checkpoint, unpublished)
+### Fixed
+- `ConversionGraph` / `ArtifactConverter` の多段変換損失伝搬修正および `TSPProblem` 評価タイミング／資源計測を統一
 
 ---
 

@@ -30,6 +30,18 @@ extensions = [
     'sphinx.ext.githubpages',
 ]
 
+autodoc_mock_imports = [
+    'pennylane',
+    'pennylane_lightning',
+    'qiskit',
+    'qiskit_aer',
+    'amplify',
+    'dimod',
+    'neal',
+    'pyqubo',
+    'pulp',
+]
+
 templates_path = ['_templates']
 exclude_patterns = []
 

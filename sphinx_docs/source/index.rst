@@ -51,6 +51,7 @@ Welcome to Qudas's documentation!
    :caption: はじめに
 
    quickstart
+   user_guide
 
 .. toctree::
    :maxdepth: 2
@@ -79,8 +80,19 @@ Welcome to Qudas's documentation!
 
 .. toctree::
    :maxdepth: 2
+   :caption: アルゴリズム・アプリケーション・相互運用 API (v0.3.x)
+
+   api/index
+
+.. toctree::
+   :maxdepth: 2
    :caption: リリースノート
 
+   whatsnew_0_3_11
+   whatsnew_0_3_10
+   whatsnew_0_3_9
+   whatsnew_0_3_8
+   whatsnew_0_3_7
    whatsnew_0_3_6
    whatsnew_0_3_5
    whatsnew_0_3_4
