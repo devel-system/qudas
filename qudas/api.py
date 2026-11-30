@@ -212,7 +212,8 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "recommended_metrics": ["estimation_error_bound", "absolute_estimation_error", "oracle_queries", "total_time", "num_qubits", "circuit_depth", "shots"],
         "constraints_and_limitations": [
             "Discrete distributions up to 64 outcomes (num_state_qubits <= 6).",
-            "Bonferroni per-iteration CI allocation with adaptive same-k pooling caveat recorded in provenance.statistical_audit.",
+            "Default ci_method='martingale_cs' guarantees finite-sample simultaneous >= confidence coverage across adaptive k pooling and stopping under noiseless ideal circuits; reaching half_width <= epsilon depends on total budget (shots * max_iterations).",
+            "Legacy ci_method='clopper_pearson_bonferroni' does not guarantee overall coverage under adaptive pooling/stopping.",
             "VaR / CVaR not implemented.",
         ],
         "recommended_uses": ["Discrete event probability and normalized expected-loss estimation with SDK portability."],
@@ -385,13 +386,14 @@ def _extract_typed_parameters(cls: Any, default_params: Dict[str, Any]) -> Dict[
 
 _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
     {
-        "id": "iqae.statistical_adaptive_pooling_ci",
-        "name": "IQAE Adaptive Pooling Strict Martingale CI",
-        "implementation_status": "partial",
+        "id": "iqae.noisy_hardware_statistical_guarantee",
+        "name": "IQAE Statistical Guarantee under Hardware Noise",
+        "implementation_status": "unimplemented",
         "notes": (
-            "Single-round Clopper-Pearson CI and Bonferroni per-iteration allocation are implemented, "
-            "with empirical coverage verification; strict adaptive martingale/sequential pooling guarantee "
-            "for repeated k rounds is documented as a statistical caveat in provenance.statistical_audit."
+            "Default ci_method='martingale_cs' (Beta-Binomial Jeffreys mixture supermartingale "
+            "plus distinct-k epoch Bonferroni) strictly guarantees finite-sample simultaneous "
+            "coverage under ideal noiseless Bernoulli circuits; hardware noise/readout bias "
+            "mitigation for statistical guarantees is deferred beyond v0.3.x."
         ),
     },
     {

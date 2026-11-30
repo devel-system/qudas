@@ -263,8 +263,9 @@ class TestMetricsVisualizationAndCatalog:
         assert part_ids["gate.cudaq_backend"]["implementation_status"] == "unimplemented"
         assert "probability.var_cvar" in part_ids
         assert part_ids["probability.var_cvar"]["implementation_status"] == "unimplemented"
-        assert "iqae.statistical_adaptive_pooling_ci" in part_ids
-        assert part_ids["iqae.statistical_adaptive_pooling_ci"]["implementation_status"] == "partial"
+        assert "iqae.statistical_adaptive_pooling_ci" not in part_ids
+        assert "iqae.noisy_hardware_statistical_guarantee" in part_ids
+        assert part_ids["iqae.noisy_hardware_statistical_guarantee"]["implementation_status"] == "unimplemented"
         assert "classification.trained_svm_weight_persistence" in part_ids
         assert "fmqa.arbitrary_callable_json_persistence" in part_ids
         metric_ids = {m.metric_id for m in cat["metrics"]}

@@ -112,6 +112,7 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 "exact_expected_loss": {"type": ["number", "null"]},
                 "payoff_normalization": {"type": ["object", "null"]},
                 "classical_monte_carlo_comparison": {"type": ["object", "null"]},
+                "statistical_audit": {"type": ["object", "null"]},
                 "cost_breakdown": {"type": "object"},
                 "unsupported_metrics": {"type": "array"},
                 "evaluation": {
@@ -264,6 +265,7 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             ),
             "payoff_normalization": sol.get("payoff_normalization"),
             "classical_monte_carlo_comparison": raw.get("classical_monte_carlo"),
+            "statistical_audit": raw.get("statistical_audit"),
             "cost_breakdown": cost_breakdown,
             "unsupported_metrics": ["VaR", "CVaR"],
             "evaluation": build_common_evaluation(result),

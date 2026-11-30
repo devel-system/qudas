@@ -137,8 +137,18 @@ def visualize_experiment_result(
         lows = [float(item["probability_interval"][0]) for item in iter_history]
         highs = [float(item["probability_interval"][1]) for item in iter_history]
         mids = [0.5 * (lo + hi) for lo, hi in zip(lows, highs)]
+        stat_audit = raw.get("statistical_audit") if isinstance(raw.get("statistical_audit"), dict) else {}
+        cov_guaranteed = stat_audit.get("overall_coverage_guaranteed")
+        nom_conf = stat_audit.get("nominal_confidence")
+        conf_pct = f"{100.0 * float(nom_conf):.0f}%" if nom_conf is not None else "nominal"
+        if cov_guaranteed is False:
+            ci_label = f"Unadjusted sequential CI ({conf_pct}, NOT strictly guaranteed)"
+        elif cov_guaranteed is True:
+            ci_label = f"Simultaneous confidence sequence (>={conf_pct})"
+        else:
+            ci_label = "Confidence interval"
         fig, ax = plt.subplots(figsize=(6.8, 4.2))
-        ax.fill_between(xs, lows, highs, alpha=0.28, label="Confidence interval")
+        ax.fill_between(xs, lows, highs, alpha=0.28, label=ci_label)
         ax.plot(xs, mids, marker="o", linewidth=1.5, label="Estimate midpoint")
         if isinstance(result.solution, dict) and result.solution.get("exact_probability") is not None:
             exact_p = float(result.solution["exact_probability"])

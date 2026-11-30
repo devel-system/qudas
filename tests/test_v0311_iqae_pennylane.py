@@ -161,11 +161,29 @@ class TestIQAEPennylaneExecutionAndAudit:
         assert abs(res.solution["estimated_probability"] - 0.33) <= 0.05
 
         audit = res.provenance["statistical_audit"]
-        assert audit["ci_method"] == "clopper_pearson_exact_binomial"
-        assert audit["alpha_allocation_policy"] == "bonferroni_max_iterations"
-        assert audit["alpha_per_iteration"] == pytest.approx(0.05 / 30.0)
-        assert "sequential peeking" in audit["overall_adaptive_ci_caveat"]
+        assert audit["ci_method"] == "beta_binomial_martingale_cs"
+        assert audit["alpha_allocation_policy"] == "ville_martingale_cs_plus_epoch_bonferroni"
+        assert audit["overall_coverage_guaranteed"] is True
+        assert audit["alpha_per_epoch"] == pytest.approx(0.05 / float(audit["epoch_budget"]))
+        assert audit["distinct_k_epochs_used"] <= audit["epoch_budget"]
         assert res.provenance["provider_job_metadata"]["provider"] == "pennylane"
+
+        # Legacy unadjusted mode explicitly marks overall_coverage_guaranteed=False
+        res_legacy = IterativeAmplitudeEstimation(
+            backend="pennylane",
+            execution_mode="shots",
+            epsilon=0.04,
+            confidence=0.95,
+            shots=120,
+            seed=42,
+            ci_method="clopper_pearson_bonferroni",
+        ).run(prob)
+        legacy_audit = res_legacy.provenance["statistical_audit"]
+        assert legacy_audit["ci_method"] == "clopper_pearson_exact_binomial"
+        assert legacy_audit["alpha_allocation_policy"] == "bonferroni_max_iterations"
+        assert legacy_audit["alpha_per_iteration"] == pytest.approx(0.05 / 30.0)
+        assert legacy_audit["overall_coverage_guaranteed"] is False
+        assert "sequential peeking" in legacy_audit["overall_adaptive_ci_caveat"]
 
     def test_pennylane_backend_runs_without_qiskit_available(self, monkeypatch):
         """PennyLane IQAE must NOT import or depend on qiskit at runtime."""

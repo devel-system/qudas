@@ -243,7 +243,7 @@ def build_grover_power_ir(
     *,
     measure_objective: bool = True,
 ) -> QdAlgorithmIR:
-    """``QdAlgorithmIR`` 上で Q^k A |0> 回路を構築する。"""
+    """``QdAlgorithmIR`` 上で ``Q^k A |0>`` 回路を構築する。"""
     n_qubits = int(a_ir.num_qubits or q_ir.num_qubits or (objective_qubit + 1))
     gates: List[QdGateIR] = list(a_ir.gates)
     for _ in range(int(k)):
@@ -254,14 +254,116 @@ def build_grover_power_ir(
 
 
 def _clopper_pearson_ci(hits: int, shots: int, alpha: float) -> Tuple[float, float]:
-    """二項分布の Clopper-Pearson 厳密信頼区間 [p_lo, p_hi] を返す。"""
+    """二項分布の Clopper-Pearson 固定標本信頼区間 ``[p_lo, p_hi]`` を返す。"""
     from scipy.stats import beta as scipy_beta
 
-    if shots <= 0:
+    if shots <= 0 or alpha >= 1.0:
         return 0.0, 1.0
+    if alpha <= 0.0:
+        raise ValueError(f"alpha must be in (0, 1), got {alpha}")
     p_lo = 0.0 if hits <= 0 else float(scipy_beta.ppf(alpha / 2.0, hits, shots - hits + 1))
     p_hi = 1.0 if hits >= shots else float(scipy_beta.ppf(1.0 - alpha / 2.0, hits + 1, shots - hits))
     return max(0.0, min(1.0, p_lo)), max(0.0, min(1.0, p_hi))
+
+
+def _beta_binomial_martingale_cs(
+    hits: int,
+    shots: int,
+    alpha: float,
+    *,
+    a0: float = 0.5,
+    b0: float = 0.5,
+) -> Tuple[float, float]:
+    """Jeffreys Beta(0.5, 0.5) 混合超マルチンゲールによる有限標本信頼列 ``[p_lo, p_hi]``。
+
+    同一 Grover 反復回数 ``k`` で測定結果を適応的に追加・プーリングしても、
+    Ville の不等式により ``P(exists m >= 1: p not in CS_m) <= alpha`` を厳密に満たす。
+    """
+    from scipy.special import betaln
+
+    if shots <= 0 or alpha >= 1.0:
+        return 0.0, 1.0
+    if alpha <= 0.0:
+        raise ValueError(f"alpha must be in (0, 1), got {alpha}")
+
+    n = int(shots)
+    s = max(0, min(n, int(hits)))
+    log_b0 = float(betaln(a0, b0))
+    log_num = float(betaln(s + a0, n - s + b0))
+    log_thresh = math.log(1.0 / float(alpha))
+
+    if s == 0:
+        log_1mp_crit = (log_num - log_b0 - log_thresh) / float(n)
+        p_hi = 1.0 - math.exp(min(0.0, log_1mp_crit))
+        return 0.0, max(0.0, min(1.0, p_hi))
+
+    if s == n:
+        log_p_crit = (log_num - log_b0 - log_thresh) / float(n)
+        p_lo = math.exp(min(0.0, log_p_crit))
+        return max(0.0, min(1.0, p_lo)), 1.0
+
+    log_const = log_num - log_b0 - log_thresh
+
+    def _log_excess(p: float) -> float:
+        return log_const - float(s) * math.log(p) - float(n - s) * math.log(1.0 - p)
+
+    p_hat = float(s) / float(n)
+    if _log_excess(p_hat) >= 0.0:
+        return p_hat, p_hat
+
+    lo_a, lo_b = 1e-15, p_hat
+    if _log_excess(lo_a) <= 0.0:
+        p_lo = 0.0
+    else:
+        for _ in range(64):
+            mid = 0.5 * (lo_a + lo_b)
+            if _log_excess(mid) > 0.0:
+                lo_a = mid
+            else:
+                lo_b = mid
+        p_lo = lo_a
+
+    hi_a, hi_b = p_hat, 1.0 - 1e-15
+    if _log_excess(hi_b) <= 0.0:
+        p_hi = 1.0
+    else:
+        for _ in range(64):
+            mid = 0.5 * (hi_a + hi_b)
+            if _log_excess(mid) > 0.0:
+                hi_b = mid
+            else:
+                hi_a = mid
+        p_hi = hi_b
+
+    return max(0.0, min(1.0, p_lo)), max(0.0, min(1.0, p_hi))
+
+
+def _compute_epoch_budget(epsilon: float, max_iterations: int, *, r: float = 2.0) -> int:
+    """``r=2.0`` の幾何的増加制約下で、到達し得る distinct-k エポック数の確定的上限を返す。
+
+    未終了時は ``half_width > epsilon`` より ``theta_max - theta_min > 2*epsilon``、
+    従って ``K_e <= pi / (4*epsilon)``。``K_0 = 2`` から比 ``r`` 以上で増加するため
+    distinct-k エポック数は対数個で抑えられる。
+    """
+    ratio = max(math.pi / (8.0 * float(epsilon)), 1.0)
+    theo_epochs = 2 + max(0, int(math.floor(math.log(ratio, float(r)))))
+    return max(1, min(int(max_iterations), theo_epochs))
+
+
+def _resolve_half_circle_and_base_period(
+    k_val: int,
+    theta_min: float,
+    theta_max: float,
+) -> Tuple[bool, float, int]:
+    """``K * [theta_min, theta_max]`` が含まれる半円インデックス ``m`` から
+    ``(upper_half_circle, base_period, m)`` を境界ラップなしで一意決定する。
+    """
+    K_val = 4 * int(k_val) + 2
+    mid_scaled = float(K_val) * 0.5 * (float(theta_min) + float(theta_max))
+    m = max(0, int(math.floor(mid_scaled / math.pi)))
+    upper = (m % 2 == 0)
+    base_period = 2.0 * math.pi * float(m // 2)
+    return upper, base_period, m
 
 
 def _find_next_k(
@@ -271,37 +373,34 @@ def _find_next_k(
     upper_half_circle: bool,
     *,
     r: float = 2.0,
-    max_k: int = 256,
+    max_k: int = 4096,
 ) -> Tuple[int, bool]:
-    """Grinko et al. (2021) FindNextK: 単調半円区間をまたがない最大の Grover 乗数 k を選ぶ。"""
-    # 角度 phi = (4k + 2) * theta を [0, 2*pi) に写像（theta in [0, pi/2]）
+    """Grinko et al. (2021) FindNextK: 単調半円区間をまたがない最大の Grover 乗数 ``k`` を選ぶ。"""
+    # 角度 phi = (4k + 2) * theta の区間が単一の半円 [m*pi, (m+1)*pi] に収まる最大の k を探す
     # sin^2((2k+1)*theta) = (1 - cos((4k+2)*theta)) / 2
-    #   - [0, pi] (upper_half_circle=True): 単調増加
-    #   - [pi, 2*pi] (upper_half_circle=False): 単調減少
+    #   - m 偶数 (upper_half_circle=True): cos が単調減少 -> p は単調増加
+    #   - m 奇数 (upper_half_circle=False): cos が単調増加 -> p は単調減少
     K_i = 4 * k_prev + 2
     gap = max(theta_max - theta_min, 1e-12)
-    # 探索上限: (4k+2)*(theta_max - theta_min) <= pi/2 程度かつ max_k 以下
     k_bound = min(max_k, int(math.floor((math.pi / (2.0 * gap) - 2.0) / 4.0)))
     k_max_cand = max(k_prev, k_bound)
+    tol = 1e-11
 
     if k_max_cand > k_prev:
         for k_cand in range(k_max_cand, k_prev, -1):
             K_next = 4 * k_cand + 2
             if K_next < r * K_i and k_prev > 0:
                 continue
-            lo = (K_next * theta_min) % (2.0 * math.pi)
-            hi = (K_next * theta_max) % (2.0 * math.pi)
             width = K_next * (theta_max - theta_min)
             if width >= math.pi - 1e-9:
                 continue
-            # [0, pi] に完全に収まるか
-            if lo <= hi and hi <= math.pi + 1e-9 and lo >= -1e-9:
-                return k_cand, True
-            # [pi, 2*pi] に完全に収まるか
-            if lo >= math.pi - 1e-9 and hi >= lo and hi <= 2.0 * math.pi + 1e-9:
-                return k_cand, False
+            mid_scaled = K_next * 0.5 * (theta_min + theta_max)
+            m = max(0, int(math.floor(mid_scaled / math.pi)))
+            if K_next * theta_min >= m * math.pi - tol and K_next * theta_max <= (m + 1) * math.pi + tol:
+                return k_cand, (m % 2 == 0)
 
-    return k_prev, upper_half_circle
+    upper_cur, _, _ = _resolve_half_circle_and_base_period(k_prev, theta_min, theta_max)
+    return k_prev, upper_cur
 
 
 def _measure_grover_power(
@@ -432,6 +531,12 @@ def run_iterative_amplitude_estimation(
     max_iterations = int(params.get("max_iterations", 30))
     seed = params.get("seed", None)
     compare_classical_mc = bool(params.get("compare_classical_mc", True))
+    ci_method = str(params.get("ci_method", "martingale_cs")).lower()
+    if ci_method not in ("martingale_cs", "clopper_pearson_bonferroni"):
+        raise ValueError(
+            f"Unsupported IQAE ci_method {ci_method!r}; "
+            "expected 'martingale_cs' or 'clopper_pearson_bonferroni'"
+        )
 
     req_deps: Tuple[str, ...]
     if backend == "qiskit":
@@ -439,6 +544,7 @@ def run_iterative_amplitude_estimation(
         err_backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
         try:
             import qiskit  # noqa: F401
+            from scipy.special import betaln as _betaln  # noqa: F401
             from scipy.stats import beta as _beta  # noqa: F401
 
             if execution_mode == "shots":
@@ -470,6 +576,7 @@ def run_iterative_amplitude_estimation(
         err_backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
         try:
             import pennylane  # noqa: F401
+            from scipy.special import betaln as _betaln  # noqa: F401
             from scipy.stats import beta as _beta  # noqa: F401
         except ImportError as exc:
             return QdExperimentResult(
@@ -511,7 +618,8 @@ def run_iterative_amplitude_estimation(
         q_op_depth = _compute_ir_depth(q_ir)
 
     alpha = 1.0 - confidence
-    # 全反復を通じた信頼水準保証のための per-iteration alpha 配分
+    epoch_budget = _compute_epoch_budget(epsilon, max_iterations, r=2.0)
+    alpha_per_epoch = alpha / float(epoch_budget)
     alpha_per_iter = alpha / float(max(max_iterations, 1))
 
     theta_min = 0.0
@@ -526,6 +634,8 @@ def run_iterative_amplitude_estimation(
     max_gate_count = 0
     max_k_used = 0
     pooled_same_k_steps = 0
+    distinct_k_epochs_used = 0
+    empty_intersection_events = 0
     history: List[Dict[str, Any]] = []
     last_counts: Dict[str, int] = {}
     last_meta: Optional[ProviderJobMetadata] = None
@@ -538,6 +648,10 @@ def run_iterative_amplitude_estimation(
     for it in range(max_iterations):
         if it == 0:
             k_next, upper_half_circle = 0, True
+        elif ci_method == "martingale_cs" and distinct_k_epochs_used >= epoch_budget:
+            # 確定的エポック予算を超える新規 k への遷移を禁止し、現在のマルチンゲール信頼列でプール継続
+            k_next = k_cur
+            upper_half_circle, _, _ = _resolve_half_circle_and_base_period(k_next, theta_min, theta_max)
         else:
             k_next, upper_half_circle = _find_next_k(
                 k_cur, theta_min, theta_max, upper_half_circle
@@ -585,21 +699,26 @@ def run_iterative_amplitude_estimation(
             accum_shots += shots
             pooled_same_k_steps += 1
         else:
+            distinct_k_epochs_used += 1
             accum_k = k_next
             accum_hits = hits
             accum_shots = shots
         k_cur = k_next
 
-        # Clopper-Pearson 信頼区間から角度区間を更新
+        # 信頼区間計算（厳密マルチンゲール信頼列 / レガシー Clopper-Pearson）
         if execution_mode == "exact":
             p_lo = max(0.0, _p1 - 1e-12)
             p_hi = min(1.0, _p1 + 1e-12)
+        elif ci_method == "martingale_cs":
+            p_lo, p_hi = _beta_binomial_martingale_cs(accum_hits, accum_shots, alpha_per_epoch)
         else:
             p_lo, p_hi = _clopper_pearson_ci(accum_hits, accum_shots, alpha_per_iter)
 
         # sin^2((2k+1)theta) = (1 - cos((4k+2)theta))/2 => cos(phi) = 1 - 2p
         K_val = 4 * k_cur + 2
-        base_period = math.floor((K_val * theta_min) / (2.0 * math.pi)) * 2.0 * math.pi
+        upper_half_circle, base_period, _m_half = _resolve_half_circle_and_base_period(
+            k_cur, theta_min, theta_max
+        )
 
         cos_from_lo = max(-1.0, min(1.0, 1.0 - 2.0 * p_lo))
         cos_from_hi = max(-1.0, min(1.0, 1.0 - 2.0 * p_hi))
@@ -622,6 +741,8 @@ def run_iterative_amplitude_estimation(
         if new_min <= new_max + 1e-12:
             theta_min = max(0.0, new_min)
             theta_max = min(math.pi / 2.0, max(theta_min, new_max))
+        else:
+            empty_intersection_events += 1
 
         a_lo = math.sin(theta_min) ** 2
         a_hi = math.sin(theta_max) ** 2
@@ -630,9 +751,12 @@ def run_iterative_amplitude_estimation(
         history.append(
             {
                 "iteration": it,
+                "epoch_index": distinct_k_epochs_used,
                 "k": k_cur,
                 "shots": shots,
                 "hits": hits,
+                "accum_shots": accum_shots,
+                "accum_hits": accum_hits,
                 "upper_half_circle": upper_half_circle,
                 "theta_interval": [float(theta_min), float(theta_max)],
                 "probability_interval": [float(a_lo), float(a_hi)],
@@ -696,38 +820,83 @@ def run_iterative_amplitude_estimation(
         "max_iterations": max_iterations,
         "seed": seed,
         "compare_classical_mc": compare_classical_mc,
+        "ci_method": ci_method,
     }
     primary_value = float(est_val) if est_val is not None else float(est_a)
     abs_err_a = abs(est_a - exact_a)
     in_ci = (a_lo - 1e-9) <= exact_a <= (a_hi + 1e-9)
+    target_epsilon_achieved = bool(est_err_bound <= epsilon + 1e-12)
+    overall_coverage_guaranteed = bool(
+        execution_mode == "exact" or ci_method == "martingale_cs"
+    )
+
+    if execution_mode == "exact":
+        resolved_ci_method = "exact_statevector_numerical_tolerance"
+        alpha_policy = "exact_no_sampling"
+        single_round_desc = "N/A in exact statevector mode."
+        overall_desc = (
+            "Exact statevector mode has no sampling noise (tolerance 1e-12); "
+            "simultaneous coverage holds deterministically for ideal simulation."
+        )
+        guarantee_scope = (
+            "Exact ideal statevector amplitude simulation (no finite-shot statistical variance)."
+        )
+    elif ci_method == "martingale_cs":
+        resolved_ci_method = "beta_binomial_martingale_cs"
+        alpha_policy = "ville_martingale_cs_plus_epoch_bonferroni"
+        single_round_desc = (
+            "Exact finite-sample time-uniform >= 1 - alpha_per_epoch within each distinct-k epoch "
+            "under Jeffreys Beta(0.5, 0.5) mixture supermartingale and Ville's inequality."
+        )
+        overall_desc = (
+            "Simultaneous >= 1 - alpha coverage IS mathematically guaranteed across adaptive k "
+            "selection, arbitrary same-k cumulative pooling, data-dependent early stopping, and "
+            "max_iterations truncation, provided ideal noiseless Bernoulli measurement outcomes and "
+            "distinct_k_epochs_used <= epoch_budget. Note: reaching half_width <= epsilon within "
+            "fixed max_iterations * shots is NOT guaranteed when shots or max_iterations is small; "
+            "check target_epsilon_achieved."
+        )
+        guarantee_scope = (
+            "Finite-sample non-asymptotic simultaneous coverage >= 1 - alpha for any a in [0, 1] "
+            "and shots >= 1 under noiseless ideal circuits; precision termination half_width <= epsilon "
+            "depends on total budget (shots * max_iterations)."
+        )
+    else:
+        resolved_ci_method = "clopper_pearson_exact_binomial"
+        alpha_policy = "bonferroni_max_iterations"
+        single_round_desc = (
+            "Exact >= 1 - alpha_per_iteration for a single non-pooled fixed-N binomial sample."
+        )
+        overall_desc = (
+            "WARNING (legacy mode): Bonferroni union bound across <= max_iterations rounds "
+            "guarantees >= 1 - alpha ONLY for fixed non-adaptive single-sample rounds; same-k "
+            "cumulative pooling and data-dependent early stopping introduce sequential peeking, so "
+            "overall 1 - alpha coverage is NOT strictly guaranteed."
+        )
+        guarantee_scope = (
+            "Unadjusted sequential legacy mode; overall coverage >= 1 - alpha is NOT guaranteed "
+            "when pooling or early stopping occurs. Use ci_method='martingale_cs' for strict guarantees."
+        )
 
     statistical_audit = {
-        "ci_method": (
-            "exact_statevector_numerical_tolerance"
-            if execution_mode == "exact"
-            else "clopper_pearson_exact_binomial"
-        ),
+        "ci_method": resolved_ci_method,
+        "requested_ci_method": ci_method,
         "nominal_confidence": confidence,
         "alpha": alpha,
-        "alpha_allocation_policy": "bonferroni_max_iterations",
-        "alpha_per_iteration": alpha_per_iter,
+        "alpha_allocation_policy": alpha_policy,
+        "epoch_budget": epoch_budget if ci_method == "martingale_cs" else None,
+        "distinct_k_epochs_used": distinct_k_epochs_used,
+        "alpha_per_epoch": alpha_per_epoch if ci_method == "martingale_cs" else None,
+        "alpha_per_iteration": alpha_per_iter if ci_method == "clopper_pearson_bonferroni" else None,
         "max_iterations_budget": max_iterations,
         "iterations_executed": len(history),
         "pooled_same_k_steps": pooled_same_k_steps,
-        "single_round_ci_coverage_guarantee": (
-            "N/A in exact mode."
-            if execution_mode == "exact"
-            else "Exact >= 1 - alpha_per_iteration for a single non-pooled fixed-N binomial sample."
-        ),
-        "overall_adaptive_ci_caveat": (
-            "Exact statevector mode has no sampling noise (tolerance 1e-12)."
-            if execution_mode == "exact"
-            else (
-                "Bonferroni union bound across <= max_iterations rounds guarantees >= 1 - alpha "
-                "under strictly fixed-sample rounds; same-k cumulative pooling and data-dependent "
-                "early stopping introduce sequential peeking beyond fixed-N assumptions."
-            )
-        ),
+        "empty_intersection_events": empty_intersection_events,
+        "overall_coverage_guaranteed": overall_coverage_guaranteed,
+        "target_epsilon_achieved": target_epsilon_achieved,
+        "mathematical_guarantee_scope": guarantee_scope,
+        "single_round_ci_coverage_guarantee": single_round_desc,
+        "overall_adaptive_ci_caveat": overall_desc,
     }
 
     sdk_circuit_provenance = {
@@ -765,7 +934,8 @@ def run_iterative_amplitude_estimation(
             "exact_probability": exact_a,
             "absolute_error_probability": abs_err_a,
             "exact_within_confidence_interval": in_ci,
-            "target_epsilon_achieved": est_err_bound <= epsilon + 1e-12,
+            "target_epsilon_achieved": target_epsilon_achieved,
+            "overall_coverage_guaranteed": overall_coverage_guaranteed,
         },
         extra={
             "objective_meaning": (
@@ -774,7 +944,13 @@ def run_iterative_amplitude_estimation(
                 else "amplitude_probability"
             ),
             "convergence_guarantee": (
-                "exact_statevector" if execution_mode == "exact" else "probabilistic_confidence_interval"
+                "exact_statevector"
+                if execution_mode == "exact"
+                else (
+                    "simultaneous_confidence_sequence"
+                    if overall_coverage_guaranteed
+                    else "unadjusted_sequential_ci"
+                )
             ),
             "cost_caveat": (
                 "Reported oracle queries exclude classical/quantum state-preparation and "
@@ -796,6 +972,9 @@ def run_iterative_amplitude_estimation(
         "confidence_interval": [a_lo, a_hi],
         "estimation_error_bound": est_err_bound,
         "confidence_level": confidence,
+        "ci_method": resolved_ci_method,
+        "overall_coverage_guaranteed": overall_coverage_guaranteed,
+        "target_epsilon_achieved": target_epsilon_achieved,
         "exact_probability": exact_a,
         "absolute_error": abs_err_a,
         "exact_within_ci": in_ci,
@@ -807,6 +986,12 @@ def run_iterative_amplitude_estimation(
         ),
         "payoff_normalization": problem.payoff_normalization(),
     }
+
+    ci_note = ""
+    if not overall_coverage_guaranteed:
+        ci_note = ", legacy_unadjusted_ci=True (overall coverage NOT guaranteed)"
+    elif not target_epsilon_achieved:
+        ci_note = ", target_epsilon_achieved=False (budget reached; CI remains valid)"
 
     return QdExperimentResult(
         solution=solution_payload,
@@ -839,8 +1024,9 @@ def run_iterative_amplitude_estimation(
         ),
         sense="estimate",
         message=(
-            f"IQAE ({backend}) estimated a={est_a:.4f} (CI=[{a_lo:.4f}, {a_hi:.4f}], "
-            f"half_width={est_err_bound:.4f}, circuits={num_circuits_executed}, queries={total_oracle_queries})."
+            f"IQAE ({backend}, {resolved_ci_method}) estimated a={est_a:.4f} (CI=[{a_lo:.4f}, {a_hi:.4f}], "
+            f"half_width={est_err_bound:.4f}, circuits={num_circuits_executed}, "
+            f"queries={total_oracle_queries}{ci_note})."
         ),
         provenance=prov,
         raw={
@@ -859,6 +1045,9 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     """反復量子振幅推定（Iterative Quantum Amplitude Estimation, ``qae.iterative``）。
 
     Qiskit / PennyLane 両バックエンドに対応し、共通推定ロジックを共有する。
+    既定の ``ci_method="martingale_cs"`` では、Jeffreys Beta(0.5, 0.5) 混合超マルチンゲール
+    信頼列と distinct-k エポック Bonferroni 配分により、同一 k の適応的プーリングや
+    早期停止を含めて有限標本での全体同時被覆率 ``>= confidence`` を保証する。
 
     Example
     -------
@@ -868,10 +1057,10 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
 
     algorithm_id = "qae.iterative"
     name = "Iterative Quantum Amplitude Estimation (IQAE)"
-    version = "0.1.0"
+    version = "0.2.0"
     description = (
-        "Iterative Quantum Amplitude Estimation (Grinko et al., 2021) for estimating "
-        "event probabilities and normalized expectations on discrete distributions."
+        "Iterative Quantum Amplitude Estimation (Grinko et al., 2021) with finite-sample "
+        "Beta-Binomial martingale confidence sequence guarantees across adaptive k pooling."
     )
     category = "amplitude_estimation"
     compatible_problems = ("amplitude_estimation",)
@@ -892,6 +1081,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
             "max_iterations",
             "seed",
             "compare_classical_mc",
+            "ci_method",
         }
     )
 
@@ -905,6 +1095,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         seed: Optional[int] = None,
         compare_classical_mc: bool = True,
         backend: str = "qiskit",
+        ci_method: str = "martingale_cs",
     ) -> None:
         super().__init__(
             backend=backend,
@@ -915,6 +1106,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
             max_iterations=max_iterations,
             seed=seed,
             compare_classical_mc=compare_classical_mc,
+            ci_method=ci_method,
         )
         if self.backend == "pennylane":
             self.required_dependencies = ("pennylane", "scipy")
@@ -948,6 +1140,10 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     def seed(self) -> Optional[int]:
         return self._parameters["seed"]
 
+    @property
+    def ci_method(self) -> str:
+        return str(self._parameters.get("ci_method", "martingale_cs"))
+
     @classmethod
     def validate_parameters(cls, params: Dict[str, Any]) -> Dict[str, Any]:
         super().validate_parameters(params)
@@ -973,6 +1169,11 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         max_iterations = _check_positive_int("max_iterations", params.get("max_iterations", 30))
         seed = _check_optional_seed(params.get("seed", None))
         compare_mc = bool(params.get("compare_classical_mc", True))
+        ci_method = str(params.get("ci_method", "martingale_cs")).lower()
+        if ci_method not in ("martingale_cs", "clopper_pearson_bonferroni"):
+            raise ValueError(
+                f"ci_method must be 'martingale_cs' or 'clopper_pearson_bonferroni', got {ci_method!r}"
+            )
         return {
             "backend": backend,
             "epsilon": epsilon,
@@ -982,6 +1183,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
             "max_iterations": max_iterations,
             "seed": seed,
             "compare_classical_mc": compare_mc,
+            "ci_method": ci_method,
         }
 
 
@@ -996,6 +1198,7 @@ IQAE_SPEC = register_algorithm(
             "max_iterations": 30,
             "seed": None,
             "compare_classical_mc": True,
+            "ci_method": "martingale_cs",
         }
     )
 )
