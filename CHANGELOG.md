@@ -17,6 +17,21 @@
 
 ---
 
+## [0.3.13] - 2026-11-30 (local checkpoint, unpublished)
+### Added / Changed
+- **QAOA 複数 Gate SDK（Qiskit / PennyLane）対応** (`qudas.algorithms.qaoa`, `qudas.algorithms.solvers.QAOA`, `qudas.algorithm.runners`, `qudas.algorithm.solvers`):
+  - 既存の QUBO $\to$ Ising 厳密変換（定数項 `ising_offset`・線形項 `h_i`・二次項 `J_ij`）と共有 `QdAlgorithmIR` 回路構造（初期 $|+\rangle^{\otimes n}$、各層 $\exp(-i\gamma_\ell H_C)$ 続いて $\exp(-i\beta_\ell H_M)$）を Qiskit と PennyLane で統一
+  - `QAOA(backend="qiskit" | "pennylane", expectation_mode="shots" | "exact", optimizer="finite_diff" | "cobyla" | "powell" | "nelder-mead" | "spsa", init_params=..., problem_scope="maxcut" | "general_qubo", max_qubits=12)` をサポート
+  - PennyLane 実行時は `dependencies` / `backend` / `conversion_path` / `provenance.framework` から Qiskit 依存を完全に除外し、既存の `algorithm_id="qaoa.qiskit"` および保存済み v0.3.11 / v0.3.12 JSON との後方互換性を維持
+- **Application / 3 階層 Pipeline / Model Exchange / Catalog 統合** (`qudas.application.base`, `qudas.pipeline.builtins`, `qudas.pipeline.model`, `qudas.result.visualize`, `qudas.api`):
+  - `MaxCutNetworkPartitionAdapter` (`post_hoc` / `constrained`)、`KnapsackResourceAllocationAdapter` (`problem_scope="general_qubo"`, `items + slack <= max_qubits`)、`TSPRouteOptimizationAdapter` (`problem_scope="general_qubo"`, $N \le 3$ の 9 量子ビット) を共通 Application Input / Output Schema のまま Qiskit / PennyLane で切替可能に統合
+  - `max_qubits` 超過（$N \ge 4$ TSP 等）や非対応 `problem_scope` は実行前に明示エラーで拒否し、Catalog メタデータへ対応条件と未実装範囲（XY-mixer 等）を正確に記載
+  - `QdPipelineModel` 保存・復元・`check_environment_compatibility(available_backends=...)`・`TypedPipeline`・`AlgorithmPackage`・比較指標・可視化（`shots` 時 `QdGateOutput` 委譲、`exact` 時収束プロット）を統合
+- **サンプル & ドキュメント**:
+  - `examples/v03x/enterprise_16_qaoa_sdk_portability.py`、Sphinx `whatsnew_0_3_13.rst`・`api/gate_algorithms.rst` QAOA セクションを追加
+
+---
+
 ## [0.3.12] - 2026-11-30 (local checkpoint, unpublished)
 ### Fixed / Hardened
 - **IQAE 統計的正当性の厳密化** (`qudas.algorithms.amplitude_estimation`, `qudas.application.probability`, `qudas.result.visualize`, `docs/architecture/iqae-statistical-guarantee.md`):

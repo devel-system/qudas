@@ -88,6 +88,7 @@ Welcome to Qudas's documentation!
    :maxdepth: 2
    :caption: リリースノート
 
+   whatsnew_0_3_13
    whatsnew_0_3_12
    whatsnew_0_3_11
    whatsnew_0_3_10

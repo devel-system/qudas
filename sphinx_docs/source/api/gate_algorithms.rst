@@ -1,5 +1,19 @@
-ゲート方式アルゴリズム (VQE / IQAE / QuantumKernel)
-====================================================
+ゲート方式アルゴリズム (VQE / IQAE / QuantumKernel / QAOA)
+===========================================================
+
+QAOA (Quantum Approximate Optimization Algorithm)
+-------------------------------------------------
+
+.. autoclass:: qudas.algorithms.solvers.QAOA
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. autofunction:: qudas.algorithms.qaoa.run_qaoa
+
+.. autofunction:: qudas.algorithms.qaoa.qubo_to_ising_hamiltonian
+
+.. autofunction:: qudas.algorithms.qaoa.build_qaoa_ir
 
 VQE (Variational Quantum Eigensolver)
 -------------------------------------
