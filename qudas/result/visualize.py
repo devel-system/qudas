@@ -84,6 +84,93 @@ def visualize_experiment_result(
 
     raw = result.raw or {}
 
+    # 1.5. VQE 等の収束履歴可視化
+    conv_history = raw.get("convergence_history")
+    if isinstance(conv_history, list) and conv_history and isinstance(conv_history[0], dict) and "energy" in conv_history[0]:
+        iters = [int(item.get("iteration", i)) for i, item in enumerate(conv_history)]
+        energies = [float(item["energy"]) for item in conv_history]
+        fig, ax = plt.subplots(figsize=(6.8, 4.2))
+        ax.plot(iters, energies, marker="o", markersize=3, linewidth=1.5, label="Variational energy")
+        exact_e = raw.get("exact_ground_energy")
+        if exact_e is not None:
+            ax.axhline(
+                float(exact_e),
+                color="darkgreen",
+                linestyle="--",
+                linewidth=1.3,
+                label=f"Exact ground energy ({float(exact_e):.4f})",
+            )
+        ax.set_xlabel("Evaluation")
+        ax.set_ylabel("Energy")
+        ax.set_title(f"{result.algorithm or 'VQE'} Convergence [{result.backend or 'unknown'}]")
+        ax.grid(True, alpha=0.3)
+        ax.legend(fontsize=8)
+        fig.tight_layout()
+        if save_path is not None:
+            fig.savefig(save_path, bbox_inches="tight")
+        if show:
+            plt.show()
+        return fig
+
+    # 1.6. IQAE の信頼区間収縮可視化
+    iter_history = raw.get("iteration_history")
+    if (
+        isinstance(iter_history, list)
+        and iter_history
+        and isinstance(iter_history[0], dict)
+        and "probability_interval" in iter_history[0]
+    ):
+        xs = [int(item.get("iteration", i)) for i, item in enumerate(iter_history)]
+        lows = [float(item["probability_interval"][0]) for item in iter_history]
+        highs = [float(item["probability_interval"][1]) for item in iter_history]
+        mids = [0.5 * (lo + hi) for lo, hi in zip(lows, highs)]
+        fig, ax = plt.subplots(figsize=(6.8, 4.2))
+        ax.fill_between(xs, lows, highs, alpha=0.28, label="Confidence interval")
+        ax.plot(xs, mids, marker="o", linewidth=1.5, label="Estimate midpoint")
+        if isinstance(result.solution, dict) and result.solution.get("exact_probability") is not None:
+            exact_p = float(result.solution["exact_probability"])
+            ax.axhline(
+                exact_p,
+                color="darkgreen",
+                linestyle="--",
+                linewidth=1.3,
+                label=f"Exact probability ({exact_p:.4f})",
+            )
+        ax.set_xlabel("IQAE Iteration")
+        ax.set_ylabel("Probability a")
+        ax.set_ylim(-0.02, 1.02)
+        ax.set_title(f"{result.algorithm or 'IQAE'} Confidence Interval Convergence")
+        ax.grid(True, alpha=0.3)
+        ax.legend(fontsize=8)
+        fig.tight_layout()
+        if save_path is not None:
+            fig.savefig(save_path, bbox_inches="tight")
+        if show:
+            plt.show()
+        return fig
+
+    # 1.7. Quantum Kernel 行列のヒートマップ可視化
+    if isinstance(result.solution, dict) and isinstance(result.solution.get("kernel_matrix"), list):
+        import numpy as np
+
+        K = np.asarray(result.solution["kernel_matrix"], dtype=float)
+        fig, ax = plt.subplots(figsize=(5.6, 4.8))
+        im = ax.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
+        fig.colorbar(im, ax=ax, label="Kernel similarity")
+        sample_ids = result.solution.get("train_sample_ids")
+        if isinstance(sample_ids, list) and len(sample_ids) == K.shape[0] and len(sample_ids) <= 16:
+            ax.set_xticks(range(len(sample_ids)))
+            ax.set_xticklabels(sample_ids, rotation=45, ha="right", fontsize=8)
+            ax.set_yticks(range(len(sample_ids)))
+            ax.set_yticklabels(sample_ids, fontsize=8)
+        ax.set_title(f"{result.algorithm or 'QuantumKernel'} Matrix [{result.backend or 'unknown'}]")
+        fig.tight_layout()
+        if save_path is not None:
+            fig.savefig(save_path, bbox_inches="tight")
+        if show:
+            plt.show()
+        return fig
+
     # 2. 既存 QdGateOutput への委譲
     raw_gate = raw.get("gate_output")
     if _has_gate_counts(raw_gate):

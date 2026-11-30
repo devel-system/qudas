@@ -81,6 +81,50 @@ def _extract_num_reads(result: QdExperimentResult) -> Optional[int]:
     return result.resources.num_reads
 
 
+def _extract_vqe_exact_gap(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    val = result.solution.get("gap_to_exact")
+    return float(val) if val is not None else None
+
+
+def _extract_estimation_error_bound(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    val = result.solution.get("estimation_error_bound")
+    return float(val) if val is not None else None
+
+
+def _extract_absolute_estimation_error(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    val = result.solution.get("absolute_error")
+    return float(val) if val is not None else None
+
+
+def _extract_oracle_queries(result: QdExperimentResult) -> Optional[int]:
+    val = (result.resources.extra or {}).get("total_oracle_queries")
+    return int(val) if val is not None else None
+
+
+def _extract_kernel_alignment(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    comp = result.solution.get("classical_comparison")
+    if isinstance(comp, dict) and comp.get("kernel_alignment") is not None:
+        return float(comp["kernel_alignment"])
+    return None
+
+
+def _extract_kernel_min_eigenvalue(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    diag = result.solution.get("diagnostics")
+    if isinstance(diag, dict) and diag.get("min_eigenvalue") is not None:
+        return float(diag["min_eigenvalue"])
+    return None
+
+
 problem_objective = register_metric(
     MetricSpec(
         metric_id="problem_objective",
@@ -333,6 +377,102 @@ num_reads = register_metric(
     )
 )
 
+vqe_exact_gap = register_metric(
+    MetricSpec(
+        metric_id="vqe_exact_gap",
+        display_name="VQE Gap to Exact Ground Energy",
+        description="VQE 推定基底エネルギーと独立厳密固有値計算の差（小さいほど良い）。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_vqe_exact_gap,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+estimation_error_bound = register_metric(
+    MetricSpec(
+        metric_id="estimation_error_bound",
+        display_name="Estimation Error Bound (CI half-width)",
+        description="量子振幅推定 (IQAE) 信頼区間の半幅。組合せ最適化の目的関数とは混同しない。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_estimation_error_bound,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+absolute_estimation_error = register_metric(
+    MetricSpec(
+        metric_id="absolute_estimation_error",
+        display_name="Absolute Estimation Error",
+        description="確率推定値と厳密確率値の絶対誤差 |a_hat - a_exact|。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate", "classical"),
+        extractor=_extract_absolute_estimation_error,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
+oracle_queries = register_metric(
+    MetricSpec(
+        metric_id="oracle_queries",
+        display_name="Total Oracle Queries",
+        description="振幅推定における Grover オラクル総呼び出し回数。",
+        value_type="int",
+        unit="queries",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_oracle_queries,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+kernel_alignment = register_metric(
+    MetricSpec(
+        metric_id="kernel_alignment",
+        display_name="Kernel Alignment vs Classical",
+        description="量子カーネル行列と古典基準カーネル行列のコサイン類似度。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.NEUTRAL,
+        paradigms=("gate",),
+        extractor=_extract_kernel_alignment,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+kernel_min_eigenvalue = register_metric(
+    MetricSpec(
+        metric_id="kernel_min_eigenvalue",
+        display_name="Kernel Min Eigenvalue (PSD check)",
+        description="量子カーネル行列の最小固有値（PSD 性・ショットノイズ影響の診断）。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MAXIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_kernel_min_eigenvalue,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
 
 def compute_optimality_gap(
     result: QdExperimentResult,
@@ -420,6 +560,12 @@ __all__ = [
     "shots",
     "num_variables",
     "num_reads",
+    "vqe_exact_gap",
+    "estimation_error_bound",
+    "absolute_estimation_error",
+    "oracle_queries",
+    "kernel_alignment",
+    "kernel_min_eigenvalue",
     "compute_optimality_gap",
     "evaluate_metrics",
 ]

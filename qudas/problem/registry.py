@@ -30,8 +30,15 @@ def list_problems() -> List[Dict[str, str]]:
     from . import maxcut as _maxcut  # noqa: F401
     from . import knapsack as _knapsack  # noqa: F401
     from . import tsp as _tsp  # noqa: F401
+    from . import hamiltonian as _hamiltonian  # noqa: F401
+    from . import amplitude as _amplitude  # noqa: F401
+    from . import kernel as _kernel  # noqa: F401
 
     return [
-        {"problem_id": pid, "class": cls.__name__}
+        {
+            "problem_id": pid,
+            "class": cls.__name__,
+            "problem_kind": getattr(cls, "problem_kind", "optimization"),
+        }
         for pid, cls in sorted(PROBLEM_REGISTRY.items())
     ]

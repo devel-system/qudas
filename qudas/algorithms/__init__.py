@@ -19,6 +19,9 @@ from .base import (
     list_algorithm_classes,
 )
 from .solvers import ClassicalExact, DimodExact, QAOA, SimulatedAnnealing
+from .vqe import VQE
+from .amplitude_estimation import IterativeAmplitudeEstimation
+from .quantum_kernel import QuantumKernel
 
 __all__ = [
     "QdAlgorithm",
@@ -26,6 +29,9 @@ __all__ = [
     "DimodExact",
     "QAOA",
     "SimulatedAnnealing",
+    "VQE",
+    "IterativeAmplitudeEstimation",
+    "QuantumKernel",
     "ALGORITHM_CLASS_REGISTRY",
     "register_algorithm_class",
     "register_custom_algorithm",
