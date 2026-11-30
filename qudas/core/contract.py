@@ -79,10 +79,12 @@ def _resolve_safe_type(type_name: str) -> Optional[Type[Any]]:
         "HamiltonianProblem",
         "AmplitudeEstimationProblem",
         "QuantumKernelProblem",
+        "BlackBoxBinaryProblem",
     ):
         from qudas.problem import (
             AmplitudeEstimationProblem,
             BinaryOptimizationProblem,
+            BlackBoxBinaryProblem,
             HamiltonianProblem,
             KnapsackProblem,
             MaxCutProblem,
@@ -102,6 +104,7 @@ def _resolve_safe_type(type_name: str) -> Optional[Type[Any]]:
             "HamiltonianProblem": HamiltonianProblem,
             "AmplitudeEstimationProblem": AmplitudeEstimationProblem,
             "QuantumKernelProblem": QuantumKernelProblem,
+            "BlackBoxBinaryProblem": BlackBoxBinaryProblem,
         }[type_name]
 
     if type_name == "QdExperimentResult":

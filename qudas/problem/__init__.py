@@ -8,6 +8,7 @@ from .tsp import TSPProblem
 from .hamiltonian import HamiltonianProblem
 from .amplitude import AmplitudeEstimationProblem
 from .kernel import QuantumKernelProblem
+from .blackbox import BlackBoxBinaryProblem
 from .registry import list_problems, get_problem_class, PROBLEM_REGISTRY
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "HamiltonianProblem",
     "AmplitudeEstimationProblem",
     "QuantumKernelProblem",
+    "BlackBoxBinaryProblem",
     "list_problems",
     "get_problem_class",
     "PROBLEM_REGISTRY",
