@@ -23,6 +23,22 @@ from .base import QdProblem
 from .registry import register_problem
 
 
+def _compute_ir_depth(ir: Any) -> int:
+    """``QdAlgorithmIR`` の厳密 DAG 回路深さ（SDK 非依存・ピュア Python）を算出する。"""
+    q_depth: Dict[int, int] = {}
+    for g in getattr(ir, "gates", ()) or ():
+        name = str(getattr(g, "gate", "")).lower()
+        if name in ("barrier",):
+            continue
+        qs = list(getattr(g, "controls", ()) or ()) + list(getattr(g, "targets", ()) or ())
+        if not qs:
+            continue
+        layer = max((q_depth.get(q, 0) for q in qs), default=0) + 1
+        for q in qs:
+            q_depth[q] = layer
+    return max(q_depth.values(), default=0)
+
+
 @register_problem("amplitude_estimation")
 class AmplitudeEstimationProblem(QdProblem):
     """離散確率分布上のイベント確率または期待値を量子振幅推定で推定する問題。"""
@@ -273,8 +289,136 @@ class AmplitudeEstimationProblem(QdProblem):
             "total_a_depth": int(a_qc.depth()),
             "mode": self.mode,
             "payoff_normalization": self.payoff_normalization(),
+            "decomposition_sdk": "qiskit",
+            "gate_basis": sorted({inst.operation.name for inst in a_qc.data}),
         }
         return a_qc, cost_info
+
+    def build_state_preparation_ir(self, *, backend: str = "qiskit") -> Tuple[Any, Dict[str, Any]]:
+        """状態準備演算子 A を SDK 非依存の ``QdAlgorithmIR`` として構築する。
+
+        ``backend="pennylane"`` 時は Qiskit を一切経由せず、PennyLane の
+        ``StatePrep`` / ``ctrl`` / ``MultiControlledX`` を既存 Gate IR サブセットへ
+        厳密分解して ``QdAlgorithmIR`` を生成する（暗黙の近似・省略は行わない）。
+        """
+        from qudas.gate.ir import QdAlgorithmIR
+
+        backend_norm = str(backend).lower()
+        if backend_norm == "qiskit":
+            a_qc, cost_info = self.build_state_preparation_circuit()
+            a_ir = QdAlgorithmIR.from_qasm(a_qc)
+            return a_ir, cost_info
+
+        if backend_norm != "pennylane":
+            raise ValueError(
+                f"Unsupported backend for build_state_preparation_ir: {backend!r} "
+                "(expected 'qiskit' or 'pennylane')"
+            )
+
+        errs = self.validate()
+        if errs:
+            raise ValueError("; ".join(errs))
+
+        import pennylane as qml  # type: ignore
+        from pennylane.transforms import decompose  # type: ignore
+        from qudas.exchange.pennylane_io import pennylane_tape_to_ir
+
+        supported_ops = {
+            "Identity",
+            "PauliX",
+            "PauliY",
+            "PauliZ",
+            "Hadamard",
+            "S",
+            "T",
+            "SX",
+            "RX",
+            "RY",
+            "RZ",
+            "PhaseShift",
+            "U3",
+            "CNOT",
+            "CY",
+            "CZ",
+            "SWAP",
+            "Adjoint(S)",
+            "Adjoint(T)",
+        }
+
+        n_s = self.num_state_qubits
+        obj_q = self.objective_qubit
+        dim = 1 << n_s
+
+        probs = [max(0.0, float(p)) for p in self.probabilities]
+        total = sum(probs)
+        amplitudes = np.zeros(dim, dtype=float)
+        for i, p in enumerate(probs):
+            amplitudes[i] = math.sqrt(p / total)
+
+        # 1. State Preparation (little-endian index -> big-endian PennyLane wires reversed)
+        with qml.tape.QuantumTape() as sp_tape:
+            qml.StatePrep(amplitudes, wires=list(reversed(range(n_s))))
+        [sp_dec], _ = decompose(sp_tape, gate_set=supported_ops, max_expansion=12)
+        sp_ir = pennylane_tape_to_ir(sp_dec)
+        sp_gate_count = len(sp_ir.gates)
+        sp_depth = _compute_ir_depth(sp_ir)
+
+        # 2. Oracle / Payoff amplitude encoding
+        with qml.tape.QuantumTape() as oracle_tape:
+            if self.payoffs is not None:
+                norm = self.payoff_normalization()
+                assert norm is not None
+                for idx, g in enumerate(norm["normalized_payoffs"]):
+                    if g <= 1e-15:
+                        continue
+                    theta = 2.0 * math.asin(math.sqrt(max(0.0, min(1.0, float(g)))))
+                    ctrl_vals = [(idx >> q) & 1 for q in range(n_s)]
+                    qml.ctrl(
+                        qml.RY(theta, wires=obj_q),
+                        control=list(range(n_s)),
+                        control_values=ctrl_vals,
+                    )
+            else:
+                for idx in sorted(self.good_states or []):
+                    ctrl_vals = [(idx >> q) & 1 for q in range(n_s)]
+                    if n_s == 1:
+                        if ctrl_vals[0] == 0:
+                            qml.PauliX(wires=0)
+                        qml.CNOT(wires=[0, obj_q])
+                        if ctrl_vals[0] == 0:
+                            qml.PauliX(wires=0)
+                    else:
+                        qml.MultiControlledX(
+                            wires=list(range(n_s)) + [obj_q],
+                            control_values=ctrl_vals,
+                        )
+        if oracle_tape.operations:
+            [oracle_dec], _ = decompose(oracle_tape, gate_set=supported_ops, max_expansion=12)
+            oracle_ir = pennylane_tape_to_ir(oracle_dec)
+        else:
+            oracle_ir = QdAlgorithmIR(gates=[], num_qubits=n_s + 1)
+
+        oracle_gate_count = len(oracle_ir.gates)
+        oracle_depth = _compute_ir_depth(oracle_ir)
+
+        a_gates = list(sp_ir.gates) + list(oracle_ir.gates)
+        a_ir = QdAlgorithmIR(gates=a_gates, num_qubits=n_s + 1)
+        cost_info = {
+            "num_state_qubits": n_s,
+            "num_total_qubits": n_s + 1,
+            "objective_qubit": obj_q,
+            "state_prep_gate_count": sp_gate_count,
+            "state_prep_depth": sp_depth,
+            "oracle_gate_count": oracle_gate_count,
+            "oracle_depth": oracle_depth,
+            "total_a_gate_count": len(a_ir.gates),
+            "total_a_depth": _compute_ir_depth(a_ir),
+            "mode": self.mode,
+            "payoff_normalization": self.payoff_normalization(),
+            "decomposition_sdk": "pennylane",
+            "gate_basis": sorted({g.gate for g in a_ir.gates}),
+        }
+        return a_ir, cost_info
 
     def classical_monte_carlo(
         self,

@@ -23,9 +23,14 @@ import numpy as np
 
 from qudas.algorithm.registry import register_algorithm
 from qudas.algorithm.runners import _build_runner_provenance, _to_json_native, register_runner
+from qudas.gate.block import QdGateBlock
+from qudas.gate.executor import QdGateExecutor
+from qudas.gate.input import QdGateInput
+from qudas.gate.ir import QdAlgorithmIR, QdGateIR
 from qudas.gate.output import QdGateOutput
-from qudas.problem.amplitude import AmplitudeEstimationProblem
+from qudas.problem.amplitude import AmplitudeEstimationProblem, _compute_ir_depth
 from qudas.result.common import QdExperimentResult, ResourceInfo, Timer, TimingBreakdown
+from qudas.result.provider import ProviderJobMetadata, normalize_provider_metadata
 
 from .base import (
     QdAlgorithm,
@@ -88,6 +93,164 @@ def build_grover_power_circuit(
     if measure_objective:
         qc.measure(objective_qubit, 0)
     return qc
+
+
+def invert_gate_ir(gate: QdGateIR) -> QdGateIR:
+    """単一の ``QdGateIR`` の数学的逆ゲート（dagger）を返す。"""
+    name = gate.gate.lower()
+    targets = list(gate.targets or ())
+    controls = list(gate.controls or ())
+    clbits = list(gate.clbits) if gate.clbits is not None else None
+    params = list(gate.params or ())
+
+    if name in ("id", "x", "y", "z", "h", "cx", "cy", "cz", "swap"):
+        return QdGateIR(
+            gate=name,
+            targets=targets,
+            controls=controls,
+            params=[],
+            clbits=clbits,
+        )
+    if name == "s":
+        return QdGateIR(gate="sdg", targets=targets, controls=controls)
+    if name == "sdg":
+        return QdGateIR(gate="s", targets=targets, controls=controls)
+    if name == "t":
+        return QdGateIR(gate="tdg", targets=targets, controls=controls)
+    if name == "tdg":
+        return QdGateIR(gate="t", targets=targets, controls=controls)
+    if name == "sx":
+        # SX^dagger = exp(-i*pi/4) * RX(-pi/2); グローバル位相は A S_0 A^dagger 内で相殺される
+        return QdGateIR(
+            gate="rx",
+            targets=targets,
+            controls=controls,
+            params=[-math.pi / 2.0],
+        )
+    if name in ("rx", "ry", "rz", "p"):
+        theta = float(params[0]) if params else 0.0
+        return QdGateIR(
+            gate=name,
+            targets=targets,
+            controls=controls,
+            params=[-theta],
+        )
+    if name == "u":
+        theta, phi, lam = (float(params[0]), float(params[1]), float(params[2]))
+        return QdGateIR(
+            gate="u",
+            targets=targets,
+            controls=controls,
+            params=[-theta, -lam, -phi],
+        )
+    raise ValueError(f"Unsupported gate for analytical inversion in IQAE IR: {gate.gate!r}")
+
+
+def _build_s0_ir(num_qubits: int, *, backend: str = "pennylane") -> QdAlgorithmIR:
+    """反射演算子 S_0 (|0...0> -> -|0...0>, up to global phase -1) の QdAlgorithmIR を構築する。"""
+    if num_qubits == 1:
+        gates = [
+            QdGateIR(gate="x", targets=[0]),
+            QdGateIR(gate="z", targets=[0]),
+            QdGateIR(gate="x", targets=[0]),
+        ]
+        return QdAlgorithmIR(gates=gates, num_qubits=1)
+    if num_qubits == 2:
+        gates = [
+            QdGateIR(gate="x", targets=[0]),
+            QdGateIR(gate="x", targets=[1]),
+            QdGateIR(gate="h", targets=[1]),
+            QdGateIR(gate="cx", targets=[1], controls=[0]),
+            QdGateIR(gate="h", targets=[1]),
+            QdGateIR(gate="x", targets=[0]),
+            QdGateIR(gate="x", targets=[1]),
+        ]
+        return QdAlgorithmIR(gates=gates, num_qubits=2)
+
+    if str(backend).lower() == "pennylane":
+        import pennylane as qml  # type: ignore
+        from pennylane.transforms import decompose  # type: ignore
+        from qudas.exchange.pennylane_io import pennylane_tape_to_ir
+
+        supported_ops = {
+            "Identity",
+            "PauliX",
+            "PauliY",
+            "PauliZ",
+            "Hadamard",
+            "S",
+            "T",
+            "SX",
+            "RX",
+            "RY",
+            "RZ",
+            "PhaseShift",
+            "U3",
+            "CNOT",
+            "CY",
+            "CZ",
+            "SWAP",
+            "Adjoint(S)",
+            "Adjoint(T)",
+        }
+        with qml.tape.QuantumTape() as s0_tape:
+            for q in range(num_qubits):
+                qml.PauliX(wires=q)
+            qml.Hadamard(wires=num_qubits - 1)
+            qml.MultiControlledX(
+                wires=list(range(num_qubits)),
+                control_values=[1] * (num_qubits - 1),
+            )
+            qml.Hadamard(wires=num_qubits - 1)
+            for q in range(num_qubits):
+                qml.PauliX(wires=q)
+        [s0_dec], _ = decompose(s0_tape, gate_set=supported_ops, max_expansion=12)
+        return pennylane_tape_to_ir(s0_dec)
+
+    from qiskit import QuantumCircuit
+
+    qc = QuantumCircuit(num_qubits)
+    for q in range(num_qubits):
+        qc.x(q)
+    qc.h(num_qubits - 1)
+    qc.mcx(list(range(num_qubits - 1)), num_qubits - 1)
+    qc.h(num_qubits - 1)
+    for q in range(num_qubits):
+        qc.x(q)
+    return QdAlgorithmIR.from_qasm(qc.decompose(reps=6))
+
+
+def build_grover_operator_ir(
+    a_ir: QdAlgorithmIR,
+    objective_qubit: int,
+    *,
+    backend: str = "pennylane",
+) -> QdAlgorithmIR:
+    """SDK 非依存の ``QdAlgorithmIR`` 上で Grover 演算子 Q = A S_0 A^dagger S_chi を構築する。"""
+    n_qubits = int(a_ir.num_qubits or (objective_qubit + 1))
+    s_chi = [QdGateIR(gate="z", targets=[objective_qubit])]
+    a_inv = [invert_gate_ir(g) for g in reversed(a_ir.gates)]
+    s0_ir = _build_s0_ir(n_qubits, backend=backend)
+    gates = s_chi + a_inv + list(s0_ir.gates) + list(a_ir.gates)
+    return QdAlgorithmIR(gates=gates, num_qubits=n_qubits)
+
+
+def build_grover_power_ir(
+    a_ir: QdAlgorithmIR,
+    q_ir: QdAlgorithmIR,
+    k: int,
+    objective_qubit: int,
+    *,
+    measure_objective: bool = True,
+) -> QdAlgorithmIR:
+    """``QdAlgorithmIR`` 上で Q^k A |0> 回路を構築する。"""
+    n_qubits = int(a_ir.num_qubits or q_ir.num_qubits or (objective_qubit + 1))
+    gates: List[QdGateIR] = list(a_ir.gates)
+    for _ in range(int(k)):
+        gates.extend(q_ir.gates)
+    if measure_objective:
+        gates.append(QdGateIR(gate="measure", targets=[objective_qubit], clbits=[0]))
+    return QdAlgorithmIR(gates=gates, num_qubits=n_qubits)
 
 
 def _clopper_pearson_ci(hits: int, shots: int, alpha: float) -> Tuple[float, float]:
@@ -180,13 +343,72 @@ def _measure_grover_power(
     return hits, p1, int(qc.size()), int(qc.depth()), counts
 
 
+def _measure_grover_power_pennylane(
+    a_ir: QdAlgorithmIR,
+    q_ir: QdAlgorithmIR,
+    k: int,
+    objective_qubit: int,
+    *,
+    shots: int,
+    execution_mode: str,
+    seed: Optional[int],
+) -> Tuple[int, float, int, int, Dict[str, int], Optional[ProviderJobMetadata]]:
+    """PennyLane バックエンドで Q^k A |0> を実行し (hits, prob_1, gate_count, depth, counts, metadata) を返す。"""
+    n_qubits = int(a_ir.num_qubits or q_ir.num_qubits or (objective_qubit + 1))
+    if execution_mode == "exact":
+        from qudas.exchange.pennylane_io import simulate_ir_statevector_pennylane
+
+        ir_k = build_grover_power_ir(a_ir, q_ir, k, objective_qubit, measure_objective=False)
+        sv = simulate_ir_statevector_pennylane(ir_k)
+        # QdAlgorithmIR / Qiskit little-endian: qubit q corresponds to bit q of index
+        p1 = float(
+            sum(
+                float(np.abs(sv[idx]) ** 2)
+                for idx in range(len(sv))
+                if (idx >> objective_qubit) & 1
+            )
+        )
+        p1 = max(0.0, min(1.0, p1))
+        hits = int(round(p1 * shots))
+        counts = {"0": max(0, shots - hits), "1": max(0, hits)}
+        meta = ProviderJobMetadata(
+            provider="pennylane",
+            backend_name="pennylane.default_qubit",
+            execution_status="DONE",
+            shots=shots,
+            device_info={"mode": "statevector", "num_qubits": n_qubits},
+        )
+        return hits, p1, len(ir_k.gates), _compute_ir_depth(ir_k), counts, meta
+
+    ir_k = build_grover_power_ir(a_ir, q_ir, k, objective_qubit, measure_objective=True)
+    provider_cfg: Dict[str, Any] = {"shots": int(shots)}
+    if seed is not None:
+        provider_cfg["seed"] = int(seed)
+    executor = QdGateExecutor(provider="pennylane", provider_config=provider_cfg)
+    gate_out = executor.run(
+        QdGateInput(blocks=[QdGateBlock(gates=ir_k.gates, num_qubits=n_qubits, label="iqae_step")])
+    )
+    blk = gate_out.to_dict()["iqae_step"]
+    counts = {str(k_bit): int(v_cnt) for k_bit, v_cnt in dict(blk.get("counts", {})).items()}
+    hits = int(counts.get("1", 0))
+    p1 = float(hits) / float(shots)
+    raw_meta = blk.get("metadata") if isinstance(blk.get("metadata"), dict) else {
+        "provider": "pennylane",
+        "backend_name": "pennylane.default_qubit",
+        "execution_status": "DONE",
+        "shots": shots,
+    }
+    meta = normalize_provider_metadata(raw_meta, provider="pennylane")
+    return hits, p1, len(ir_k.gates), _compute_ir_depth(ir_k), counts, meta
+
+
 @register_runner("qae.iterative")
 def run_iterative_amplitude_estimation(
     problem: Any,
     params: Dict[str, Any],
     package: Any = None,
 ) -> QdExperimentResult:
-    """Iterative Quantum Amplitude Estimation (IQAE) Runner。"""
+    """Iterative Quantum Amplitude Estimation (IQAE) Runner（Qiskit / PennyLane 共通アルゴリズム本体）。"""
     if (
         not isinstance(problem, AmplitudeEstimationProblem)
         or getattr(problem, "problem_id", None) != "amplitude_estimation"
@@ -200,6 +422,9 @@ def run_iterative_amplitude_estimation(
         raise ValueError("Invalid AmplitudeEstimationProblem: " + "; ".join(prob_errors))
 
     timer = Timer()
+    backend = str(params.get("backend", "qiskit")).lower()
+    if backend not in ("qiskit", "pennylane"):
+        raise ValueError(f"Unsupported IQAE backend {backend!r}; expected 'qiskit' or 'pennylane'")
     epsilon = float(params.get("epsilon", 0.02))
     confidence = float(params.get("confidence", 0.95))
     shots = int(params.get("shots", 100))
@@ -208,38 +433,82 @@ def run_iterative_amplitude_estimation(
     seed = params.get("seed", None)
     compare_classical_mc = bool(params.get("compare_classical_mc", True))
 
-    try:
-        import qiskit  # noqa: F401
-        from scipy.stats import beta as _beta  # noqa: F401
+    req_deps: Tuple[str, ...]
+    if backend == "qiskit":
+        req_deps = ("qiskit", "qiskit-aer", "scipy")
+        err_backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        try:
+            import qiskit  # noqa: F401
+            from scipy.stats import beta as _beta  # noqa: F401
 
-        if execution_mode == "shots":
-            import qiskit_aer  # noqa: F401
-    except ImportError as exc:
-        return QdExperimentResult(
-            status="error",
-            message=f"Required dependency unavailable for IQAE: {exc}",
-            algorithm="qae.iterative",
-            backend="qiskit_aer",
-            parameters=dict(params),
-            random_seed=seed,
-            sense="estimate",
-            provenance=_build_runner_provenance(
-                problem=problem,
-                package=package,
-                algorithm_id="qae.iterative",
-                params=params,
-                backend="qiskit_aer",
-                backend_capabilities={"paradigm": "gate", "requires_qpu": False},
-                conversion_path=["amplitude_estimation_problem", "qae.iterative"],
-                conversion_kind="problem_level",
-                dependencies=("qiskit", "qiskit-aer", "scipy"),
-                extra={"failure_info": {"status": "error", "message": str(exc)}},
-            ),
-        )
+            if execution_mode == "shots":
+                import qiskit_aer  # noqa: F401
+        except ImportError as exc:
+            return QdExperimentResult(
+                status="error",
+                message=f"Required dependency unavailable for IQAE (backend='qiskit'): {exc}",
+                algorithm="qae.iterative",
+                backend=err_backend_label,
+                parameters=dict(params),
+                random_seed=seed,
+                sense="estimate",
+                provenance=_build_runner_provenance(
+                    problem=problem,
+                    package=package,
+                    algorithm_id="qae.iterative",
+                    params=params,
+                    backend=err_backend_label,
+                    backend_capabilities={"paradigm": "gate", "requires_qpu": False},
+                    conversion_path=["amplitude_estimation_problem", "qae.iterative"],
+                    conversion_kind="problem_level",
+                    dependencies=req_deps,
+                    extra={"failure_info": {"status": "error", "message": str(exc)}},
+                ),
+            )
+    else:
+        req_deps = ("pennylane", "scipy")
+        err_backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        try:
+            import pennylane  # noqa: F401
+            from scipy.stats import beta as _beta  # noqa: F401
+        except ImportError as exc:
+            return QdExperimentResult(
+                status="error",
+                message=f"Required dependency unavailable for IQAE (backend='pennylane'): {exc}",
+                algorithm="qae.iterative",
+                backend=err_backend_label,
+                parameters=dict(params),
+                random_seed=seed,
+                sense="estimate",
+                provenance=_build_runner_provenance(
+                    problem=problem,
+                    package=package,
+                    algorithm_id="qae.iterative",
+                    params=params,
+                    backend=err_backend_label,
+                    backend_capabilities={"paradigm": "gate", "requires_qpu": False},
+                    conversion_path=["amplitude_estimation_problem", "qae.iterative"],
+                    conversion_kind="problem_level",
+                    dependencies=req_deps,
+                    extra={"failure_info": {"status": "error", "message": str(exc)}},
+                ),
+            )
 
-    a_circuit, cost_info = problem.build_state_preparation_circuit()
     obj_q = problem.objective_qubit
-    q_circuit = build_grover_operator_circuit(a_circuit, obj_q)
+    a_circuit: Any = None
+    q_circuit: Any = None
+    a_ir: Optional[QdAlgorithmIR] = None
+    q_ir: Optional[QdAlgorithmIR] = None
+    if backend == "qiskit":
+        a_circuit, cost_info = problem.build_state_preparation_circuit()
+        q_circuit = build_grover_operator_circuit(a_circuit, obj_q)
+        q_op_gate_count = int(q_circuit.size())
+        q_op_depth = int(q_circuit.depth())
+    else:
+        a_ir, cost_info = problem.build_state_preparation_ir(backend="pennylane")
+        q_ir = build_grover_operator_ir(a_ir, obj_q, backend="pennylane")
+        q_op_gate_count = len(q_ir.gates)
+        q_op_depth = _compute_ir_depth(q_ir)
 
     alpha = 1.0 - confidence
     # 全反復を通じた信頼水準保証のための per-iteration alpha 配分
@@ -256,8 +525,10 @@ def run_iterative_amplitude_estimation(
     max_depth = 0
     max_gate_count = 0
     max_k_used = 0
+    pooled_same_k_steps = 0
     history: List[Dict[str, Any]] = []
     last_counts: Dict[str, int] = {}
+    last_meta: Optional[ProviderJobMetadata] = None
 
     # 同一 k での累積ショット（k が増えない場合は統計量を合算して区間を確実に収縮させる）
     accum_k: Optional[int] = None
@@ -273,15 +544,34 @@ def run_iterative_amplitude_estimation(
             )
 
         iter_seed = (int(seed) + it * 7919) if seed is not None else None
-        hits, _p1, g_cnt, depth, counts = _measure_grover_power(
-            a_circuit,
-            q_circuit,
-            k_next,
-            obj_q,
-            shots=shots,
-            execution_mode=execution_mode,
-            seed=iter_seed,
-        )
+        if backend == "qiskit":
+            hits, _p1, g_cnt, depth, counts = _measure_grover_power(
+                a_circuit,
+                q_circuit,
+                k_next,
+                obj_q,
+                shots=shots,
+                execution_mode=execution_mode,
+                seed=iter_seed,
+            )
+            last_meta = ProviderJobMetadata(
+                provider="qiskit",
+                backend_name="qiskit.statevector" if execution_mode == "exact" else "qiskit.aer_simulator",
+                execution_status="DONE",
+                shots=shots,
+                device_info={"mode": execution_mode, "num_qubits": problem.num_qubits},
+            )
+        else:
+            assert a_ir is not None and q_ir is not None
+            hits, _p1, g_cnt, depth, counts, last_meta = _measure_grover_power_pennylane(
+                a_ir,
+                q_ir,
+                k_next,
+                obj_q,
+                shots=shots,
+                execution_mode=execution_mode,
+                seed=iter_seed,
+            )
         last_counts = counts
         num_circuits_executed += 1
         total_shots += shots
@@ -293,6 +583,7 @@ def run_iterative_amplitude_estimation(
         if accum_k == k_next:
             accum_hits += hits
             accum_shots += shots
+            pooled_same_k_steps += 1
         else:
             accum_k = k_next
             accum_hits = hits
@@ -377,7 +668,12 @@ def run_iterative_amplitude_estimation(
         )
 
     elapsed = timer.elapsed()
-    backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+    if backend == "qiskit":
+        backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        conv_sdk_step = "qd_gate_ir" if False else backend_label
+    else:
+        backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        conv_sdk_step = f"pennylane_ir->{backend_label}"
 
     gate_out = QdGateOutput(
         {
@@ -386,11 +682,13 @@ def run_iterative_amplitude_estimation(
                 "shots": shots,
                 "bit_order": "little_endian",
                 "device": backend_label,
+                **({"metadata": last_meta.to_dict()} if last_meta is not None else {}),
             }
         }
     )
 
     eff_params = {
+        "backend": backend,
         "epsilon": epsilon,
         "confidence": confidence,
         "shots": shots,
@@ -403,6 +701,49 @@ def run_iterative_amplitude_estimation(
     abs_err_a = abs(est_a - exact_a)
     in_ci = (a_lo - 1e-9) <= exact_a <= (a_hi + 1e-9)
 
+    statistical_audit = {
+        "ci_method": (
+            "exact_statevector_numerical_tolerance"
+            if execution_mode == "exact"
+            else "clopper_pearson_exact_binomial"
+        ),
+        "nominal_confidence": confidence,
+        "alpha": alpha,
+        "alpha_allocation_policy": "bonferroni_max_iterations",
+        "alpha_per_iteration": alpha_per_iter,
+        "max_iterations_budget": max_iterations,
+        "iterations_executed": len(history),
+        "pooled_same_k_steps": pooled_same_k_steps,
+        "single_round_ci_coverage_guarantee": (
+            "N/A in exact mode."
+            if execution_mode == "exact"
+            else "Exact >= 1 - alpha_per_iteration for a single non-pooled fixed-N binomial sample."
+        ),
+        "overall_adaptive_ci_caveat": (
+            "Exact statevector mode has no sampling noise (tolerance 1e-12)."
+            if execution_mode == "exact"
+            else (
+                "Bonferroni union bound across <= max_iterations rounds guarantees >= 1 - alpha "
+                "under strictly fixed-sample rounds; same-k cumulative pooling and data-dependent "
+                "early stopping introduce sequential peeking beyond fixed-N assumptions."
+            )
+        ),
+    }
+
+    sdk_circuit_provenance = {
+        "backend": backend,
+        "decomposition_sdk": cost_info.get("decomposition_sdk", backend),
+        "gate_basis": cost_info.get("gate_basis", []),
+        "state_prep_gate_count": cost_info["state_prep_gate_count"],
+        "state_prep_depth": cost_info["state_prep_depth"],
+        "oracle_gate_count": cost_info["oracle_gate_count"],
+        "oracle_depth": cost_info["oracle_depth"],
+        "grover_operator_gate_count": q_op_gate_count,
+        "grover_operator_depth": q_op_depth,
+        "max_circuit_gate_count": max_gate_count,
+        "max_circuit_depth": max_depth,
+    }
+
     prov = _build_runner_provenance(
         problem=problem,
         package=package,
@@ -411,14 +752,15 @@ def run_iterative_amplitude_estimation(
         backend=backend_label,
         backend_capabilities={
             "paradigm": "gate",
+            "sdk": backend,
             "simulator": True,
             "requires_qpu": False,
             "num_qubits": problem.num_qubits,
             "execution_mode": execution_mode,
         },
-        conversion_path=["amplitude_estimation_problem", "state_prep+oracle", "iqae", backend_label],
+        conversion_path=["amplitude_estimation_problem", "state_prep+oracle", "iqae", conv_sdk_step],
         conversion_kind="problem_level",
-        dependencies=("qiskit", "qiskit-aer", "scipy"),
+        dependencies=req_deps,
         verification_results={
             "exact_probability": exact_a,
             "absolute_error_probability": abs_err_a,
@@ -434,6 +776,13 @@ def run_iterative_amplitude_estimation(
                 "oracle compilation overhead; small-scale simulator runs do not demonstrate quantum advantage."
             ),
             "state_prep_cost": cost_info,
+            "sdk_circuit_provenance": sdk_circuit_provenance,
+            "statistical_audit": statistical_audit,
+            **(
+                {"provider_job_metadata": last_meta.to_dict()}
+                if last_meta is not None
+                else {}
+            ),
         },
     )
 
@@ -471,9 +820,12 @@ def run_iterative_amplitude_estimation(
             gate_count=max_gate_count,
             circuit_depth=max_depth,
             extra={
+                "backend": backend,
                 "num_circuits_executed": num_circuits_executed,
                 "total_oracle_queries": total_oracle_queries,
                 "max_grover_power": max_k_used,
+                "grover_operator_gate_count": q_op_gate_count,
+                "grover_operator_depth": q_op_depth,
                 "state_prep_gate_count": cost_info["state_prep_gate_count"],
                 "state_prep_depth": cost_info["state_prep_depth"],
                 "oracle_gate_count": cost_info["oracle_gate_count"],
@@ -482,13 +834,15 @@ def run_iterative_amplitude_estimation(
         ),
         sense="estimate",
         message=(
-            f"IQAE estimated a={est_a:.4f} (CI=[{a_lo:.4f}, {a_hi:.4f}], "
+            f"IQAE ({backend}) estimated a={est_a:.4f} (CI=[{a_lo:.4f}, {a_hi:.4f}], "
             f"half_width={est_err_bound:.4f}, circuits={num_circuits_executed}, queries={total_oracle_queries})."
         ),
         provenance=prov,
         raw={
             "iteration_history": history,
             "cost_info": cost_info,
+            "sdk_circuit_provenance": sdk_circuit_provenance,
+            "statistical_audit": statistical_audit,
             "classical_monte_carlo": mc_comparison,
             "gate_output": _to_json_native(gate_out.to_dict()),
         },
@@ -499,10 +853,12 @@ def run_iterative_amplitude_estimation(
 class IterativeAmplitudeEstimation(QdAlgorithm):
     """反復量子振幅推定（Iterative Quantum Amplitude Estimation, ``qae.iterative``）。
 
+    Qiskit / PennyLane 両バックエンドに対応し、共通推定ロジックを共有する。
+
     Example
     -------
     >>> from qudas.algorithms import IterativeAmplitudeEstimation
-    >>> estimator = IterativeAmplitudeEstimation(epsilon=0.02, confidence=0.95)
+    >>> estimator = IterativeAmplitudeEstimation(epsilon=0.02, confidence=0.95, backend="pennylane")
     """
 
     algorithm_id = "qae.iterative"
@@ -523,6 +879,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
 
     _ALLOWED_KEYS = frozenset(
         {
+            "backend",
             "epsilon",
             "confidence",
             "shots",
@@ -542,8 +899,10 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         max_iterations: int = 30,
         seed: Optional[int] = None,
         compare_classical_mc: bool = True,
+        backend: str = "qiskit",
     ) -> None:
         super().__init__(
+            backend=backend,
             epsilon=epsilon,
             confidence=confidence,
             shots=shots,
@@ -552,6 +911,13 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
             seed=seed,
             compare_classical_mc=compare_classical_mc,
         )
+        if self.backend == "pennylane":
+            self.required_dependencies = ("pennylane", "scipy")
+            self.backend_requirements = ("gate", "pennylane")
+
+    @property
+    def backend(self) -> str:
+        return str(self._parameters["backend"])
 
     @property
     def epsilon(self) -> float:
@@ -586,6 +952,9 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
                 f"IterativeAmplitudeEstimation received unknown parameters: {unknown} "
                 f"(allowed={sorted(cls._ALLOWED_KEYS)})"
             )
+        backend = str(params.get("backend", "qiskit")).lower()
+        if backend not in ("qiskit", "pennylane"):
+            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
         epsilon = _check_positive_float("epsilon", params.get("epsilon", 0.02))
         if epsilon >= 0.5:
             raise ValueError(f"epsilon must be in (0, 0.5), got {epsilon}")
@@ -600,6 +969,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         seed = _check_optional_seed(params.get("seed", None))
         compare_mc = bool(params.get("compare_classical_mc", True))
         return {
+            "backend": backend,
             "epsilon": epsilon,
             "confidence": confidence,
             "shots": shots,
@@ -613,6 +983,7 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
 IQAE_SPEC = register_algorithm(
     IterativeAmplitudeEstimation.build_spec(
         default_parameters={
+            "backend": "qiskit",
             "epsilon": 0.02,
             "confidence": 0.95,
             "shots": 100,
@@ -629,5 +1000,8 @@ __all__ = [
     "IQAE_SPEC",
     "build_grover_operator_circuit",
     "build_grover_power_circuit",
+    "build_grover_operator_ir",
+    "build_grover_power_ir",
+    "invert_gate_ir",
     "run_iterative_amplitude_estimation",
 ]

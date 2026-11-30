@@ -231,6 +231,10 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             "state_prep_depth": cost_info.get("state_prep_depth", extra_res.get("state_prep_depth")),
             "oracle_gate_count": cost_info.get("oracle_gate_count", extra_res.get("oracle_gate_count")),
             "oracle_depth": cost_info.get("oracle_depth", extra_res.get("oracle_depth")),
+            "grover_operator_gate_count": extra_res.get("grover_operator_gate_count"),
+            "grover_operator_depth": extra_res.get("grover_operator_depth"),
+            "decomposition_sdk": cost_info.get("decomposition_sdk"),
+            "gate_basis": cost_info.get("gate_basis"),
         }
 
         return {
