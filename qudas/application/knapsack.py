@@ -13,7 +13,12 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from qudas.problem.knapsack import KnapsackProblem
 from qudas.result.common import QdExperimentResult
 
-from .base import ApplicationAdapter, register_application_adapter
+from .base import (
+    COMMON_EVALUATION_PROPERTIES,
+    ApplicationAdapter,
+    build_common_evaluation,
+    register_application_adapter,
+)
 
 
 def _item_name(item: Dict[str, Any]) -> str:
@@ -125,7 +130,19 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                         "objective_consistent",
                         "algorithm",
                         "backend",
+                        "timing",
+                        "resources",
                     ],
+                    "properties": {
+                        "reported_objective": {"type": "number"},
+                        "reevaluated_total_value": {"type": "number"},
+                        "independent_total_value": {"type": "number"},
+                        "independent_total_weight": {"type": "number"},
+                        "objective_consistent": {"type": "boolean"},
+                        "is_valid_constrained_solution": {"type": "boolean"},
+                        "constrained_optimal_certified": {"type": "boolean"},
+                        **COMMON_EVALUATION_PROPERTIES,
+                    },
                 },
             },
         }
@@ -546,10 +563,7 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 ),
                 "is_valid_constrained_solution": overall_feasible,
                 "constrained_optimal_certified": constrained_optimal_certified,
-                "algorithm": result.algorithm,
-                "backend": result.backend,
-                "timing": result.timing.to_dict(),
-                "resources": result.resources.to_dict(),
+                **build_common_evaluation(result),
             },
         }
 

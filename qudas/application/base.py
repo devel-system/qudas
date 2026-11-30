@@ -26,6 +26,35 @@ from qudas.problem.base import OptimizationProblem
 from qudas.result.common import QdExperimentResult
 
 
+COMMON_EVALUATION_REQUIRED: Tuple[str, ...] = (
+    "algorithm",
+    "backend",
+    "timing",
+    "resources",
+)
+
+COMMON_EVALUATION_PROPERTIES: Dict[str, Any] = {
+    "algorithm": {"type": ["string", "null"]},
+    "backend": {"type": ["string", "null"]},
+    "timing": {"type": "object"},
+    "resources": {"type": "object"},
+}
+
+
+def build_common_evaluation(result: QdExperimentResult) -> Dict[str, Any]:
+    """全 Application Adapter で共通使用する評価メタ情報を既存 Result 正本から構築する。
+
+    実行時間・資源情報は ``QdExperimentResult.timing`` / ``QdExperimentResult.resources`` を
+    唯一の正本として参照し、未計測の項目は 0 で補完しない（省略／None を維持）。
+    """
+    return {
+        "algorithm": result.algorithm,
+        "backend": result.backend,
+        "timing": result.timing.to_dict(),
+        "resources": result.resources.to_dict(),
+    }
+
+
 class ApplicationValidationError(ContractViolationError):
     """Application 層の入力・制約・出力検証エラー。"""
 
@@ -439,6 +468,9 @@ class ApplicationAdapter(ABC):
 
 
 __all__ = [
+    "COMMON_EVALUATION_REQUIRED",
+    "COMMON_EVALUATION_PROPERTIES",
+    "build_common_evaluation",
     "ApplicationValidationError",
     "ApplicationAdapter",
     "APPLICATION_ADAPTER_REGISTRY",

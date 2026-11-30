@@ -13,7 +13,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 from qudas.problem.tsp import TSPProblem
 from qudas.result.common import QdExperimentResult
 
-from .base import ApplicationAdapter, register_application_adapter
+from .base import (
+    COMMON_EVALUATION_PROPERTIES,
+    ApplicationAdapter,
+    build_common_evaluation,
+    register_application_adapter,
+)
 
 
 def _city_name(city: Any, idx: int) -> str:
@@ -229,7 +234,18 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                         "objective_consistent",
                         "algorithm",
                         "backend",
+                        "timing",
+                        "resources",
                     ],
+                    "properties": {
+                        "reported_objective": {"type": ["number", "null"]},
+                        "reevaluated_total_distance": {"type": ["number", "null"]},
+                        "independent_total_distance": {"type": ["number", "null"]},
+                        "objective_consistent": {"type": "boolean"},
+                        **COMMON_EVALUATION_PROPERTIES,
+                        "minimized_energy": {"type": ["number", "null"]},
+                        "optimality_certified": {"type": "boolean"},
+                    },
                 },
             },
         }
@@ -694,8 +710,7 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 "reevaluated_total_distance": reeval_dist,
                 "independent_total_distance": total_distance,
                 "objective_consistent": bool(consistent),
-                "algorithm": result.algorithm,
-                "backend": result.backend,
+                **build_common_evaluation(result),
                 "minimized_energy": result.minimized_energy,
                 "optimality_certified": optimality_certified,
             },
