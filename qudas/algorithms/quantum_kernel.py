@@ -531,6 +531,9 @@ class QuantumKernel(QdAlgorithm):
             seed=seed,
             backend=backend,
         )
+        if self.backend == "pennylane":
+            self.required_dependencies = ("pennylane", "numpy", "scipy", "scikit-learn")
+            self.backend_requirements = ("gate", "pennylane")
 
     @property
     def feature_map(self) -> str:

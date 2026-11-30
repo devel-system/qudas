@@ -572,6 +572,9 @@ class VQE(QdAlgorithm):
             seed=seed,
             backend=backend,
         )
+        if self.backend == "pennylane":
+            self.required_dependencies = ("pennylane", "scipy")
+            self.backend_requirements = ("gate", "pennylane")
 
     @property
     def ansatz(self) -> str:

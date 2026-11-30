@@ -434,6 +434,7 @@ class QdPipelineModel:
         missing_components: List[str] = []
         missing_algorithms: List[str] = []
         missing_adapters: List[str] = []
+        missing_evaluators: List[str] = []
         missing_dependencies: List[str] = []
         missing_capabilities: List[str] = []
         warnings: List[str] = []
@@ -480,11 +481,23 @@ class QdPipelineModel:
                         ):
                             missing_algorithms.append(str(alg_id))
                         else:
-                            req_deps = ()
-                            if alg_id in ALGORITHM_CLASS_REGISTRY:
-                                req_deps = getattr(ALGORITHM_CLASS_REGISTRY[alg_id], "required_dependencies", ())
-                            elif alg_id in ALGORITHM_REGISTRY:
-                                req_deps = getattr(ALGORITHM_REGISTRY[alg_id], "required_dependencies", ())
+                            node_alg_params = dict((n.parameters or {}).get("parameters") or {})
+                            chosen_backend = str(node_alg_params.get("backend", "")).lower()
+                            if chosen_backend == "pennylane" and alg_id in (
+                                "vqe.qiskit",
+                                "qae.iterative",
+                                "quantum_kernel.qiskit",
+                            ):
+                                if alg_id == "quantum_kernel.qiskit":
+                                    req_deps = ("pennylane", "numpy", "scipy", "scikit-learn")
+                                else:
+                                    req_deps = ("pennylane", "scipy")
+                            else:
+                                req_deps = ()
+                                if alg_id in ALGORITHM_CLASS_REGISTRY:
+                                    req_deps = getattr(ALGORITHM_CLASS_REGISTRY[alg_id], "required_dependencies", ())
+                                elif alg_id in ALGORITHM_REGISTRY:
+                                    req_deps = getattr(ALGORITHM_REGISTRY[alg_id], "required_dependencies", ())
                             for implied_dep in req_deps:
                                 mod_n = pkg_import_map.get(implied_dep, implied_dep.replace("-", "_"))
                                 if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
@@ -566,10 +579,19 @@ class QdPipelineModel:
                         f"Dependency {pkg!r} version differs: saved={old_ver!r}, current={cur_ver!r}"
                     )
 
+        req_eval_ids = (self.execution_requirements or {}).get("required_evaluator_ids") or []
+        if req_eval_ids:
+            from qudas.application.fmqa_evaluators import has_blackbox_evaluator
+
+            for eid in req_eval_ids:
+                if not has_blackbox_evaluator(str(eid)):
+                    missing_evaluators.append(str(eid))
+
         compatible = (
             not missing_components
             and not missing_algorithms
             and not missing_adapters
+            and not missing_evaluators
             and not missing_dependencies
             and not missing_capabilities
             and not incompatible_requirements
@@ -579,6 +601,7 @@ class QdPipelineModel:
             "missing_components": missing_components,
             "missing_algorithms": missing_algorithms,
             "missing_adapters": missing_adapters,
+            "missing_evaluators": missing_evaluators,
             "missing_dependencies": missing_dependencies,
             "missing_capabilities": missing_capabilities,
             "incompatible_requirements": incompatible_requirements,
@@ -869,19 +892,41 @@ class QdPipelineModel:
         if isinstance(raw_out, QdExperimentResult):
             return raw_out
         if isinstance(raw_out, dict):
-            # 3階層 Application Output
-            if "evaluation" in raw_out and "adapter_id" in raw_out:
+            # 3階層 Application Output（既存・v0.3.x すべての Application Output に対応）
+            if "evaluation" in raw_out and isinstance(raw_out.get("evaluation"), dict):
                 ev = raw_out.get("evaluation") or {}
                 obj = ev.get("independent_total_value")
                 if obj is None:
                     obj = ev.get("reevaluated_cut_value")
                 if obj is None:
                     obj = ev.get("reported_objective")
+                if obj is None:
+                    obj = raw_out.get("objective_value")
+                if obj is None:
+                    obj = raw_out.get("estimated_ground_energy")
+                if obj is None:
+                    obj = raw_out.get("estimated_probability")
+                if obj is None and isinstance(raw_out.get("classification_metrics"), dict):
+                    obj = raw_out["classification_metrics"].get("accuracy")
+                if obj is None and isinstance(raw_out.get("cluster_metrics"), dict):
+                    obj = raw_out["cluster_metrics"].get("silhouette_score")
+
+                sol = (
+                    raw_out.get("assignment")
+                    or raw_out.get("best_assignment")
+                    or raw_out.get("best_design")
+                    or raw_out.get("predicted_labels")
+                    or raw_out.get("labels")
+                )
+                feas = raw_out.get(
+                    "feasibility",
+                    raw_out.get("constraints_satisfied", ev.get("feasibility")),
+                )
                 return QdExperimentResult(
-                    solution=raw_out.get("assignment"),
+                    solution=sol,
                     objective_value=float(obj) if obj is not None else None,
                     problem_objective=float(obj) if obj is not None else None,
-                    feasibility=raw_out.get("feasibility"),
+                    feasibility=feas,
                     algorithm=ev.get("algorithm"),
                     backend=ev.get("backend"),
                     timing=TimingBreakdown.from_dict(ev.get("timing")),
