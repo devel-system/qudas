@@ -41,6 +41,14 @@ def _infer_problem_size(problem: Any) -> int:
         return len(problem.values)
     if hasattr(problem, "variables"):
         return len(problem.variables)
+    if hasattr(problem, "num_qubits"):
+        return int(problem.num_qubits)
+    if hasattr(problem, "num_variables"):
+        return int(problem.num_variables)
+    if hasattr(problem, "num_features"):
+        return int(problem.num_features)
+    if hasattr(problem, "probabilities"):
+        return len(problem.probabilities)
     raise ValueError(f"Cannot infer problem size for {type(problem).__name__}")
 
 

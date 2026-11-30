@@ -481,7 +481,11 @@ class QdPipelineModel:
                         ):
                             missing_algorithms.append(str(alg_id))
                         else:
-                            node_alg_params = dict((n.parameters or {}).get("parameters") or {})
+                            node_alg_params = dict(
+                                (n.parameters or {}).get("algorithm_params")
+                                or (n.parameters or {}).get("parameters")
+                                or (n.parameters or {})
+                            )
                             chosen_backend = str(node_alg_params.get("backend", "")).lower()
                             if chosen_backend == "pennylane" and alg_id in (
                                 "vqe.qiskit",

@@ -768,6 +768,11 @@ def run_iterative_amplitude_estimation(
             "target_epsilon_achieved": est_err_bound <= epsilon + 1e-12,
         },
         extra={
+            "objective_meaning": (
+                "expected_payoff_value"
+                if getattr(problem, "payoff_weights", None) is not None
+                else "amplitude_probability"
+            ),
             "convergence_guarantee": (
                 "exact_statevector" if execution_mode == "exact" else "probabilistic_confidence_interval"
             ),
