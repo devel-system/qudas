@@ -354,6 +354,13 @@ def _validate_json_schema(
             f"Schema violation at {path}: value {value!r} not in allowed enum {schema['enum']}"
         )
 
+    if "anyOf" in schema and isinstance(schema["anyOf"], (list, tuple)):
+        sub_schemas = [s for s in schema["anyOf"] if isinstance(s, dict)]
+        if sub_schemas and not any(_validate_json_schema(value, s, path) == [] for s in sub_schemas):
+            errors.append(
+                f"Schema violation at {path}: value does not satisfy anyOf constraints"
+            )
+
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         if "minimum" in schema and float(value) < float(schema["minimum"]):
             errors.append(
@@ -389,6 +396,10 @@ def _validate_json_schema(
                 errors.extend(_validate_json_schema(item, item_schema, f"{path}[{idx}]"))
 
     if isinstance(value, dict):
+        if "minProperties" in schema and len(value) < int(schema["minProperties"]):
+            errors.append(
+                f"Schema violation at {path}: properties count {len(value)} < minProperties {schema['minProperties']}"
+            )
         props = schema.get("properties") or {}
         req = schema.get("required") or []
         for k in req:
@@ -868,7 +879,7 @@ class DataContract:
         allow_problem_level: bool = False,
         allow_conversion: bool = True,
     ) -> "ContractCompatibilityReport":
-        """本 Contract（出力側）が `target`（入力側）へ接続可能か検証する。"""
+        """本 Contract（出力側）が ``target`` （入力側）へ接続可能か検証する。"""
         return check_contract_compatibility(
             self,
             target,

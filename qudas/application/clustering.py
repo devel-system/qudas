@@ -141,6 +141,10 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
         return {
             "type": "object",
             "required": ["n_clusters"],
+            "anyOf": [
+                {"required": ["features"]},
+                {"required": ["records"]},
+            ],
             "properties": {
                 "records": {"type": "array"},
                 "features": {"type": "array"},

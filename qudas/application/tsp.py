@@ -177,6 +177,11 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
     def input_schema(self) -> Dict[str, Any]:
         return {
             "type": "object",
+            "minProperties": 1,
+            "anyOf": [
+                {"required": ["cities"]},
+                {"required": ["distances"]},
+            ],
             "properties": {
                 "cities": {"type": "array", "minItems": 2},
                 "distances": {"type": "array", "minItems": 2},

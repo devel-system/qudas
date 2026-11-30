@@ -370,6 +370,12 @@ class FeatureSelectionAdapter(ApplicationAdapter):
     def input_schema(self) -> Dict[str, Any]:
         return {
             "type": "object",
+            "minProperties": 1,
+            "anyOf": [
+                {"required": ["features"]},
+                {"required": ["num_features"]},
+                {"required": ["feature_names"]},
+            ],
             "properties": {
                 "features": {"type": "array"},
                 "targets": {"type": "array"},
@@ -700,6 +706,11 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
     def input_schema(self) -> Dict[str, Any]:
         return {
             "type": "object",
+            "minProperties": 2,
+            "anyOf": [
+                {"required": ["variables"]},
+                {"required": ["num_variables"]},
+            ],
             "properties": {
                 "variables": {"type": "array", "items": {"type": "string"}},
                 "num_variables": {"type": "integer", "minimum": 2},
