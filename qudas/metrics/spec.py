@@ -34,7 +34,11 @@ def infer_paradigm(result: QdExperimentResult) -> str:
     if (
         "gate_output" in raw
         or "qiskit" in backend
+        or "pennylane" in backend
         or "qaoa" in alg
+        or "vqe" in alg
+        or "qae" in alg
+        or "kernel" in alg
         or "gate" in alg
         or result.resources.num_qubits is not None
         or result.resources.gate_count is not None
@@ -47,6 +51,7 @@ def infer_paradigm(result: QdExperimentResult) -> str:
         or "dimod" in backend
         or "amplify" in backend
         or "anneal" in backend
+        or "fmqa" in alg
         or "annealing" in alg
         or result.timing.anneal_s is not None
     ):
@@ -233,6 +238,31 @@ def validate_metric_comparison(
         errors.append(
             "Results come from different problem instances (mismatched problem_fingerprint). "
             "Algorithm comparison requires results on the same problem instance."
+        )
+
+    # 2.5. 同一指標名でも数学的意味が異なる場合は比較不可
+    if metric.metric_id == "problem_objective":
+        meanings = {
+            str(r.provenance["objective_meaning"])
+            for r in results
+            if isinstance(r.provenance, dict) and r.provenance.get("objective_meaning") is not None
+        }
+        if len(meanings) > 1:
+            errors.append(
+                f"Results define incompatible mathematical meanings for 'problem_objective': "
+                f"{sorted(meanings)}. Do not compare metrics with different definitions just by name."
+            )
+    semantic_tags = {
+        str((r.provenance.get("metric_semantics") or {}).get(metric.metric_id))
+        for r in results
+        if isinstance(r.provenance, dict)
+        and isinstance(r.provenance.get("metric_semantics"), dict)
+        and (r.provenance.get("metric_semantics") or {}).get(metric.metric_id) is not None
+    }
+    if len(semantic_tags) > 1:
+        errors.append(
+            f"Metric {metric.metric_id!r} has conflicting mathematical definitions across results: "
+            f"{sorted(semantic_tags)}."
         )
 
     # 3. 計算方式（paradigm）整合検査

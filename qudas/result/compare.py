@@ -79,14 +79,21 @@ def _t_critical_95(df: int) -> float:
 def infer_convergence_guarantee(result: QdExperimentResult) -> str:
     """Algorithm ID と方式から収束保証区分を明示的に分類する。
 
-    QAOA 等の発見的確率アルゴリズムを Classical Exact と同列に扱わない。
+    QAOA / VQE / FMQA 等の発見的確率アルゴリズムを Classical Exact と同列に扱わない。
     """
     alg = (result.algorithm or "").lower()
+    backend = (result.backend or "").lower()
     paradigm = infer_paradigm(result)
     if "classical.exact" in alg or ("exact" in alg and paradigm == "classical"):
         return "exact_deterministic"
     if "dimod_exact" in alg:
         return "exact_qubo_solver"
+    if "fmqa" in alg:
+        return "stochastic_surrogate_heuristic"
+    if "qae" in alg:
+        return "exact_statevector" if "exact" in backend else "probabilistic_confidence_interval"
+    if "quantum_kernel" in alg:
+        return "exact_kernel_evaluation" if "exact" in backend else "statistical_shot_estimation"
     if "qaoa" in alg or "vqe" in alg or (paradigm == "gate" and "exact" not in alg):
         return "stochastic_variational_heuristic"
     if paradigm == "annealing" and "exact" not in alg:

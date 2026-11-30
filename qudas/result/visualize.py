@@ -84,25 +84,38 @@ def visualize_experiment_result(
 
     raw = result.raw or {}
 
-    # 1.5. VQE 等の収束履歴可視化
+    # 1.5. FMQA / VQE 等の収束履歴可視化
     conv_history = raw.get("convergence_history")
     if isinstance(conv_history, list) and conv_history and isinstance(conv_history[0], dict) and "energy" in conv_history[0]:
         iters = [int(item.get("iteration", i)) for i, item in enumerate(conv_history)]
         energies = [float(item["energy"]) for item in conv_history]
+        is_fmqa = (result.algorithm or "") == "fmqa.hybrid" or "candidate_objective" in conv_history[0]
         fig, ax = plt.subplots(figsize=(6.8, 4.2))
-        ax.plot(iters, energies, marker="o", markersize=3, linewidth=1.5, label="Variational energy")
-        exact_e = raw.get("exact_ground_energy")
-        if exact_e is not None:
-            ax.axhline(
-                float(exact_e),
-                color="darkgreen",
-                linestyle="--",
-                linewidth=1.3,
-                label=f"Exact ground energy ({float(exact_e):.4f})",
-            )
-        ax.set_xlabel("Evaluation")
-        ax.set_ylabel("Energy")
-        ax.set_title(f"{result.algorithm or 'VQE'} Convergence [{result.backend or 'unknown'}]")
+        if is_fmqa:
+            ax.plot(iters, energies, marker="o", markersize=4, linewidth=1.6, label="Best observed objective")
+            if all("candidate_objective" in item for item in conv_history):
+                cands = [float(item["candidate_objective"]) for item in conv_history]
+                ax.plot(iters, cands, marker="x", markersize=4, linestyle="--", alpha=0.75, label="Sampled candidate objective")
+            if all("surrogate_prediction" in item for item in conv_history):
+                surrs = [float(item["surrogate_prediction"]) for item in conv_history]
+                ax.plot(iters, surrs, linestyle=":", linewidth=1.2, alpha=0.85, label="FM surrogate prediction")
+            ax.set_xlabel("FMQA Iteration")
+            ax.set_ylabel("Objective Value")
+            ax.set_title(f"FMQA Hybrid Convergence [{result.backend or 'unknown'}]")
+        else:
+            ax.plot(iters, energies, marker="o", markersize=3, linewidth=1.5, label="Variational energy")
+            exact_e = raw.get("exact_ground_energy")
+            if exact_e is not None:
+                ax.axhline(
+                    float(exact_e),
+                    color="darkgreen",
+                    linestyle="--",
+                    linewidth=1.3,
+                    label=f"Exact ground energy ({float(exact_e):.4f})",
+                )
+            ax.set_xlabel("Evaluation")
+            ax.set_ylabel("Energy")
+            ax.set_title(f"{result.algorithm or 'VQE'} Convergence [{result.backend or 'unknown'}]")
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
@@ -149,21 +162,35 @@ def visualize_experiment_result(
             plt.show()
         return fig
 
-    # 1.7. Quantum Kernel 行列のヒートマップ可視化
+    # 1.7. Quantum Kernel 行列のヒートマップ可視化（Train / Test 対応）
     if isinstance(result.solution, dict) and isinstance(result.solution.get("kernel_matrix"), list):
         import numpy as np
 
         K = np.asarray(result.solution["kernel_matrix"], dtype=float)
-        fig, ax = plt.subplots(figsize=(5.6, 4.8))
-        im = ax.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
-        fig.colorbar(im, ax=ax, label="Kernel similarity")
-        sample_ids = result.solution.get("train_sample_ids")
-        if isinstance(sample_ids, list) and len(sample_ids) == K.shape[0] and len(sample_ids) <= 16:
-            ax.set_xticks(range(len(sample_ids)))
-            ax.set_xticklabels(sample_ids, rotation=45, ha="right", fontsize=8)
-            ax.set_yticks(range(len(sample_ids)))
-            ax.set_yticklabels(sample_ids, fontsize=8)
-        ax.set_title(f"{result.algorithm or 'QuantumKernel'} Matrix [{result.backend or 'unknown'}]")
+        K_test_raw = result.solution.get("test_kernel_matrix")
+        has_test = isinstance(K_test_raw, list) and len(K_test_raw) > 0
+        if has_test:
+            K_test = np.asarray(K_test_raw, dtype=float)
+            fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.6))
+            ax_tr, ax_te = axes
+            im_tr = ax_tr.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
+            fig.colorbar(im_tr, ax=ax_tr, label="Kernel similarity")
+            ax_tr.set_title(f"Train Kernel [{result.backend or 'unknown'}]")
+            im_te = ax_te.imshow(K_test, vmin=0.0, vmax=1.0, cmap="viridis", aspect="auto")
+            fig.colorbar(im_te, ax=ax_te, label="Kernel similarity")
+            ax_te.set_title("Test-Train Kernel")
+            fig.suptitle(f"{result.algorithm or 'QuantumKernel'} Kernel Matrices")
+        else:
+            fig, ax = plt.subplots(figsize=(5.6, 4.8))
+            im = ax.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
+            fig.colorbar(im, ax=ax, label="Kernel similarity")
+            sample_ids = result.solution.get("train_sample_ids")
+            if isinstance(sample_ids, list) and len(sample_ids) == K.shape[0] and len(sample_ids) <= 16:
+                ax.set_xticks(range(len(sample_ids)))
+                ax.set_xticklabels(sample_ids, rotation=45, ha="right", fontsize=8)
+                ax.set_yticks(range(len(sample_ids)))
+                ax.set_yticklabels(sample_ids, fontsize=8)
+            ax.set_title(f"{result.algorithm or 'QuantumKernel'} Matrix [{result.backend or 'unknown'}]")
         fig.tight_layout()
         if save_path is not None:
             fig.savefig(save_path, bbox_inches="tight")

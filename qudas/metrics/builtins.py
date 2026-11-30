@@ -125,6 +125,64 @@ def _extract_kernel_min_eigenvalue(result: QdExperimentResult) -> Optional[float
     return None
 
 
+def _extract_kernel_psd_delta(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok" or not isinstance(result.solution, dict):
+        return None
+    diag = result.solution.get("diagnostics")
+    if not isinstance(diag, dict):
+        return None
+    val = diag.get("raw_min_eigenvalue", diag.get("min_eigenvalue"))
+    if val is None:
+        return None
+    return max(0.0, -float(val))
+
+
+def _extract_classification_accuracy(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok":
+        return None
+    sol = result.solution if isinstance(result.solution, dict) else {}
+    raw = result.raw if isinstance(result.raw, dict) else {}
+    cm = sol.get("classification_metrics") or raw.get("classification_metrics")
+    if isinstance(cm, dict) and cm.get("accuracy") is not None:
+        return float(cm["accuracy"])
+    if sol.get("accuracy") is not None:
+        return float(sol["accuracy"])
+    return None
+
+
+def _extract_classification_f1(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok":
+        return None
+    sol = result.solution if isinstance(result.solution, dict) else {}
+    raw = result.raw if isinstance(result.raw, dict) else {}
+    cm = sol.get("classification_metrics") or raw.get("classification_metrics")
+    if isinstance(cm, dict):
+        val = cm.get("f1_macro", cm.get("f1"))
+        if val is not None:
+            return float(val)
+    if sol.get("f1_macro") is not None:
+        return float(sol["f1_macro"])
+    return None
+
+
+def _extract_fm_qubo_mismatch(result: QdExperimentResult) -> Optional[float]:
+    if result.status != "ok":
+        return None
+    ver = (result.provenance or {}).get("verification_results") or {}
+    if isinstance(ver, dict) and ver.get("fm_to_qubo_max_energy_mismatch") is not None:
+        return float(ver["fm_to_qubo_max_energy_mismatch"])
+    raw = result.raw or {}
+    surr = raw.get("surrogate_summary") if isinstance(raw, dict) else None
+    if isinstance(surr, dict) and surr.get("fm_to_qubo_max_mismatch") is not None:
+        return float(surr["fm_to_qubo_max_mismatch"])
+    return None
+
+
+def _extract_blackbox_evaluations(result: QdExperimentResult) -> Optional[int]:
+    val = (result.resources.extra or {}).get("num_blackbox_evaluations")
+    return int(val) if val is not None else None
+
+
 problem_objective = register_metric(
     MetricSpec(
         metric_id="problem_objective",
@@ -473,6 +531,86 @@ kernel_min_eigenvalue = register_metric(
     )
 )
 
+kernel_psd_delta = register_metric(
+    MetricSpec(
+        metric_id="kernel_psd_delta",
+        display_name="Kernel PSD Violation Magnitude",
+        description="射影前の量子カーネル行列における負固有値違反量 max(0, -lambda_min)。0 は PSD を意味する。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("gate",),
+        extractor=_extract_kernel_psd_delta,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+classification_accuracy = register_metric(
+    MetricSpec(
+        metric_id="classification_accuracy",
+        display_name="Classification Accuracy",
+        description="テストデータに対する教師あり分類正解率（[0, 1]）。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MAXIMIZE,
+        paradigms=("classical", "gate"),
+        extractor=_extract_classification_accuracy,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
+classification_f1 = register_metric(
+    MetricSpec(
+        metric_id="classification_f1",
+        display_name="Classification Macro F1",
+        description="テストデータに対する教師あり分類 Macro F1 スコア（[0, 1]）。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MAXIMIZE,
+        paradigms=("classical", "gate"),
+        extractor=_extract_classification_f1,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
+fm_qubo_mismatch = register_metric(
+    MetricSpec(
+        metric_id="fm_qubo_mismatch",
+        display_name="FM to QUBO Max Energy Mismatch",
+        description="学習済み FM 代理モデル予測値と変換後 QUBO+offset エネルギーの最大誤差。",
+        value_type="float",
+        unit=None,
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("annealing",),
+        extractor=_extract_fm_qubo_mismatch,
+        comparable=True,
+        cross_paradigm_comparable=False,
+        missing_policy="none",
+    )
+)
+
+blackbox_evaluations = register_metric(
+    MetricSpec(
+        metric_id="blackbox_evaluations",
+        display_name="Black-Box Evaluations",
+        description="ブラックボックス評価関数の総呼び出し回数。",
+        value_type="int",
+        unit="evals",
+        direction=MetricDirection.MINIMIZE,
+        paradigms=("annealing", "classical"),
+        extractor=_extract_blackbox_evaluations,
+        comparable=True,
+        cross_paradigm_comparable=True,
+        missing_policy="none",
+    )
+)
+
 
 def compute_optimality_gap(
     result: QdExperimentResult,
@@ -566,6 +704,11 @@ __all__ = [
     "oracle_queries",
     "kernel_alignment",
     "kernel_min_eigenvalue",
+    "kernel_psd_delta",
+    "classification_accuracy",
+    "classification_f1",
+    "fm_qubo_mismatch",
+    "blackbox_evaluations",
     "compute_optimality_gap",
     "evaluate_metrics",
 ]
