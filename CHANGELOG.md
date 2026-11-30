@@ -13,7 +13,25 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.11 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.12〜v0.3.13 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.12] - 2026-11-30 (local checkpoint, unpublished)
+### Fixed / Hardened
+- **IQAE 統計的正当性の厳密化** (`qudas.algorithms.amplitude_estimation`, `qudas.application.probability`, `qudas.result.visualize`, `docs/architecture/iqae-statistical-guarantee.md`):
+  - 適応的な Grover 反復回数 `k` の切り替えと同一 `k` での逐次プーリングを確率論的に厳密に正当化するため、Jeffreys 事前分布 ($\mathrm{Beta}(0.5, 0.5)$) 混合超マルチンゲールに基づく **Beta-Binomial Martingale Confidence Sequence** (`ci_method="martingale_cs"` を既定化) と `epoch_budget` による任意停止安全ガードを導入（Ville の不等式により $\mathbb{P}(\exists t: a \notin \mathrm{CS}_t) \le \alpha$ が任意の停止規則の下で成立）
+  - Grover 角度の半円周・周期逆変換（`_resolve_half_circle_and_base_period`）の wrap-around 不安定性を修正し、`max_k` 上限を 4096 へ引き上げ
+  - 旧単一ラウンド Clopper-Pearson + 固定反復割り当て経路を `ci_method="clopper_pearson_bonferroni"` として明示的にオプトイン保持しつつ、適応的停止時の全体被覆保証が成り立たないこと（`overall_coverage_guaranteed=False`）を Result / `statistical_audit` / 可視化ラベル / Catalog で明示区別
+- **QuantumKernel / SVM の数値的監査** (`qudas.algorithms.quantum_kernel`, `qudas.application.classification`):
+  - `K_train` の PSD クリップ前後の Frobenius ノルム・相対変化率（`psd_projection_relative_delta`）・`[0, 1]` 境界逸脱（`values_in_unit_interval`）・Train/Test カーネル空間の整合性フラグ（`train_test_feature_space_consistent`）を監査記録として追加
+  - `QuantumKernelClassification.cross_validate()` によるリーク防止 per-fold 前処理付き CV 評価、`effective_cv_folds` / `small_sample_calibration_warning`、decision score 符号規約、小規模精度から汎用性能を主張しない `scope_note` を明示
+- **Catalog / Schema 整合と JSON Schema 検証強化** (`qudas.core.contract`, `qudas.application.*`):
+  - `DataContract._validate_json_schema()` に `anyOf` および `minProperties` 検証を追加し、`fmqa.feature_selection`, `fmqa.design_optimization`, `tsp.route_optimization`, `clustering.quantum_kernel` が空辞書等の無効入力を確実に拒否するよう厳格化
+- **Sphinx 警告 46 件の完全解消** (`sphinx_docs/source/conf.py`, `qudas/core/contract.py`, `qudas/algorithms/fmqa.py`, `qudas/application/fmqa_evaluators.py`, `qudas/exchange/pennylane_io.py`, `qudas/model/provenance.py`, `qudas/algorithms/amplitude_estimation.py`):
+  - `napoleon_use_ivar = True` と docstring RST 構文修正により `sphinx-build -E -a -W` を警告 0 件で通過
+- **Python 3.11 / 3.12 および PuLP 3.x / 4.x 互換性実証** (`pyproject.toml`, `qudas/annealing/ir.py`, `qudas/qudata/qudata_input.py`):
+  - `pyproject.toml` に `"PuLP>=2.7,<4"` を明記しつつ、`to_pulp()` が PuLP 4.x の `prob.add_variable()` にも両対応するよう改善し、Python 3.10.13 / 3.11.17 / 3.12.11 全環境でフル依存テスト通過を実証
 
 ---
 

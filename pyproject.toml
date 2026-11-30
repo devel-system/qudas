@@ -1,6 +1,6 @@
 [project]
 name = "qudas"
-version = "0.3.11"
+version = "0.3.12"
 authors = [
   { name="Keiichiro Higa", email="keiichiro.higa@devel-q.com" },
 ]
@@ -34,7 +34,7 @@ annealing = [
     # amplify 1.7.2+ は同一プロセスで qiskit と併用するとネイティブ segfault する既知問題がある
     "amplify>=1.0,<1.7",
     "pyqubo>=1.4",
-    "PuLP>=2.7",
+    "PuLP>=2.7,<4",
     "pandas>=2.0",
     "networkx>=3.1",
     "sympy>=1.12",
@@ -47,7 +47,7 @@ all = [
     "dimod>=0.12",
     "amplify>=1.0,<1.7",
     "pyqubo>=1.4",
-    "PuLP>=2.7",
+    "PuLP>=2.7,<4",
     "pandas>=2.0",
     "networkx>=3.1",
     "sympy>=1.12",

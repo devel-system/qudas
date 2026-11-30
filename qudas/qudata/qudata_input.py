@@ -390,11 +390,16 @@ class QuDataInput(QuDataBase):
         from pulp import LpProblem, LpVariable, LpMinimize
 
         variables = list(set(k for key in self.prob.keys() for k in key))
-        q = [
-            LpVariable(name, lowBound=0, upBound=1, cat='Binary') for name in variables
-        ]
-
         qubo = LpProblem('QUBO', LpMinimize)
+        if hasattr(qubo, "add_variable"):
+            q = [
+                qubo.add_variable(str(name), lowBound=0, upBound=1, cat='Binary')
+                for name in variables
+            ]
+        else:
+            q = [
+                LpVariable(name, lowBound=0, upBound=1, cat='Binary') for name in variables
+            ]
         _qubo = 0
         for key, value in self.prob.items():
 

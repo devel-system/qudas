@@ -11,8 +11,10 @@ import numpy as np
 import pandas as pd
 import pulp
 import pytest
-from amplify import VariableGenerator
 from sympy import Symbol
+
+pytest.importorskip("amplify")
+from amplify import VariableGenerator
 
 from qudas.annealing import QdAnnealingIR
 from qudas.qudata import QuDataInput

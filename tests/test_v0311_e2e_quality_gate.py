@@ -220,5 +220,9 @@ class TestG5StatisticalBenchmarkAndSemanticSafety:
         assert "qiskit" not in compat_pl["missing_dependencies"]
         assert "qiskit-aer" not in compat_pl["missing_dependencies"]
 
-    def test_version_matches_v0311(self):
-        assert qudas.__version__ == "0.3.11"
+    def test_version_matches_release_file(self):
+        from pathlib import Path
+
+        expected = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        assert qudas.__version__ == expected
+        assert expected.startswith("0.3.")

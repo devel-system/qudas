@@ -87,9 +87,13 @@ def test_qudata_input_from_array_detailed():
 
 def test_qudata_input_from_pulp_and_to_pulp():
     pulp = pytest.importorskip("pulp")
-    q0 = pulp.LpVariable("q0", lowBound=0, upBound=1, cat="Binary")
-    q1 = pulp.LpVariable("q1", lowBound=0, upBound=1, cat="Binary")
     problem = pulp.LpProblem("QUBO", pulp.LpMinimize)
+    if hasattr(problem, "add_variable"):
+        q0 = problem.add_variable("q0", lowBound=0, upBound=1, cat="Binary")
+        q1 = problem.add_variable("q1", lowBound=0, upBound=1, cat="Binary")
+    else:
+        q0 = pulp.LpVariable("q0", lowBound=0, upBound=1, cat="Binary")
+        q1 = pulp.LpVariable("q1", lowBound=0, upBound=1, cat="Binary")
     problem += 2 * q0 - q1
 
     ir = QuData.input().from_pulp(problem)

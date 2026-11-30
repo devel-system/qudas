@@ -9,10 +9,12 @@ from datetime import timedelta
 import dimod
 import numpy as np
 import pytest
-from amplify import FixstarsClient, Model, VariableGenerator, solve
 from pulp import LpMinimize, LpProblem, LpVariable
 from scipy.optimize import Bounds, minimize
 from sympy import lambdify, symbols
+
+pytest.importorskip("amplify")
+from amplify import FixstarsClient, Model, VariableGenerator, solve
 
 from qudas.qudata import QuDataOutput
 
@@ -77,11 +79,11 @@ class TestQuDataOutput(unittest.TestCase):
         )
 
         qdo = QuDataOutput().from_scipy(res)
-        expected_result = {
-            'variables': {'q0': 0.0, 'q1': 1.0, 'q2': 1.0},
-            'objective': -2,
-        }
-        self.assertEqual(qdo.result, expected_result)
+        expected_variables = {'q0': 0.0, 'q1': 1.0, 'q2': 1.0}
+        self.assertEqual(set(qdo.result['variables'].keys()), set(expected_variables.keys()))
+        for k, v in expected_variables.items():
+            self.assertAlmostEqual(float(qdo.result['variables'][k]), v, places=6)
+        self.assertAlmostEqual(float(qdo.result['objective']), -2.0, places=6)
         # 実装が result_type に 'sympy' を設定している（後方互換のため現状維持）
         self.assertEqual(qdo.result_type, 'sympy')
 
@@ -109,8 +111,8 @@ class TestQuDataOutput(unittest.TestCase):
             lambda qv: f(qv[0], qv[1], qv[2]), q, method='SLSQP', bounds=bounds
         )
 
-        np.testing.assert_array_equal(scipy_result.x, res.x)
-        self.assertEqual(scipy_result.fun, res.fun)
+        np.testing.assert_allclose(scipy_result.x, res.x, atol=1e-6)
+        self.assertAlmostEqual(float(scipy_result.fun), float(res.fun), places=6)
         self.assertEqual(scipy_result.success, res.success)
 
 

@@ -305,10 +305,16 @@ class QdAnnealingIR(Mapping):
         from pulp import LpVariable, LpProblem, LpMinimize  # local import
 
         variables = sorted(set(k for key in self.qubo.keys() for k in key), key=str)
-        q = [
-            LpVariable(str(name), lowBound=0, upBound=1, cat='Binary') for name in variables
-        ]
         qubo_prob = LpProblem('QUBO', LpMinimize)
+        if hasattr(qubo_prob, "add_variable"):
+            q = [
+                qubo_prob.add_variable(str(name), lowBound=0, upBound=1, cat='Binary')
+                for name in variables
+            ]
+        else:
+            q = [
+                LpVariable(str(name), lowBound=0, upBound=1, cat='Binary') for name in variables
+            ]
         _qubo = 0
         for key, value in self.qubo.items():
             if key[0] == key[1]:
