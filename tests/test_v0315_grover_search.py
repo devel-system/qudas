@@ -146,6 +146,9 @@ class TestAmplitudeAmplificationClass:
             "execution_mode": "shots",
             "shots": 1024,
             "seed": None,
+            "solution_count": "known",
+            "max_oracle_queries": None,
+            "bbht_lambda": 1.2,
         }
         # IQAE remains untouched
         assert IterativeAmplitudeEstimation.algorithm_id == "qae.iterative"
@@ -617,7 +620,7 @@ class TestBooleanFeasibilitySearchApplication:
         assert entry["persistence"]["supports_pipeline_json"] is True
         assert any("advantage" in s for s in entry["constraints_and_limitations"])
         assert entry["io_contract"]["problem"]["data_kind"] == "grover_search_problem"
-        assert any(i["id"] == "aa.grover.unknown_solution_count" for i in catalog()["partial_or_unimplemented"])
+        assert any(i["id"] == "aa.grover.quantum_counting" for i in catalog()["partial_or_unimplemented"])
 
     def test_applications_namespace_exports(self):
         import qudas.applications as apps

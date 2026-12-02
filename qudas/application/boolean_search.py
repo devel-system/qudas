@@ -111,10 +111,14 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                 "assignment_bits": {"type": ["array", "null"]},
                 "candidate_bits": {"type": ["array", "null"]},
                 "is_feasible": {"type": "boolean"},
-                "iterations": {"type": "integer"},
+                "iterations": {"type": ["integer", "null"]},
                 "optimal_iterations": {"type": "integer"},
                 "success_probability": {"type": "number"},
-                "theoretical_success_probability": {"type": "number"},
+                "theoretical_success_probability": {"type": ["number", "null"]},
+                "search_mode": {"type": "string"},
+                "outcome": {"type": ["string", "null"]},
+                "bbht": {"type": ["object", "null"]},
+                "does_not_prove_unsatisfiability": {"type": "boolean"},
                 "probability_kind": {"type": "string"},
                 "marked_assignments_sample": {"type": "array"},
                 "oracle_provenance": {"type": "object"},
@@ -277,10 +281,22 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
             "assignment_bits": list(candidate_bits) if found and candidate_bits is not None else None,
             "candidate_bits": candidate_bits,
             "is_feasible": found,
-            "iterations": int(sol.get("iterations", 0)),
+            "iterations": (
+                None if sol.get("iterations") is None else int(sol.get("iterations", 0))
+            ),
             "optimal_iterations": int(sol.get("optimal_iterations", 0)),
             "success_probability": float(sol.get("success_probability", 0.0)),
-            "theoretical_success_probability": float(sol.get("theoretical_success_probability", 0.0)),
+            "theoretical_success_probability": (
+                None
+                if sol.get("theoretical_success_probability") is None
+                else float(sol.get("theoretical_success_probability"))
+            ),
+            "search_mode": sol.get("search_mode", "known"),
+            "outcome": sol.get("outcome"),
+            "bbht": sol.get("bbht"),
+            "does_not_prove_unsatisfiability": bool(
+                sol.get("does_not_prove_unsatisfiability", problem.num_marked == 0)
+            ),
             "probability_kind": str(sol.get("probability_kind", "")),
             "marked_assignments_sample": sample,
             "oracle_provenance": oracle_prov,
