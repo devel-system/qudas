@@ -230,13 +230,13 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits", "circuit_depth", "shots"],
         "constraints_and_limitations": [
             "Search over an explicit marked-state oracle with up to 12 state qubits (+1 flag qubit); P_k = sin^2((2k+1)*theta), sin^2(theta)=M/N.",
-            "Optimal k is chosen from the known solution count M; unknown-M search (BBHT) and quantum counting are unimplemented.",
+            "solution_count='known' (default) selects optimal k from M; solution_count='unknown' runs BBHT without using M for iteration choice.",
             "Oracle applications per circuit are 2k+1 (flag-qubit construction reusing the IQAE Grover operator).",
-            "M=0 returns found=False (Grover cannot prove unsatisfiability); M=N is trivially satisfied.",
-            "No quantum advantage is claimed: marked states are enumerated classically to compile the oracle.",
+            "M=0 / BBHT budget exhaustion returns found=False without proving unsatisfiability; M=N is trivially satisfied.",
+            "No quantum advantage is claimed: marked states are enumerated classically to compile the oracle; O(sqrt(N/M)) excludes that cost.",
         ],
-        "recommended_uses": ["Small-scale Grover / amplitude amplification verification across Qiskit and PennyLane."],
-        "sample_code": "from qudas.algorithms import AmplitudeAmplification\nres = AmplitudeAmplification(execution_mode='exact', backend='pennylane').run(grover_problem)",
+        "recommended_uses": ["Small-scale Grover / BBHT verification across Qiskit and PennyLane."],
+        "sample_code": "from qudas.algorithms import AmplitudeAmplification\nres = AmplitudeAmplification(execution_mode='exact', backend='pennylane', solution_count='unknown', max_oracle_queries=64, seed=42).run(grover_problem)",
     },
     "quantum_kernel.qiskit": {
         "category": "quantum_kernel",
@@ -323,15 +323,15 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
             ),
         },
         "constraints_and_limitations": [
-            "Supports event_probability, expected_loss, threshold_exceedance, and multi_threshold (independent IQAE per threshold with optional Bonferroni alpha split).",
-            "VaR / CVaR are NOT public API: quantile inversion requires simultaneous coverage over adaptive threshold search, which is unsolved; reported in unsupported_metrics.",
-            "Single IQAE 95% coverage must not be reinterpreted as joint 95% coverage for a VaR/CVaR estimator.",
-            "Bonferroni joint coverage applies only to a pre-fixed finite threshold set; adaptive threshold selection needs a matching stopping rule.",
+            "Supports event_probability, expected_loss, threshold_exceedance, multi_threshold, and var_cvar (discrete support, fixed-grid Bonferroni).",
+            "Certified VaR/CVaR intervals require a pre-fixed finite loss support; adaptive threshold search is out of scope.",
+            "CVaR uses Rockafellar–Uryasev min g(η); it is not E[L|L>VaR] in general.",
+            "Bonferroni joint coverage applies only to a pre-fixed finite threshold/support set.",
         ],
         "recommended_uses": [
-            "Failure/stockout/loss event probability, expected loss, threshold exceedance, and multi-threshold risk screens with classical exact/MC comparison.",
+            "Failure/stockout/loss event probability, expected loss, threshold exceedance, multi-threshold screens, and discrete VaR/CVaR with classical exact comparison.",
         ],
-        "sample_code": "from qudas.applications import ProbabilityEstimation\nout = ProbabilityEstimation(outcomes=..., domain='threshold_exceedance', threshold=50.0).solve(backend='pennylane', epsilon=0.02, seed=42)",
+        "sample_code": "from qudas.applications import ProbabilityEstimation\nout = ProbabilityEstimation(outcomes=..., mode='var_cvar', alpha=0.95, delta=0.05).solve(backend='pennylane', epsilon=0.02, seed=42)",
     },
     "search.boolean_feasibility": {
         "category": "search",
@@ -480,25 +480,21 @@ _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
         ),
     },
     {
-        "id": "probability.var_cvar",
-        "name": "Value at Risk (VaR) / Conditional VaR (CVaR)",
+        "id": "probability.var_cvar.adaptive_threshold_search",
+        "name": "Adaptive-threshold certified VaR/CVaR",
         "implementation_status": "unimplemented",
         "notes": (
-            "Deferred: VaR_alpha = inf{ell : F_L(ell) >= alpha} and discrete CVaR require simultaneous "
-            "coverage over (possibly adaptive) threshold searches / mass-at-quantile handling. "
-            "Independent per-threshold IQAE CIs with Bonferroni are available via multi_threshold, "
-            "but that does not certify a VaR/CVaR estimator at the same nominal level. "
-            "Event probabilities, threshold exceedance, and expected loss remain supported."
+            "Fixed discrete-support VaR/CVaR with Bonferroni simultaneous bands is available via "
+            "mode='var_cvar'. Adaptive threshold selection / stopping rules remain out of scope."
         ),
     },
     {
-        "id": "aa.grover.unknown_solution_count",
-        "name": "Grover Search with Unknown Solution Count / Quantum Counting",
+        "id": "aa.grover.quantum_counting",
+        "name": "Quantum Counting",
         "implementation_status": "unimplemented",
         "notes": (
-            "aa.grover selects k from the explicit marked-state count M (known after classical oracle "
-            "enumeration); BBHT randomized search and quantum counting are deferred. "
-            "No quantum advantage is claimed when the oracle is built by classical brute force."
+            "BBHT unknown-M search is available via AmplitudeAmplification(solution_count='unknown'). "
+            "Full quantum counting remains deferred. Oracle construction is still classical enumeration."
         ),
     },
     {

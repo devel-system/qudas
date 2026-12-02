@@ -29,7 +29,7 @@ def test_catalog_covers_new_and_existing_mappings():
     assert "classification.quantum_kernel" in app_ids
     assert "search.boolean_feasibility" in app_catalog_ids
     unimplemented = {e["id"] for e in cat["partial_or_unimplemented"]}
-    assert "probability.var_cvar" in unimplemented
+    assert "probability.var_cvar.adaptive_threshold_search" in unimplemented
 
 
 def test_facade_loc_and_sdk_switch_delta():

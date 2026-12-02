@@ -92,6 +92,7 @@ Welcome to Qudas's documentation!
    whatsnew_0_3_14
    whatsnew_0_3_15
    whatsnew_0_3_16
+   whatsnew_0_3_17
    whatsnew_0_3_12
    whatsnew_0_3_11
    whatsnew_0_3_10

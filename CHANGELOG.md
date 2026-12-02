@@ -13,7 +13,20 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.16 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.17 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.17] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **保証付き VaR / CVaR（離散有限支持）** (`qudas.application.risk_var_cvar`, `mode="var_cvar"`):
+  - Rockafellar–Uryasev の $\min g(\eta)$ と CDF 帯反転による区間推定
+  - 事前固定支持点上の Bonferroni 同時被覆が成立する場合のみ certified interval を返す
+  - 適応的閾値選択は未対応として Catalog に分離
+- **BBHT 未知解個数探索** (`AmplitudeAmplification(solution_count="unknown")`):
+  - 既知 M 最適 k と明示区別。予算内未発見を不可能性の証明としない
+  - 理想 $O(\sqrt{N/M})$ は Oracle 構築コストを含まないことを文書化
+- **文書 / サンプル**: `docs/architecture/var-cvar-certified-estimation.md`, `bbht-unknown-solution-count.md`, enterprise samples
 
 ---
 

@@ -261,8 +261,11 @@ class TestMetricsVisualizationAndCatalog:
         part_ids = {item["id"]: item for item in cat["partial_or_unimplemented"]}
         assert "gate.cudaq_backend" in part_ids
         assert part_ids["gate.cudaq_backend"]["implementation_status"] == "unimplemented"
-        assert "probability.var_cvar" in part_ids
-        assert part_ids["probability.var_cvar"]["implementation_status"] == "unimplemented"
+        assert "probability.var_cvar.adaptive_threshold_search" in part_ids
+        assert (
+            part_ids["probability.var_cvar.adaptive_threshold_search"]["implementation_status"]
+            == "unimplemented"
+        )
         assert "iqae.statistical_adaptive_pooling_ci" not in part_ids
         assert "iqae.noisy_hardware_statistical_guarantee" in part_ids
         assert part_ids["iqae.noisy_hardware_statistical_guarantee"]["implementation_status"] == "unimplemented"
