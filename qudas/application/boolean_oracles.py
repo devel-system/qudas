@@ -35,6 +35,46 @@ BOOLEAN_ORACLE_REGISTRY: Dict[str, OracleFactory] = {}
 _MAX_EXPR_DEPTH = 64
 _RELATIONS = ("==", "!=", "<=", ">=", "<", ">")
 
+# 合成経路が古典全列挙に依存していないことをテストで検証するための計数器
+_ENUMERATION_CALL_COUNT = 0
+_ENUMERATION_GUARD_DEPTH = 0
+_ENUMERATION_BLOCKED_ATTEMPTS = 0
+
+
+def get_enumeration_call_count() -> int:
+    return int(_ENUMERATION_CALL_COUNT)
+
+
+def get_enumeration_blocked_attempts() -> int:
+    return int(_ENUMERATION_BLOCKED_ATTEMPTS)
+
+
+def reset_enumeration_counters() -> None:
+    global _ENUMERATION_CALL_COUNT, _ENUMERATION_BLOCKED_ATTEMPTS
+    _ENUMERATION_CALL_COUNT = 0
+    _ENUMERATION_BLOCKED_ATTEMPTS = 0
+
+
+class EnumerationGuard:
+    """``with EnumerationGuard():`` 中の ``enumerate_marked_states`` 呼び出しを禁止する。"""
+
+    def __init__(self, label: str = "oracle_synthesis") -> None:
+        self.label = str(label)
+        self._entered = False
+
+    def __enter__(self) -> "EnumerationGuard":
+        global _ENUMERATION_GUARD_DEPTH
+        _ENUMERATION_GUARD_DEPTH += 1
+        self._entered = True
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        global _ENUMERATION_GUARD_DEPTH
+        if self._entered:
+            _ENUMERATION_GUARD_DEPTH = max(0, _ENUMERATION_GUARD_DEPTH - 1)
+            self._entered = False
+        return None
+
 
 def register_boolean_oracle(
     oracle_id: str,
@@ -337,7 +377,19 @@ def resolve_boolean_oracle(
 
 
 def enumerate_marked_states(predicate: PredicateFn, num_vars: int) -> List[int]:
-    """全 2^n 割当を古典的に評価し、述語が真となる状態インデックスを昇順で返す。"""
+    """全 2^n 割当を古典的に評価し、述語が真となる状態インデックスを昇順で返す。
+
+    構造化 Oracle 合成中 (``EnumerationGuard``) に呼ばれた場合は例外を送出する。
+    """
+    global _ENUMERATION_CALL_COUNT, _ENUMERATION_BLOCKED_ATTEMPTS
+    if _ENUMERATION_GUARD_DEPTH > 0:
+        _ENUMERATION_BLOCKED_ATTEMPTS += 1
+        raise RuntimeError(
+            "enumerate_marked_states is forbidden during structural oracle synthesis "
+            f"(EnumerationGuard depth={_ENUMERATION_GUARD_DEPTH}). "
+            "Oracle synthesis must not classically enumerate all 2^n assignments."
+        )
+    _ENUMERATION_CALL_COUNT += 1
     if not _is_int(num_vars) or num_vars < 1:
         raise ValueError(f"num_vars must be int >= 1, got {num_vars!r}")
     marked: List[int] = []
@@ -376,6 +428,11 @@ def assert_boolean_oracle_serializable_input(app_input: Dict[str, Any]) -> None:
         kind = str((spec or {}).get("kind", "")).strip()
         if kind not in DECLARATIVE_ORACLE_FACTORIES:
             raise ValueError(f"Cannot serialize unsupported oracle_spec kind {kind!r}.")
+    if app_input.get("boolean_oracle_spec") is not None:
+        bos = app_input["boolean_oracle_spec"]
+        assert_json_safe_value(bos, path="boolean_oracle_spec")
+    if app_input.get("constraints") is not None:
+        assert_json_safe_value(app_input["constraints"], path="constraints")
     sanitized = {k: v for k, v in app_input.items() if k != "oracle"}
     assert_json_safe_value(sanitized, path="app_input")
     json.dumps(sanitized, allow_nan=False)
@@ -384,11 +441,15 @@ def assert_boolean_oracle_serializable_input(app_input: Dict[str, Any]) -> None:
 __all__ = [
     "BOOLEAN_ORACLE_REGISTRY",
     "DECLARATIVE_ORACLE_FACTORIES",
+    "EnumerationGuard",
     "assert_boolean_oracle_serializable_input",
     "enumerate_marked_states",
     "get_boolean_oracle",
+    "get_enumeration_blocked_attempts",
+    "get_enumeration_call_count",
     "has_boolean_oracle",
     "list_boolean_oracles",
     "register_boolean_oracle",
+    "reset_enumeration_counters",
     "resolve_boolean_oracle",
 ]

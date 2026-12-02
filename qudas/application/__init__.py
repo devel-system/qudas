@@ -37,15 +37,29 @@ from .fmqa_evaluators import (
 from .vqe_app import VQEGroundState, VQEGroundStateAdapter
 from .boolean_oracles import (
     BOOLEAN_ORACLE_REGISTRY,
+    EnumerationGuard,
     assert_boolean_oracle_serializable_input,
     enumerate_marked_states,
     get_boolean_oracle,
+    get_enumeration_blocked_attempts,
+    get_enumeration_call_count,
     has_boolean_oracle,
     list_boolean_oracles,
     register_boolean_oracle,
+    reset_enumeration_counters,
     resolve_boolean_oracle,
 )
+from .boolean_oracle_spec import (
+    BOOLEAN_ORACLE_SPEC_SCHEMA_VERSION,
+    BooleanOracleSpec,
+    build_boolean_oracle_spec_from_app_input,
+)
 from .boolean_search import BooleanFeasibilitySearch, BooleanFeasibilitySearchAdapter
+from .reversible_oracle import (
+    synthesize_reversible_cnf,
+    verify_bit_oracle_on_basis_qiskit,
+)
+from .classical_sat import classical_sat_baseline, compare_quantum_and_classical
 
 __all__ = [
     "APPLICATION_ADAPTER_REGISTRY",
@@ -79,13 +93,24 @@ __all__ = [
     "BooleanFeasibilitySearchAdapter",
     "BooleanFeasibilitySearch",
     "BOOLEAN_ORACLE_REGISTRY",
+    "BOOLEAN_ORACLE_SPEC_SCHEMA_VERSION",
+    "BooleanOracleSpec",
+    "EnumerationGuard",
+    "build_boolean_oracle_spec_from_app_input",
     "register_boolean_oracle",
     "get_boolean_oracle",
+    "get_enumeration_blocked_attempts",
+    "get_enumeration_call_count",
     "has_boolean_oracle",
     "list_boolean_oracles",
     "resolve_boolean_oracle",
+    "reset_enumeration_counters",
     "enumerate_marked_states",
     "assert_boolean_oracle_serializable_input",
+    "synthesize_reversible_cnf",
+    "verify_bit_oracle_on_basis_qiskit",
+    "classical_sat_baseline",
+    "compare_quantum_and_classical",
     "canonicalize_tour",
     "is_symmetric_distances",
     "tours_equivalent",
