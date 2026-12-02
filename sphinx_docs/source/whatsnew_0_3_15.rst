@@ -27,5 +27,5 @@ What's New in Qudas 0.3.15
 ----------
 
 - VaR / CVaR、未知解個数の Grover（BBHT / Quantum Counting）は未実装
-- multi_threshold は単一 Pipeline ノードへは載せず、Adapter 独自実行とする
+- multi_threshold の Pipeline 統合は v0.3.16 で追加（本バージョン時点では Adapter 実行）
 - Grover は変数数 12 以下の宣言的 Oracle / 既知 M を対象とする

@@ -13,7 +13,20 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.15 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.16 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.16] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **multi_threshold の Pipeline / Model Exchange 統合** (`qudas.application.risk_multi_threshold`, `qudas.pipeline.builtins`):
+  - 事前固定の有限閾値集合を Parallel Sub-Pipeline + Join Aggregate として `QdPipelineModel` に保存・復元
+  - Bonferroni（または none）による失敗確率配分を `simultaneous_coverage` に明示。単一 IQAE 95% を全体 95% とみなさない
+  - 閾値ごとの成功/失敗・資源集計（shots / oracle queries と state-prep 回路コストを分離）
+- **Optional Dependencies 整備** (`pyproject.toml`):
+  - `gate` / `pennylane` に IQAE 用 `scipy` を追加（PennyLane extra は Qiskit 非依存を維持）
+  - `ml` / `benchmark` / `transform` extras を追加。`amplify<1.7` 制約と `requires-python>=3.8` は維持
+- **サンプル / 文書**: `examples/v03x/enterprise_19_multi_threshold_pipeline.py`, `docs/architecture/multi-threshold-simultaneous-coverage.md`
 
 ---
 
