@@ -17,6 +17,21 @@
 
 ---
 
+## [0.3.23] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Cross-SDK Resource Contract** (`resource_contract`):
+  - Logical / Decomposed / Compiled の段階区別
+  - `measurement_status`（measured / estimated / derived / not_available / unsupported）
+  - 比較可能性判定 `are_resources_comparable` / `compare_resource_snapshots`
+  - Qiskit transpile による Compiled 実測（Physical QPU 指標は含めない）
+- **ResourceBudget 拡張**: `resource_stage`, `target_basis`, `max_total_qubits`,
+  `max_decomposed_gates`, `max_compiled_depth`, `max_compilation_time`, `measure_compiled`
+- Visualization: `visualize_resource_contract_comparison` / scaling 拡張
+- 企業サンプル: `enterprise_25_team_equipment_cardinality20.py`,
+  `enterprise_26_feature_config_cardinality32.py`
+
+---
+
 ## [0.3.22] - 2026-12-02 (local checkpoint, unpublished)
 ### Added
 - **Reversible Cardinality Compilation** (`reversible_cardinality`):

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from .boolean_oracle_spec import BooleanOracleSpec
 
@@ -52,7 +52,13 @@ class InvalidOracleSynthesis(ValueError):
 
 @dataclass
 class ResourceBudget:
-    """コンパイル時資源予算（未指定項目は制限なし）。"""
+    """コンパイル時資源予算（未指定項目は制限なし）。
+
+    ``resource_stage`` は予算判定に用いる段階:
+    - ``logical``: 論理ゲート数・論理 depth
+    - ``decomposed`` (既定): 分解後ゲート数・depth
+    - ``compiled``: transpile 後の compiled 指標（要実測）
+    """
 
     max_qubits: Optional[int] = None
     max_ancilla: Optional[int] = None
@@ -60,22 +66,58 @@ class ResourceBudget:
     max_gate_count: Optional[int] = None
     optimize_for: str = OPTIMIZE_FOR_BALANCED
     preferred_backend: Optional[str] = None
+    resource_stage: str = "decomposed"
+    target_basis: Optional[Tuple[str, ...]] = None
+    target_backend: Optional[str] = None
+    max_total_qubits: Optional[int] = None
+    max_decomposed_gates: Optional[int] = None
+    max_compiled_depth: Optional[int] = None
+    max_compilation_time: Optional[float] = None
+    measure_compiled: bool = False
 
     def __post_init__(self) -> None:
+        from .resource_contract import normalize_resource_stage
+
         opt = str(self.optimize_for or OPTIMIZE_FOR_BALANCED).strip().lower()
         if opt not in SUPPORTED_OPTIMIZE_FOR:
             raise ValueError(
                 f"optimize_for must be one of {SUPPORTED_OPTIMIZE_FOR}, got {opt!r}"
             )
         self.optimize_for = opt
-        for name in ("max_qubits", "max_ancilla", "max_depth", "max_gate_count"):
+        self.resource_stage = normalize_resource_stage(self.resource_stage)
+        for name in (
+            "max_qubits",
+            "max_ancilla",
+            "max_depth",
+            "max_gate_count",
+            "max_total_qubits",
+            "max_decomposed_gates",
+            "max_compiled_depth",
+        ):
             val = getattr(self, name)
             if val is not None:
                 if isinstance(val, bool) or not isinstance(val, int) or int(val) < 0:
                     raise ValueError(f"{name} must be a non-negative int or None, got {val!r}")
                 setattr(self, name, int(val))
+        if self.max_compilation_time is not None:
+            try:
+                self.max_compilation_time = float(self.max_compilation_time)
+            except Exception as exc:  # noqa: BLE001
+                raise ValueError(
+                    f"max_compilation_time must be a float or None, got {self.max_compilation_time!r}"
+                ) from exc
+            if self.max_compilation_time < 0:
+                raise ValueError("max_compilation_time must be >= 0")
         if self.preferred_backend is not None:
             self.preferred_backend = str(self.preferred_backend).strip().lower()
+        if self.target_backend is not None:
+            self.target_backend = str(self.target_backend).strip().lower()
+        if self.target_basis is not None:
+            self.target_basis = tuple(str(x) for x in self.target_basis)
+        self.measure_compiled = bool(self.measure_compiled)
+        # 互換エイリアス: max_total_qubits 未指定時は max_qubits を総量子ビット上限とみなす
+        if self.max_total_qubits is None and self.max_qubits is not None:
+            self.max_total_qubits = self.max_qubits
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -85,6 +127,14 @@ class ResourceBudget:
             "max_gate_count": self.max_gate_count,
             "optimize_for": self.optimize_for,
             "preferred_backend": self.preferred_backend,
+            "resource_stage": self.resource_stage,
+            "target_basis": list(self.target_basis) if self.target_basis else None,
+            "target_backend": self.target_backend,
+            "max_total_qubits": self.max_total_qubits,
+            "max_decomposed_gates": self.max_decomposed_gates,
+            "max_compiled_depth": self.max_compiled_depth,
+            "max_compilation_time": self.max_compilation_time,
+            "measure_compiled": self.measure_compiled,
         }
 
     @classmethod
@@ -93,6 +143,7 @@ class ResourceBudget:
             return cls()
         if not isinstance(data, dict):
             raise TypeError("ResourceBudget.from_dict expects a dict or None")
+        basis = data.get("target_basis")
         return cls(
             max_qubits=data.get("max_qubits"),
             max_ancilla=data.get("max_ancilla"),
@@ -100,6 +151,14 @@ class ResourceBudget:
             max_gate_count=data.get("max_gate_count"),
             optimize_for=str(data.get("optimize_for", OPTIMIZE_FOR_BALANCED)),
             preferred_backend=data.get("preferred_backend"),
+            resource_stage=str(data.get("resource_stage", "decomposed")),
+            target_basis=tuple(basis) if basis is not None else None,
+            target_backend=data.get("target_backend"),
+            max_total_qubits=data.get("max_total_qubits"),
+            max_decomposed_gates=data.get("max_decomposed_gates"),
+            max_compiled_depth=data.get("max_compiled_depth"),
+            max_compilation_time=data.get("max_compilation_time"),
+            measure_compiled=bool(data.get("measure_compiled", False)),
         )
 
 
@@ -201,33 +260,97 @@ def check_resources_against_budget(
     *,
     strategy: str,
 ) -> None:
-    """予算超過なら ResourceBudgetExceeded。budget が None なら何もしない。"""
+    """予算超過なら ResourceBudgetExceeded。budget が None なら何もしない。
+
+    判定に使う depth / gate_count は ``budget.resource_stage`` に従う。
+    未測定値は 0 とみなさず、その項目の予算チェックをスキップする
+    （compiled 必須項目が未測定で上限がある場合は拒否）。
+    """
     if budget is None:
         return
+    from .resource_contract import (
+        RESOURCE_STAGE_COMPILED,
+        RESOURCE_STAGE_DECOMPOSED,
+        RESOURCE_STAGE_LOGICAL,
+    )
+
     violations: List[str] = []
+    stage = budget.resource_stage
     total_q = resources.get("total_qubits")
     anc = resources.get("ancilla_qubits")
-    depth = resources.get("oracle_decomposed_depth")
-    if depth is None:
-        depth = resources.get("oracle_logical_depth")
-    gates = resources.get("oracle_decomposed_gate_count")
-    if gates is None:
-        gates = resources.get("oracle_logical_gate_count")
 
-    if budget.max_qubits is not None and total_q is not None and int(total_q) > budget.max_qubits:
-        violations.append(f"total_qubits={total_q} > max_qubits={budget.max_qubits}")
+    if stage == RESOURCE_STAGE_LOGICAL:
+        depth = resources.get("oracle_logical_depth")
+        gates = resources.get("oracle_logical_gate_count")
+    elif stage == RESOURCE_STAGE_COMPILED:
+        compiled = resources.get("compiled") or {}
+        depth = compiled.get("compiled_circuit_depth")
+        gates = compiled.get("compiled_gate_count")
+        if budget.max_compiled_depth is not None:
+            if depth is None:
+                violations.append(
+                    "compiled depth required by budget but not measured "
+                    "(set measure_compiled=True)"
+                )
+            elif int(depth) > budget.max_compiled_depth:
+                violations.append(
+                    f"compiled_depth={depth} > max_compiled_depth={budget.max_compiled_depth}"
+                )
+        if budget.max_compilation_time is not None:
+            ct = compiled.get("compilation_time_s")
+            if ct is None:
+                violations.append(
+                    "compilation_time required by budget but not measured "
+                    "(set measure_compiled=True)"
+                )
+            elif float(ct) > float(budget.max_compilation_time):
+                violations.append(
+                    f"compilation_time_s={ct} > max_compilation_time={budget.max_compilation_time}"
+                )
+    else:
+        # decomposed (default)
+        depth = resources.get("oracle_decomposed_depth")
+        gates = resources.get("oracle_decomposed_gate_count")
+        if depth is None:
+            depth = resources.get("oracle_logical_depth")
+        if gates is None:
+            gates = resources.get("oracle_logical_gate_count")
+
+    max_q = budget.max_total_qubits if budget.max_total_qubits is not None else budget.max_qubits
+    if max_q is not None and total_q is not None and int(total_q) > max_q:
+        violations.append(f"total_qubits={total_q} > max_total_qubits/max_qubits={max_q}")
     if budget.max_ancilla is not None and anc is not None and int(anc) > budget.max_ancilla:
         violations.append(f"ancilla_qubits={anc} > max_ancilla={budget.max_ancilla}")
     if budget.max_depth is not None and depth is not None and int(depth) > budget.max_depth:
-        violations.append(f"depth={depth} > max_depth={budget.max_depth}")
-    if budget.max_gate_count is not None and gates is not None and int(gates) > budget.max_gate_count:
-        violations.append(f"gate_count={gates} > max_gate_count={budget.max_gate_count}")
+        violations.append(
+            f"depth={depth} > max_depth={budget.max_depth} (stage={stage})"
+        )
+    gate_limit = budget.max_decomposed_gates if stage == RESOURCE_STAGE_DECOMPOSED else None
+    if gate_limit is None:
+        gate_limit = budget.max_gate_count
+    if gate_limit is not None and gates is not None and int(gates) > gate_limit:
+        violations.append(
+            f"gate_count={gates} > limit={gate_limit} (stage={stage})"
+        )
+    # compiled stage で gate/depth 上限があるのに未測定なら拒否
+    if stage == RESOURCE_STAGE_COMPILED:
+        if budget.max_gate_count is not None and gates is None:
+            violations.append(
+                "compiled gate_count required by budget but not measured "
+                "(set measure_compiled=True)"
+            )
+        if budget.max_depth is not None and depth is None:
+            violations.append(
+                "compiled depth required by budget but not measured "
+                "(set measure_compiled=True)"
+            )
 
     if violations:
         raise ResourceBudgetExceeded(
             "Oracle synthesis exceeded resource budget: " + "; ".join(violations),
             details={
                 "strategy": strategy,
+                "resource_stage": stage,
                 "violations": violations,
                 "resources": dict(resources),
                 "budget": budget.to_dict(),

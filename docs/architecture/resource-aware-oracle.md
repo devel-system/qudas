@@ -15,3 +15,6 @@ Mathematics of \(U_f\) is preserved across strategies. Semantic verification is 
 
 `ResourceBudget` rejects compilation when measured resources exceed limits.
 Outcome `resource_budget_exceeded` is not an UNSAT proof.
+
+From v0.3.23, budgets may specify `resource_stage` (`logical` / `decomposed` / `compiled`).
+See [`resource-contract.md`](resource-contract.md).

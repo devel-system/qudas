@@ -924,8 +924,15 @@ def visualize_oracle_scaling(
     metric: str = "oracle_decomposed_gate_count",
     show: bool = True,
     save_path: Optional[Union[str, Path]] = None,
+    x_key: str = "num_variables",
+    title: Optional[str] = None,
+    ylabel: Optional[str] = None,
 ) -> Any:
-    """問題サイズ（変数数）と回路資源の関係を描画する。"""
+    """問題サイズ（変数数など）と回路資源の関係を描画する。
+
+    異なる Gate Basis / SDK の数値を無条件に同一系列へ混ぜないこと。
+    ``series_key`` または ``synthesis_strategy`` / ``sdk`` で系列を分離する。
+    """
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7, 4))
@@ -935,28 +942,99 @@ def visualize_oracle_scaling(
         if "comparison" in row:
             cmp = row["comparison"]
             n = float((cmp.get("spec_summary") or {}).get("num_variables") or 0)
+            backend = str(cmp.get("backend") or "")
             for r in cmp.get("results") or []:
                 if not r.get("ok"):
                     continue
                 strat = str(r.get("synthesis_strategy"))
+                label = f"{backend}:{strat}" if backend else strat
                 val = (r.get("resources") or {}).get(metric)
                 if val is None:
                     continue
-                series.setdefault(strat, []).append((n, float(val)))
+                series.setdefault(label, []).append((n, float(val)))
         else:
-            strat = str(row.get("synthesis_strategy", "unknown"))
-            series.setdefault(strat, []).append(
-                (float(row.get("num_variables", 0)), float(row.get(metric, 0)))
+            strat = str(
+                row.get("series_key")
+                or row.get("synthesis_strategy")
+                or row.get("cardinality_synthesis")
+                or row.get("sdk")
+                or "unknown"
             )
+            x_val = row.get(x_key, row.get("num_variables", row.get("n", 0)))
+            y_val = row.get(metric, row.get("value"))
+            if y_val is None:
+                continue
+            series.setdefault(strat, []).append((float(x_val), float(y_val)))
 
     for strat, pts in sorted(series.items()):
         pts = sorted(pts)
         ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=strat)
-    ax.set_xlabel("Boolean variables (n)")
-    ax.set_ylabel(metric)
-    ax.set_title("Problem size vs oracle resources")
+    ax.set_xlabel(x_key)
+    ax.set_ylabel(ylabel or metric)
+    ax.set_title(title or "Problem size vs oracle resources")
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8)
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
+def visualize_resource_contract_comparison(
+    comparison: Dict[str, Any],
+    *,
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+) -> Any:
+    """Resource Contract 付き比較（comparable フラグを注記）。
+
+    ``compare_resource_snapshots`` または独自の rows/pairwise を受け取る。
+    不可比ペアは値を残しつつハッチ表示する。
+    """
+    import matplotlib.pyplot as plt
+
+    rows = list(comparison.get("rows") or [])
+    fig, ax = plt.subplots(figsize=(8, 4))
+    if not rows:
+        ax.axis("off")
+        ax.text(0.5, 0.5, "No resource rows", ha="center", va="center")
+    else:
+        labels = [
+            f"{r.get('sdk_name')}:{r.get('synthesis_strategy')}" for r in rows
+        ]
+        vals = [r.get("value") for r in rows]
+        colors = []
+        for i, r in enumerate(rows):
+            colors.append("#2f5d8a" if r.get("value") is not None else "#bbbbbb")
+        x = list(range(len(labels)))
+        bar_vals = [float(v) if v is not None else 0.0 for v in vals]
+        bars = ax.bar(x, bar_vals, color=colors)
+        for i, v in enumerate(vals):
+            if v is None:
+                bars[i].set_hatch("//")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=20, ha="right")
+        ax.set_ylabel(
+            f"{comparison.get('metric_name')} ({comparison.get('resource_stage')})"
+        )
+        comparable = comparison.get("all_comparable")
+        ax.set_title(
+            "Resource contract comparison "
+            + ("[comparable]" if comparable else "[NOT all comparable]")
+        )
+        ax.grid(True, axis="y", alpha=0.3)
+        if comparable is False:
+            ax.text(
+                0.02,
+                0.98,
+                "Different basis/SDK/opt — do not treat bars as equivalent",
+                transform=ax.transAxes,
+                va="top",
+                fontsize=8,
+                color="#8a2f2f",
+            )
     fig.tight_layout()
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight")
@@ -973,4 +1051,5 @@ __all__ = [
     "visualize_scaling",
     "visualize_oracle_resources",
     "visualize_oracle_scaling",
+    "visualize_resource_contract_comparison",
 ]

@@ -46,6 +46,16 @@ from .reversible_cardinality import (
     plan_cardinality_layout,
     spec_uses_reversible_cardinality,
 )
+from .resource_contract import (
+    attach_resource_contract_to_resources,
+    snapshot_from_synthesis_result,
+)
+
+
+def _with_resource_contract(syn: OracleSynthesisResult) -> OracleSynthesisResult:
+    snap = snapshot_from_synthesis_result(syn, include_compiled=False)
+    syn.resources = attach_resource_contract_to_resources(dict(syn.resources), snap)
+    return syn
 
 
 def _is_tautology_clause(clause: Sequence[int]) -> bool:
@@ -404,13 +414,27 @@ def _finalize_qiskit_result(
         or "oracle" in str(getattr(inst.operation, "name", "")).lower()
     )
 
+    # 大規模回路の深い decompose は指数的に重いため、閾値超ではスキップし
+    # decomposed 指標を not_available 相当（None）として残す。
+    _MAX_DECOMPOSE_LOGICAL_GATES = 400
+    _MAX_DECOMPOSE_QUBITS = 40
+    skip_decompose = False
     if decompose_fn is not None:
         oracle_dec = decompose_fn(oracle)
+        decomposed_gate_count = int(oracle_dec.size())
+        decomposed_depth = int(oracle_dec.depth())
+        n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+    elif logical_gate_count > _MAX_DECOMPOSE_LOGICAL_GATES or total > _MAX_DECOMPOSE_QUBITS:
+        skip_decompose = True
+        oracle_dec = oracle
+        decomposed_gate_count = None
+        decomposed_depth = None
+        n1, n2 = None, None
     else:
         oracle_dec = oracle.decompose(reps=6)
-    decomposed_gate_count = int(oracle_dec.size())
-    decomposed_depth = int(oracle_dec.depth())
-    n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+        decomposed_gate_count = int(oracle_dec.size())
+        decomposed_depth = int(oracle_dec.depth())
+        n1, n2 = _count_decomposed_1q_2q(oracle_dec)
 
     if include_state_prep:
         a_qc = QuantumCircuit(total, name="A_structural")
@@ -442,6 +466,14 @@ def _finalize_qiskit_result(
         "decomposed_1q_gate_count": n1,
         "decomposed_2q_gate_count": n2,
         "multi_controlled_gate_count": mcx_count,
+        "decompose_skipped": bool(skip_decompose),
+        "decompose_skip_reason": (
+            f"logical_gates={logical_gate_count} or qubits={total} exceeded "
+            f"safe decompose thresholds "
+            f"(gates<= {_MAX_DECOMPOSE_LOGICAL_GATES}, qubits<= {_MAX_DECOMPOSE_QUBITS})"
+            if skip_decompose
+            else None
+        ),
         "total_a_gate_count": total_gate_count,
         "total_a_depth": total_depth,
         "oracle_construction": meta.get("oracle_construction", "reversible_cnf_structural"),
@@ -461,7 +493,7 @@ def _finalize_qiskit_result(
         "search_space_qubits": meta.get("search_space_qubits", n),
         "effective_cnf_clauses": meta.get("effective_cnf_clauses"),
     }
-    return OracleSynthesisResult(
+    syn_tmp = OracleSynthesisResult(
         sdk="qiskit",
         circuit=circuit,
         num_state_qubits=n,
@@ -472,6 +504,7 @@ def _finalize_qiskit_result(
         synthesis_strategy=strategy,
         build_time_s=build_time,
     )
+    return _with_resource_contract(syn_tmp)
 
 
 def synthesize_reversible_cnf_qiskit(
@@ -603,6 +636,32 @@ def synthesize_reversible_cnf_qiskit(
                 tracemalloc.stop()
             raise
 
+        # 予算が compiled 段階を要求する場合のみ transpile 実測（無制限再コンパイルはしない）
+        if budget is not None and (
+            getattr(budget, "measure_compiled", False)
+            or getattr(budget, "resource_stage", "") == "compiled"
+        ):
+            from .resource_contract import (
+                attach_resource_contract_to_resources,
+                measure_compiled_resources_qiskit,
+                snapshot_from_synthesis_result,
+            )
+
+            compiled = measure_compiled_resources_qiskit(
+                result.circuit,
+                optimization_level=0,
+                basis_gates=list(budget.target_basis) if budget.target_basis else None,
+            )
+            result.resources["compiled"] = compiled
+            result.resources = attach_resource_contract_to_resources(
+                result.resources,
+                snapshot_from_synthesis_result(
+                    result,
+                    include_compiled=True,
+                    optimization_level=compiled.get("optimization_level"),
+                    target_basis=compiled.get("target_basis"),
+                ),
+            )
         check_resources_against_budget(result.resources, budget, strategy=strategy)
         return result
 
@@ -794,16 +853,18 @@ def synthesize_reversible_cnf_pennylane(
             resources["synthesis_strategy"] = strategy
             if strategy == SYNTHESIS_STRATEGY_SDK_HLS:
                 resources["oracle_construction"] = "reversible_cnf_bitflip_hls_translated"
-            result = OracleSynthesisResult(
-                sdk="pennylane",
-                circuit=a_ir,
-                num_state_qubits=spec.num_variables,
-                num_ancilla=0,
-                objective_qubit=spec.num_variables,
-                total_qubits=spec.num_variables + 1,
-                resources=resources,
-                synthesis_strategy=strategy,
-                build_time_s=build_time,
+            result = _with_resource_contract(
+                OracleSynthesisResult(
+                    sdk="pennylane",
+                    circuit=a_ir,
+                    num_state_qubits=spec.num_variables,
+                    num_ancilla=0,
+                    objective_qubit=spec.num_variables,
+                    total_qubits=spec.num_variables + 1,
+                    resources=resources,
+                    synthesis_strategy=strategy,
+                    build_time_s=build_time,
+                )
             )
             check_resources_against_budget(result.resources, budget, strategy=strategy)
             return result
@@ -960,16 +1021,18 @@ def synthesize_reversible_cnf_pennylane(
                 resources["strategy_fallback_reason"] = (
                     "reversible_counter cardinality requires structural synthesis"
                 )
-        result = OracleSynthesisResult(
-            sdk="pennylane",
-            circuit=a_ir,
-            num_state_qubits=n,
-            num_ancilla=num_ancilla,
-            objective_qubit=obj_q,
-            total_qubits=total,
-            resources=resources,
-            synthesis_strategy=strategy,
-            build_time_s=build_time,
+        result = _with_resource_contract(
+            OracleSynthesisResult(
+                sdk="pennylane",
+                circuit=a_ir,
+                num_state_qubits=n,
+                num_ancilla=num_ancilla,
+                objective_qubit=obj_q,
+                total_qubits=total,
+                resources=resources,
+                synthesis_strategy=strategy,
+                build_time_s=build_time,
+            )
         )
         check_resources_against_budget(result.resources, budget, strategy=strategy)
         return result

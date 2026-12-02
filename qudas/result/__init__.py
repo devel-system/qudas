@@ -16,6 +16,7 @@ from .visualize import (
     visualize_scaling,
     visualize_oracle_resources,
     visualize_oracle_scaling,
+    visualize_resource_contract_comparison,
 )
 
 __all__ = [
@@ -37,4 +38,5 @@ __all__ = [
     "visualize_scaling",
     "visualize_oracle_resources",
     "visualize_oracle_scaling",
+    "visualize_resource_contract_comparison",
 ]

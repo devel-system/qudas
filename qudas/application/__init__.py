@@ -67,6 +67,15 @@ from .oracle_resource import (
     compare_synthesis_strategies,
     select_synthesis_strategy,
 )
+from .resource_contract import (
+    RESOURCE_STAGE_LOGICAL,
+    RESOURCE_STAGE_DECOMPOSED,
+    RESOURCE_STAGE_COMPILED,
+    ResourceSnapshot,
+    are_resources_comparable,
+    compare_resource_snapshots,
+    snapshot_from_synthesis_result,
+)
 from .business_constraints import (
     compile_business_problem,
     business_input_to_app_input,
@@ -135,6 +144,13 @@ __all__ = [
     "SUPPORTED_SYNTHESIS_STRATEGIES",
     "compare_synthesis_strategies",
     "select_synthesis_strategy",
+    "RESOURCE_STAGE_LOGICAL",
+    "RESOURCE_STAGE_DECOMPOSED",
+    "RESOURCE_STAGE_COMPILED",
+    "ResourceSnapshot",
+    "are_resources_comparable",
+    "compare_resource_snapshots",
+    "snapshot_from_synthesis_result",
     "compile_business_problem",
     "business_input_to_app_input",
     "normalize_constraint",
