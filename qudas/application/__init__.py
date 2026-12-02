@@ -72,6 +72,13 @@ from .business_constraints import (
     business_input_to_app_input,
     normalize_constraint,
 )
+from .reversible_cardinality import (
+    CARDINALITY_SYNTHESIS_BINOMIAL,
+    CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER,
+    SUPPORTED_CARDINALITY_SYNTHESIS,
+    audit_binomial_vs_reversible,
+    verify_cardinality_oracle_qiskit,
+)
 from .classical_sat import classical_sat_baseline, compare_quantum_and_classical
 
 __all__ = [
@@ -131,6 +138,11 @@ __all__ = [
     "compile_business_problem",
     "business_input_to_app_input",
     "normalize_constraint",
+    "CARDINALITY_SYNTHESIS_BINOMIAL",
+    "CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER",
+    "SUPPORTED_CARDINALITY_SYNTHESIS",
+    "audit_binomial_vs_reversible",
+    "verify_cardinality_oracle_qiskit",
     "classical_sat_baseline",
     "compare_quantum_and_classical",
     "canonicalize_tour",

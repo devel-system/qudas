@@ -151,9 +151,33 @@ def estimate_layout_for_strategy(
     strategy: str,
 ) -> Dict[str, int]:
     """合成前のレジスタ配置見積（列挙なし）。"""
+    from .reversible_cardinality import (
+        get_structured_cardinality_from_spec,
+        plan_cardinality_layout,
+        spec_uses_reversible_cardinality,
+    )
+
     n = spec.num_variables
     m = spec.num_clauses
     strat = normalize_synthesis_strategy(strategy)
+    if spec_uses_reversible_cardinality(spec):
+        # 構造化 Cardinality: BitFlip 経路は使わずカウンタ配置
+        structured = get_structured_cardinality_from_spec(spec)
+        # 恒真節を除く見積（合成側と一致）
+        real_m = 0
+        for cl in spec.clauses:
+            s = set(int(x) for x in cl)
+            if cl and not any(lit in s and -lit in s for lit in list(s)):
+                real_m += 1
+        layout = plan_cardinality_layout(n, structured, num_cnf_clauses=real_m)
+        return {
+            "num_ancilla": layout.num_ancilla,
+            "objective_qubit": layout.objective_qubit,
+            "total_qubits": layout.total_qubits,
+            "logical_qubits_state": n,
+            "cardinality_synthesis": "reversible_counter",
+            "ancilla_kind": "clean",
+        }
     if strat in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
         # BitFlip / ESOP 系: state + objective（作業 ancilla なし）
         return {

@@ -13,7 +13,19 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.20 / v0.3.21 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.22 / v0.3.23 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.22] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Reversible Cardinality Compilation** (`reversible_cardinality`):
+  - Binary Counter による At Most K / At Least K / Exactly K（組合せ二項係数 CNF 非依存）
+  - Clean ancilla + Uncompute。探索空間は常に \(2^n\)（業務変数のみ）
+  - `cardinality_synthesis="binomial"`（既定・後方互換） / `"reversible_counter"`
+  - n=16/20/32 など二項係数上限超過サイズの構造的 Oracle 構築
+- Business Constraint DSL / BooleanFeasibilitySearch / Grover・BBHT への統合
+- 監査ヘルパ: `audit_binomial_vs_reversible` / `verify_cardinality_oracle_qiskit`
 
 ---
 

@@ -482,6 +482,7 @@ class BooleanFeasibilitySearch:
         classical_baseline: Union[bool, str] = False,
         synthesis_strategy: Optional[str] = None,
         resource_budget: Optional[Dict[str, Any]] = None,
+        cardinality_synthesis: Optional[str] = None,
         name: str = "boolean_feasibility_search",
     ) -> None:
         self.adapter = BooleanFeasibilitySearchAdapter()
@@ -500,6 +501,7 @@ class BooleanFeasibilitySearch:
                     else ORACLE_SYNTHESIS_REVERSIBLE_CNF,
                     "synthesis_strategy": synthesis_strategy,
                     "resource_budget": resource_budget,
+                    "cardinality_synthesis": cardinality_synthesis,
                     "marked_count": marked_count,
                     "classical_baseline": classical_baseline,
                 }
@@ -527,6 +529,8 @@ class BooleanFeasibilitySearch:
             payload["synthesis_strategy"] = str(synthesis_strategy)
         if resource_budget is not None:
             payload["resource_budget"] = dict(resource_budget)
+        if cardinality_synthesis is not None:
+            payload["cardinality_synthesis"] = str(cardinality_synthesis)
         if variable_names is not None:
             payload["variable_names"] = [str(v) for v in variable_names]
         if variable_order is not None:

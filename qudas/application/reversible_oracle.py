@@ -37,6 +37,25 @@ from .oracle_resource import (
     check_resources_against_budget,
     normalize_synthesis_strategy,
 )
+from .reversible_cardinality import (
+    CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER,
+    _emit_cardinality_blocks_pennylane,
+    _emit_cardinality_blocks_qiskit,
+    _pl_controlled_x,
+    get_structured_cardinality_from_spec,
+    plan_cardinality_layout,
+    spec_uses_reversible_cardinality,
+)
+
+
+def _is_tautology_clause(clause: Sequence[int]) -> bool:
+    s = set(int(x) for x in clause)
+    return any(lit in s and -lit in s for lit in list(s))
+
+
+def _effective_cnf_clauses(spec: BooleanOracleSpec) -> List[List[int]]:
+    """恒真節を除いた実質 CNF（構造化 Cardinality 併用時のレイアウト用）。"""
+    return [list(c) for c in spec.clauses if c and not _is_tautology_clause(c)]
 
 
 @dataclass
@@ -162,8 +181,17 @@ def _build_standard_oracle_qiskit(
     use_vchain: bool = False,
     extra_workspace: int = 0,
 ) -> Tuple[Any, Dict[str, Any]]:
-    """clause-per-ancilla 標準合成。"""
+    """clause-per-ancilla 標準合成（+ 任意の構造化 reversible Cardinality）。"""
     from qiskit import QuantumCircuit
+
+    structured = get_structured_cardinality_from_spec(spec)
+    if structured:
+        return _build_hybrid_cnf_cardinality_oracle_qiskit(
+            spec,
+            structured,
+            use_vchain=use_vchain,
+            extra_workspace=extra_workspace,
+        )
 
     n = spec.num_variables
     m = spec.num_clauses
@@ -216,6 +244,84 @@ def _build_standard_oracle_qiskit(
         "workspace_qubits": int(extra_workspace),
         "mcx_mode": "synth_mcx_n_clean_m15" if use_vchain else "default",
         "oracle_construction": "reversible_cnf_structural",
+    }
+    return oracle, meta
+
+
+def _build_hybrid_cnf_cardinality_oracle_qiskit(
+    spec: BooleanOracleSpec,
+    structured: Sequence[Any],
+    *,
+    use_vchain: bool = False,
+    extra_workspace: int = 0,
+) -> Tuple[Any, Dict[str, Any]]:
+    """CNF（実質節）+ 可逆 Binary Counter Cardinality の AND Oracle。"""
+    from qiskit import QuantumCircuit
+
+    n = spec.num_variables
+    clauses = _effective_cnf_clauses(spec)
+    m = len(clauses)
+    layout = plan_cardinality_layout(n, structured, num_cnf_clauses=m)
+    total = layout.total_qubits + int(extra_workspace)
+    workspace_base = layout.total_qubits
+    oracle = QuantumCircuit(total, name="reversible_cnf_cardinality_oracle")
+    ancilla_base = layout.cnf_ancilla_base
+    obj_q = layout.objective_qubit
+
+    def _compute_clauses(qc: Any) -> None:
+        for j, clause in enumerate(clauses):
+            flips = _clause_polarity_flips(clause)
+            ctrls = [q for q, _ in flips]
+            for q, need_x in flips:
+                if need_x:
+                    qc.x(q)
+            tgt = ancilla_base + j
+            ws = None
+            if use_vchain and extra_workspace > 0:
+                ws = list(range(workspace_base, workspace_base + extra_workspace))
+            _apply_mcx_qiskit(qc, ctrls, tgt, use_vchain=use_vchain, ancilla_qubits=ws)
+            for q, need_x in flips:
+                if need_x:
+                    qc.x(q)
+
+    _compute_clauses(oracle)
+    _emit_cardinality_blocks_qiskit(oracle, layout, uncompute=False)
+
+    # clause ancilla: 1 = unsat → X して sat 指標へ。card flags はそのまま sat 指標。
+    sat_ctrls: List[int] = []
+    if m > 0:
+        for j in range(m):
+            oracle.x(ancilla_base + j)
+            sat_ctrls.append(ancilla_base + j)
+    sat_ctrls.extend(list(layout.flag_qubits))
+    if not sat_ctrls:
+        oracle.x(obj_q)
+    else:
+        ws = None
+        if use_vchain and extra_workspace > 0:
+            ws = list(range(workspace_base, workspace_base + extra_workspace))
+        _apply_mcx_qiskit(
+            oracle, sat_ctrls, obj_q, use_vchain=use_vchain, ancilla_qubits=ws
+        )
+    if m > 0:
+        for j in range(m):
+            oracle.x(ancilla_base + j)
+
+    _emit_cardinality_blocks_qiskit(oracle, layout, uncompute=True)
+    _compute_clauses(oracle)
+
+    meta = {
+        "num_ancilla": layout.num_ancilla + int(extra_workspace),
+        "objective_qubit": obj_q,
+        "total_qubits": total,
+        "workspace_qubits": int(extra_workspace),
+        "mcx_mode": "synth_mcx_n_clean_m15" if use_vchain else "default",
+        "oracle_construction": "reversible_cnf_plus_binary_counter",
+        "cardinality_synthesis": CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER,
+        "ancilla_kind": "clean",
+        "layout": layout.to_dict(),
+        "effective_cnf_clauses": m,
+        "search_space_qubits": n,
     }
     return oracle, meta
 
@@ -349,6 +455,11 @@ def _finalize_qiskit_result(
         "mcx_mode": meta.get("mcx_mode"),
         "sdk_primitive": meta.get("sdk_primitive"),
         "boolean_expression": meta.get("boolean_expression"),
+        "cardinality_synthesis": meta.get("cardinality_synthesis"),
+        "ancilla_kind": meta.get("ancilla_kind"),
+        "layout": meta.get("layout"),
+        "search_space_qubits": meta.get("search_space_qubits", n),
+        "effective_cnf_clauses": meta.get("effective_cnf_clauses"),
     }
     return OracleSynthesisResult(
         sdk="qiskit",
@@ -383,22 +494,64 @@ def synthesize_reversible_cnf_qiskit(
         t0 = time.perf_counter()
         mem_started = _peak_memory_snapshot_start()
         try:
-            if strategy == SYNTHESIS_STRATEGY_STANDARD:
+            # 構造化 reversible Cardinality がある場合、BitFlip/ESOP は組合せ式展開を
+            # 暗黙に要するため使わず、カウンタ構造合成へフォールバックする。
+            force_structural = spec_uses_reversible_cardinality(spec)
+            if force_structural and strategy in (
+                SYNTHESIS_STRATEGY_MIN_ANCILLA,
+                SYNTHESIS_STRATEGY_SDK_HLS,
+            ):
+                strategy_eff = SYNTHESIS_STRATEGY_STANDARD
+            else:
+                strategy_eff = strategy
+
+            if strategy_eff == SYNTHESIS_STRATEGY_STANDARD or (
+                force_structural and strategy_eff == SYNTHESIS_STRATEGY_STANDARD
+            ):
                 oracle, meta = _build_standard_oracle_qiskit(spec, use_vchain=False)
+                if force_structural and strategy != strategy_eff:
+                    meta["strategy_fallback_from"] = strategy
+                    meta["strategy_fallback_reason"] = (
+                        "reversible_counter cardinality requires structural synthesis; "
+                        "bitflip/ESOP path would need binomial/combinatorial expansion"
+                    )
                 result = _finalize_qiskit_result(
                     spec,
                     oracle,
                     meta,
-                    strategy=strategy,
+                    strategy=strategy,  # 要求戦略は provenance として保持
                     include_state_prep=include_state_prep,
                     t0=t0,
                     peak_memory=_peak_memory_snapshot_stop(mem_started),
                 )
-            elif strategy == SYNTHESIS_STRATEGY_MIN_DEPTH:
+                if force_structural:
+                    result.resources["cardinality_synthesis"] = (
+                        CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+                    )
+                    result.resources["ancilla_kind"] = "clean"
+                    if meta.get("strategy_fallback_from"):
+                        result.resources["strategy_fallback_from"] = meta[
+                            "strategy_fallback_from"
+                        ]
+                        result.resources["strategy_fallback_reason"] = meta[
+                            "strategy_fallback_reason"
+                        ]
+            elif strategy_eff == SYNTHESIS_STRATEGY_MIN_DEPTH:
                 # 並列 clause ancilla + clean-ancilla MCX 合成で分解後 depth を抑える
                 from qiskit.synthesis.multi_controlled import synth_mcx_n_clean_m15
 
-                max_ctrls = max([len(c) for c in spec.clauses] + [spec.num_clauses, 0])
+                eff_clauses = (
+                    _effective_cnf_clauses(spec)
+                    if force_structural
+                    else list(spec.clauses)
+                )
+                max_ctrls = max([len(c) for c in eff_clauses] + [len(eff_clauses), 0])
+                # cardinality flags も AND に入る
+                if force_structural:
+                    max_ctrls = max(
+                        max_ctrls,
+                        len(eff_clauses) + len(get_structured_cardinality_from_spec(spec)),
+                    )
                 extra = 0
                 if max_ctrls >= 3:
                     g = synth_mcx_n_clean_m15(max_ctrls)
@@ -406,7 +559,12 @@ def synthesize_reversible_cnf_qiskit(
                 oracle, meta = _build_standard_oracle_qiskit(
                     spec, use_vchain=True, extra_workspace=extra
                 )
-                meta["oracle_construction"] = "reversible_cnf_structural_min_depth"
+                if not force_structural:
+                    meta["oracle_construction"] = "reversible_cnf_structural_min_depth"
+                else:
+                    meta["oracle_construction"] = (
+                        "reversible_cnf_plus_binary_counter_min_depth"
+                    )
                 result = _finalize_qiskit_result(
                     spec,
                     oracle,
@@ -416,9 +574,14 @@ def synthesize_reversible_cnf_qiskit(
                     t0=t0,
                     peak_memory=_peak_memory_snapshot_stop(mem_started),
                 )
-            elif strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+                if force_structural:
+                    result.resources["cardinality_synthesis"] = (
+                        CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+                    )
+                    result.resources["ancilla_kind"] = "clean"
+            elif strategy_eff in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
                 oracle, meta = _build_bitflip_oracle_qiskit(spec)
-                if strategy == SYNTHESIS_STRATEGY_SDK_HLS:
+                if strategy_eff == SYNTHESIS_STRATEGY_SDK_HLS:
                     meta["oracle_construction"] = "reversible_cnf_bitflip_hls"
                     decompose_fn = _hls_decompose_qiskit
                 else:
@@ -620,7 +783,11 @@ def synthesize_reversible_cnf_pennylane(
     )
 
     with EnumerationGuard(label="synthesize_reversible_cnf_pennylane"):
-        if strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+        force_structural = spec_uses_reversible_cardinality(spec)
+        if (
+            strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS)
+            and not force_structural
+        ):
             a_ir, resources, build_time = _translate_qiskit_bitflip_to_pennylane_ir(
                 spec, include_state_prep=include_state_prep
             )
@@ -643,10 +810,9 @@ def synthesize_reversible_cnf_pennylane(
 
         t0 = time.perf_counter()
         n = spec.num_variables
-        m = spec.num_clauses
-        ancilla_base = n
-        obj_q = n + m
-        total = n + m + 1
+        structured = get_structured_cardinality_from_spec(spec) if force_structural else []
+        clauses = _effective_cnf_clauses(spec) if force_structural else [list(c) for c in spec.clauses]
+        m = len(clauses)
 
         supported_ops = {
             "Identity",
@@ -670,8 +836,21 @@ def synthesize_reversible_cnf_pennylane(
             "Adjoint(T)",
         }
 
+        if force_structural:
+            layout = plan_cardinality_layout(n, structured, num_cnf_clauses=m)
+            ancilla_base = layout.cnf_ancilla_base
+            obj_q = layout.objective_qubit
+            total = layout.total_qubits
+            num_ancilla = layout.num_ancilla
+        else:
+            layout = None
+            ancilla_base = n
+            obj_q = n + m
+            total = n + m + 1
+            num_ancilla = m
+
         def _emit_compute():
-            for j, clause in enumerate(spec.clauses):
+            for j, clause in enumerate(clauses):
                 flips = _clause_polarity_flips(clause)
                 ctrls = [q for q, _ in flips]
                 ctrl_vals = []
@@ -693,26 +872,29 @@ def synthesize_reversible_cnf_pennylane(
                     )
 
         def _emit_sat_to_objective():
-            if m == 0:
+            sat_ctrls: List[int] = []
+            if m > 0:
+                for j in range(m):
+                    qml.PauliX(wires=ancilla_base + j)
+                    sat_ctrls.append(ancilla_base + j)
+            if layout is not None:
+                sat_ctrls.extend(list(layout.flag_qubits))
+            if not sat_ctrls:
                 qml.PauliX(wires=obj_q)
                 return
-            for j in range(m):
-                qml.PauliX(wires=ancilla_base + j)
-            ctrls = list(range(ancilla_base, ancilla_base + m))
-            if m == 1:
-                qml.CNOT(wires=[ctrls[0], obj_q])
-            else:
-                qml.MultiControlledX(
-                    wires=ctrls + [obj_q],
-                    control_values=[1] * m,
-                )
-            for j in range(m):
-                qml.PauliX(wires=ancilla_base + j)
+            _pl_controlled_x(qml, sat_ctrls, obj_q)
+            if m > 0:
+                for j in range(m):
+                    qml.PauliX(wires=ancilla_base + j)
 
         with qml.tape.QuantumTape() as oracle_tape:
             _emit_compute()
+            if layout is not None:
+                _emit_cardinality_blocks_pennylane(qml, layout, uncompute=False)
             _emit_sat_to_objective()
-            _emit_compute()  # uncompute (self-inverse)
+            if layout is not None:
+                _emit_cardinality_blocks_pennylane(qml, layout, uncompute=True)
+            _emit_compute()  # uncompute CNF (self-inverse)
 
         if oracle_tape.operations:
             [oracle_dec], _ = decompose(
@@ -735,16 +917,17 @@ def synthesize_reversible_cnf_pennylane(
             a_ir = QdAlgorithmIR(gates=list(oracle_ir.gates), num_qubits=total)
 
         build_time = time.perf_counter() - t0
-        construction = (
-            "reversible_cnf_structural_min_depth"
-            if strategy == SYNTHESIS_STRATEGY_MIN_DEPTH
-            else "reversible_cnf_structural"
-        )
+        if force_structural:
+            construction = "reversible_cnf_plus_binary_counter"
+        elif strategy == SYNTHESIS_STRATEGY_MIN_DEPTH:
+            construction = "reversible_cnf_structural_min_depth"
+        else:
+            construction = "reversible_cnf_structural"
         resources = {
             "num_variables": n,
-            "num_clauses": m,
+            "num_clauses": m if force_structural else spec.num_clauses,
             "num_literals": spec.num_literals,
-            "ancilla_qubits": m,
+            "ancilla_qubits": num_ancilla,
             "logical_qubits_state": n,
             "total_qubits": total,
             "objective_qubit": obj_q,
@@ -764,15 +947,24 @@ def synthesize_reversible_cnf_pennylane(
             "note": (
                 "PennyLane min_depth currently shares the structural layout with standard; "
                 "depth differences appear after SDK decompose."
-                if strategy == SYNTHESIS_STRATEGY_MIN_DEPTH
+                if strategy == SYNTHESIS_STRATEGY_MIN_DEPTH and not force_structural
                 else None
             ),
         }
+        if force_structural:
+            resources["cardinality_synthesis"] = CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+            resources["ancilla_kind"] = "clean"
+            resources["layout"] = layout.to_dict() if layout is not None else None
+            if strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+                resources["strategy_fallback_from"] = strategy
+                resources["strategy_fallback_reason"] = (
+                    "reversible_counter cardinality requires structural synthesis"
+                )
         result = OracleSynthesisResult(
             sdk="pennylane",
             circuit=a_ir,
             num_state_qubits=n,
-            num_ancilla=m,
+            num_ancilla=num_ancilla,
             objective_qubit=obj_q,
             total_qubits=total,
             resources=resources,

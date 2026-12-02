@@ -105,9 +105,11 @@ def expand_extra_constraints_to_cnf(
     if not constraints:
         return []
     # 新旧表記が混在しうるため business DSL 正規化を経由
+    # ここでの追加制約は後方互換のため二項係数 CNF 展開（構造化 Cardinality は
+    # compile_business_problem / compilation_options 経由で扱う）。
     from .business_constraints import expand_business_constraints_to_cnf
 
-    clauses, _normalized = expand_business_constraints_to_cnf(
+    clauses, _normalized, _structured = expand_business_constraints_to_cnf(
         constraints, variable_names=variable_names
     )
     return clauses
@@ -239,12 +241,61 @@ class BooleanOracleSpec:
                 for lit in clause
             ):
                 return False
+        # 構造化 Cardinality（reversible_counter）がある場合は CNF 外で評価
+        from .reversible_cardinality import (
+            evaluate_structured_cardinality,
+            get_structured_cardinality_from_spec,
+        )
+
+        structured = get_structured_cardinality_from_spec(self)
+        if structured and not evaluate_structured_cardinality(bits, structured):
+            return False
         return True
 
     def estimate_resources(self) -> Dict[str, Any]:
         """合成前の構造的資源見積もり（列挙なし）。"""
+        from .reversible_cardinality import (
+            estimate_reversible_counter_resources,
+            get_structured_cardinality_from_spec,
+            plan_cardinality_layout,
+            spec_uses_reversible_cardinality,
+        )
+
         n = self.num_variables
         m = self.num_clauses
+        if spec_uses_reversible_cardinality(self):
+            structured = get_structured_cardinality_from_spec(self)
+            real_m = 0
+            for cl in self.clauses:
+                s = set(int(x) for x in cl)
+                if cl and not any(lit in s and -lit in s for lit in list(s)):
+                    real_m += 1
+            layout = plan_cardinality_layout(n, structured, num_cnf_clauses=real_m)
+            n_card = max((len(c.qubit_indices) for c in structured), default=0)
+            est = estimate_reversible_counter_resources(
+                n_card, num_constraints=len(structured), num_cnf_clauses=real_m
+            )
+            req = {
+                "num_variables": n,
+                "num_clauses": real_m,
+                "num_literals": self.num_literals,
+                "ancilla_qubits": layout.num_ancilla,
+                "logical_qubits_state": n,
+                "total_qubits": layout.total_qubits,
+                "objective_qubit_index": layout.objective_qubit,
+                "cardinality_synthesis": "reversible_counter",
+                "ancilla_kind": "clean",
+                "estimated_logical_gate_count": est["estimated_logical_gate_count"],
+                "counter_width": est["counter_width"],
+                "auxiliary_search_qubits": 0,
+                "note": (
+                    "Structural estimate for reversible binary counter + CNF; "
+                    "search space remains 2^n."
+                ),
+            }
+            self.resource_requirements = dict(req)
+            return dict(req)
+
         # clause ancilla 1 つずつ + objective 1
         ancilla = m
         total_qubits = n + ancilla + 1
