@@ -502,10 +502,13 @@ class QdPipelineModel:
                             if chosen_backend == "pennylane" and alg_id in (
                                 "vqe.qiskit",
                                 "qae.iterative",
+                                "aa.grover",
                                 "quantum_kernel.qiskit",
                                 "qaoa.qiskit",
                             ):
-                                if alg_id == "quantum_kernel.qiskit":
+                                if alg_id == "aa.grover":
+                                    req_deps = ("pennylane",)
+                                elif alg_id == "quantum_kernel.qiskit":
                                     req_deps = ("pennylane", "numpy", "scipy", "scikit-learn")
                                 elif alg_id == "qaoa.qiskit":
                                     q_opt = str(node_alg_params.get("optimizer", "finite_diff")).lower()

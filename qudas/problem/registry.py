@@ -32,6 +32,7 @@ def list_problems() -> List[Dict[str, str]]:
     from . import tsp as _tsp  # noqa: F401
     from . import hamiltonian as _hamiltonian  # noqa: F401
     from . import amplitude as _amplitude  # noqa: F401
+    from . import grover as _grover  # noqa: F401
     from . import kernel as _kernel  # noqa: F401
 
     return [

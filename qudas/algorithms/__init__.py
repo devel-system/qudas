@@ -21,6 +21,7 @@ from .base import (
 from .solvers import ClassicalExact, DimodExact, QAOA, SimulatedAnnealing
 from .vqe import VQE
 from .amplitude_estimation import IterativeAmplitudeEstimation
+from .amplitude_amplification import AmplitudeAmplification
 from .quantum_kernel import QuantumKernel
 from .fmqa import FMQA
 
@@ -32,6 +33,7 @@ __all__ = [
     "SimulatedAnnealing",
     "VQE",
     "IterativeAmplitudeEstimation",
+    "AmplitudeAmplification",
     "QuantumKernel",
     "FMQA",
     "ALGORITHM_CLASS_REGISTRY",

@@ -11,10 +11,13 @@ Example
 from qudas.application import (
     APPLICATION_ADAPTER_REGISTRY,
     BLACKBOX_EVALUATOR_REGISTRY,
+    BOOLEAN_ORACLE_REGISTRY,
     ApplicationAdapter,
     ApplicationValidationError,
     BinaryDesignOptimization,
     BinaryDesignOptimizationAdapter,
+    BooleanFeasibilitySearch,
+    BooleanFeasibilitySearchAdapter,
     FeatureSelection,
     FeatureSelectionAdapter,
     KnapsackResourceAllocationAdapter,
@@ -30,11 +33,15 @@ from qudas.application import (
     VQEGroundStateAdapter,
     get_application_adapter,
     get_blackbox_evaluator,
+    get_boolean_oracle,
     has_blackbox_evaluator,
+    has_boolean_oracle,
     list_application_adapters,
     list_blackbox_evaluators,
+    list_boolean_oracles,
     register_application_adapter,
     register_blackbox_evaluator,
+    register_boolean_oracle,
 )
 
 __all__ = [
@@ -44,6 +51,8 @@ __all__ = [
     "FeatureSelection",
     "BinaryDesignOptimization",
     "VQEGroundState",
+    "BooleanFeasibilitySearch",
+    "BooleanFeasibilitySearchAdapter",
     "ProbabilityEstimationAdapter",
     "QuantumKernelClusteringAdapter",
     "QuantumKernelClassificationAdapter",
@@ -64,4 +73,9 @@ __all__ = [
     "get_blackbox_evaluator",
     "has_blackbox_evaluator",
     "list_blackbox_evaluators",
+    "BOOLEAN_ORACLE_REGISTRY",
+    "register_boolean_oracle",
+    "get_boolean_oracle",
+    "has_boolean_oracle",
+    "list_boolean_oracles",
 ]

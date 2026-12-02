@@ -72,6 +72,10 @@ APP_FIXTURES = {
             "params": {"linear": [-1.5, 1.0, -1.2], "constant": 2.0},
         },
     },
+    "search.boolean_feasibility": {
+        "num_variables": 3,
+        "oracle_spec": {"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
+    },
 }
 
 

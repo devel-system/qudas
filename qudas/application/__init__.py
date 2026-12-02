@@ -35,6 +35,17 @@ from .fmqa_evaluators import (
     register_blackbox_evaluator,
 )
 from .vqe_app import VQEGroundState, VQEGroundStateAdapter
+from .boolean_oracles import (
+    BOOLEAN_ORACLE_REGISTRY,
+    assert_boolean_oracle_serializable_input,
+    enumerate_marked_states,
+    get_boolean_oracle,
+    has_boolean_oracle,
+    list_boolean_oracles,
+    register_boolean_oracle,
+    resolve_boolean_oracle,
+)
+from .boolean_search import BooleanFeasibilitySearch, BooleanFeasibilitySearchAdapter
 
 __all__ = [
     "APPLICATION_ADAPTER_REGISTRY",
@@ -65,6 +76,16 @@ __all__ = [
     "BinaryDesignOptimization",
     "VQEGroundStateAdapter",
     "VQEGroundState",
+    "BooleanFeasibilitySearchAdapter",
+    "BooleanFeasibilitySearch",
+    "BOOLEAN_ORACLE_REGISTRY",
+    "register_boolean_oracle",
+    "get_boolean_oracle",
+    "has_boolean_oracle",
+    "list_boolean_oracles",
+    "resolve_boolean_oracle",
+    "enumerate_marked_states",
+    "assert_boolean_oracle_serializable_input",
     "canonicalize_tour",
     "is_symmetric_distances",
     "tours_equivalent",

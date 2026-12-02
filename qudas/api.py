@@ -223,6 +223,21 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "recommended_uses": ["Discrete event probability and normalized expected-loss estimation with SDK portability."],
         "sample_code": "from qudas.algorithms import IterativeAmplitudeEstimation\nres = IterativeAmplitudeEstimation(backend='pennylane', epsilon=0.02, confidence=0.95, seed=42).run(ae_problem)",
     },
+    "aa.grover": {
+        "category": "amplitude_amplification",
+        "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
+        "supported_backends": ["qiskit", "pennylane"],
+        "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits", "circuit_depth", "shots"],
+        "constraints_and_limitations": [
+            "Search over an explicit marked-state oracle with up to 12 state qubits (+1 flag qubit); P_k = sin^2((2k+1)*theta), sin^2(theta)=M/N.",
+            "Optimal k is chosen from the known solution count M; unknown-M search (BBHT) and quantum counting are unimplemented.",
+            "Oracle applications per circuit are 2k+1 (flag-qubit construction reusing the IQAE Grover operator).",
+            "M=0 returns found=False (Grover cannot prove unsatisfiability); M=N is trivially satisfied.",
+            "No quantum advantage is claimed: marked states are enumerated classically to compile the oracle.",
+        ],
+        "recommended_uses": ["Small-scale Grover / amplitude amplification verification across Qiskit and PennyLane."],
+        "sample_code": "from qudas.algorithms import AmplitudeAmplification\nres = AmplitudeAmplification(execution_mode='exact', backend='pennylane').run(grover_problem)",
+    },
     "quantum_kernel.qiskit": {
         "category": "quantum_kernel",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
@@ -298,10 +313,38 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "supported_algorithms": ["qae.iterative"],
         "supported_backends": ["qiskit", "pennylane"],
         "recommended_metrics": ["estimation_error_bound", "absolute_estimation_error", "oracle_queries", "total_time"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["VaR / CVaR not supported (reported in unsupported_metrics)."],
-        "recommended_uses": ["Failure probability, stockout probability, and expected loss estimation."],
-        "sample_code": "from qudas.applications import ProbabilityEstimation\nout = ProbabilityEstimation(outcomes=..., domain='stockout_probability').solve(backend='pennylane', epsilon=0.02, seed=42)",
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+            "notes": "Single-threshold / event / expected-loss modes serialize as one Pipeline node; multi_threshold uses Adapter.execute_multi_threshold and is not a single Pipeline node.",
+        },
+        "constraints_and_limitations": [
+            "Supports event_probability, expected_loss, threshold_exceedance, and multi_threshold (independent IQAE per threshold with optional Bonferroni alpha split).",
+            "VaR / CVaR are NOT public API: quantile inversion requires simultaneous coverage over adaptive threshold search, which is unsolved; reported in unsupported_metrics.",
+            "Single IQAE 95% coverage must not be reinterpreted as joint 95% coverage for a VaR/CVaR estimator.",
+        ],
+        "recommended_uses": [
+            "Failure/stockout/loss event probability, expected loss, threshold exceedance, and multi-threshold risk screens with classical exact/MC comparison.",
+        ],
+        "sample_code": "from qudas.applications import ProbabilityEstimation\nout = ProbabilityEstimation(outcomes=..., domain='threshold_exceedance', threshold=50.0).solve(backend='pennylane', epsilon=0.02, seed=42)",
+    },
+    "search.boolean_feasibility": {
+        "category": "search",
+        "supported_algorithms": ["aa.grover"],
+        "supported_backends": ["qiskit", "pennylane"],
+        "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits"],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+            "notes": "Supports declarative oracle_spec and registered oracle_id; runtime Python callables refused for JSON save.",
+        },
+        "constraints_and_limitations": [
+            "Up to 12 Boolean variables; oracle is compiled from a classically enumerated marked-state list (2^n evaluations), so no quantum advantage is claimed.",
+            "Declarative oracle kinds: cnf, truth_table, linear_threshold/cardinality, parity, expression (AST; no eval/exec).",
+            "Grover candidates are re-verified classically; M=0 yields found=False.",
+        ],
+        "recommended_uses": ["Boolean feasibility / small SAT-style assignment search and Grover method verification."],
+        "sample_code": "from qudas.applications import BooleanFeasibilitySearch\nout = BooleanFeasibilitySearch(num_variables=3, oracle_spec={'kind': 'cnf', 'clauses': [[1, 2], [-1, 3]]}).solve(backend='pennylane', seed=42)",
     },
     "clustering.quantum_kernel": {
         "category": "clustering",
@@ -435,7 +478,23 @@ _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
         "id": "probability.var_cvar",
         "name": "Value at Risk (VaR) / Conditional VaR (CVaR)",
         "implementation_status": "unimplemented",
-        "notes": "Deferred beyond v0.3.x; event probabilities and normalized expectations are supported.",
+        "notes": (
+            "Deferred: VaR_alpha = inf{ell : F_L(ell) >= alpha} and discrete CVaR require simultaneous "
+            "coverage over (possibly adaptive) threshold searches / mass-at-quantile handling. "
+            "Independent per-threshold IQAE CIs with Bonferroni are available via multi_threshold, "
+            "but that does not certify a VaR/CVaR estimator at the same nominal level. "
+            "Event probabilities, threshold exceedance, and expected loss remain supported."
+        ),
+    },
+    {
+        "id": "aa.grover.unknown_solution_count",
+        "name": "Grover Search with Unknown Solution Count / Quantum Counting",
+        "implementation_status": "unimplemented",
+        "notes": (
+            "aa.grover selects k from the explicit marked-state count M (known after classical oracle "
+            "enumeration); BBHT randomized search and quantum counting are deferred. "
+            "No quantum advantage is claimed when the oracle is built by classical brute force."
+        ),
     },
     {
         "id": "gate.cudaq_backend",
