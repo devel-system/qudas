@@ -13,7 +13,19 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.12〜v0.3.13 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.14〜v0.3.15 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.14] - 2026-12-02 (local checkpoint, unpublished)
+### Fixed / Hardened
+- **sandbox IQAE 監査仕様の追従** (`sandbox/research_07_iqae_backend_parity_and_audit.py`):
+  - v0.3.12 既定の Beta-Binomial Martingale CS 監査フィールド（`ci_method`, `alpha_per_epoch`, `epoch_budget`, `overall_coverage_guaranteed`）へ移行し、レガシー Clopper-Pearson 前提のアサーションを除去
+- **SVM 確率校正の将来互換移行** (`qudas.application.classification`):
+  - `SVC(probability=True)` を `CalibratedClassifierCV(..., method="sigmoid", ensemble=False)` へ置換
+  - Decision Score / 予測ラベル意味を維持し、校正不能な小標本では確率を捏造せず明示エラー
+- **IQAE 統計保証の独立再監査** (`docs/architecture/iqae-statistical-guarantee.md`, `tests/test_v0314_reliability.py`):
+  - 混合マルチンゲール CS 端点・epoch Bonferroni 恒等式・保証スコープ（理想無雑音 vs 経験被覆 vs 実機未保証）を独立再確認
 
 ---
 

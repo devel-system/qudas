@@ -140,10 +140,11 @@ def _fit_and_predict_precomputed_svm(
     from sklearn.svm import SVC
 
     y_list = list(y_train)
+    # Do not pass SVC(probability=...); the parameter itself is deprecated in
+    # scikit-learn >= 1.9. Use CalibratedClassifierCV for probabilities instead.
     base_kwargs = {
         "kernel": "precomputed",
         "C": float(C),
-        "probability": False,
         "decision_function_shape": str(decision_function_shape),
         "random_state": int(random_state),
     }
