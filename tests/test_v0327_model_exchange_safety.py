@@ -90,11 +90,14 @@ class TestUnknownIdentifiers:
         compat = tampered.check_environment_compatibility()
         assert compat["compatible"] is False
         assert any("evil.module.run" in c for c in compat["missing_components"])
+        # F-03: materialize / run とも PipelineRuntimeError（かつ ValueError としても捕捉可能）
+        with pytest.raises(PipelineRuntimeError, match="Unregistered type_id"):
+            tampered.materialize()
         with pytest.raises(ValueError, match="Unregistered type_id"):
             tampered.materialize()
-        # run() は経路により ValueError / PipelineRuntimeError(RuntimeError) のいずれかで拒否する
-        # （例外型の不統一は Finding F-03 として記録。いずれも実行前に拒否される）
-        with pytest.raises((ValueError, PipelineRuntimeError), match="Unregistered type_id"):
+        with pytest.raises(PipelineRuntimeError, match="Unregistered type_id"):
+            tampered.run(MAXCUT_INPUT)
+        with pytest.raises(ValueError, match="Unregistered type_id"):
             tampered.run(MAXCUT_INPUT)
 
     def test_unknown_adapter_and_runner_algorithm_are_reported(self):

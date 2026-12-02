@@ -49,8 +49,14 @@ from qudas.pipeline.registry import ComponentRegistry, default_registry
 from qudas.pipeline.typed import resolve_node_contracts
 
 
-class PipelineRuntimeError(RuntimeError):
-    """Advanced runtime 実行時エラー。"""
+class PipelineRuntimeError(RuntimeError, ValueError):
+    """Pipeline モデル検証 / Advanced runtime 実行時エラー。
+
+    ``RuntimeError`` と ``ValueError`` を多重継承する。
+    ``materialize()`` 経路の ``ValueError`` と ``run()`` 経路の
+    ``PipelineRuntimeError`` を、利用者が単一の ``except ValueError`` または
+    ``except PipelineRuntimeError`` で機械的に捕捉できるようにする（F-03）。
+    """
 
 
 @dataclass
