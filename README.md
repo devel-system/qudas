@@ -52,9 +52,12 @@ pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開
 
 **オプション**（zsh などでは角括弧をクォートしてください。上記コードブロック参照）
 - `pip install qudas` … コアのみ（numpy + matplotlib）。`import qudas` はサブモジュールを eager load します（SDK は遅延 import）
-- `pip install qudas[gate]` … 量子ゲート実行（Qiskit）
+- `pip install qudas[gate]` … 量子ゲート実行（Qiskit）+ IQAE 用 scipy
+- `pip install qudas[pennylane]` … PennyLane 相互運用 + IQAE 用 scipy（Qiskit 非依存）
 - `pip install qudas[annealing]` … データ変換 + アニーリング実行（dimod, Amplify, PyQUBO, PuLP, pandas, networkx, sympy, scipy）
-- `pip install qudas[all]` … 上記 gate + annealing の全パッケージ
+- `pip install qudas[transform]` … 変換層のみ（pandas / networkx / sympy / scipy。Amplify なし）
+- `pip install qudas[ml]` / `qudas[benchmark]` … scikit-learn（QuantumKernel 分類等）
+- `pip install qudas[all]` … gate + pennylane + annealing + ml（`amplify<1.7` 制約あり。全 Python×SDK 組合せが無条件成立するとは限らない）
 
 **既知の制限（Amplify × Qiskit）**
 
