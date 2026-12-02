@@ -13,7 +13,26 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.26 / v0.3.27 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.27 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.27] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- 3 階層 I/O Acceptance Test（`tests/test_v0327_three_layer_io_acceptance.py`）
+- Catalog ベース Algorithm × Application × Framework マトリクス検証
+- 代表 E2E-A/B/C（Knapsack 比較 / IQAE / VQE·FMQA）
+- 利用者向け短縮ガイド `docs/guides/v0.3.27-user-guides.md`
+- マトリクス文書 `docs/architecture/algorithm-application-sdk-matrix-v0327.md`
+- サンプル `examples/v03x/enterprise_28_unified_io_acceptance.py`
+
+### Security
+- Model Exchange 秘密キー検出を suffix 一致（`*_token` / `*_api_key` 等）へ拡張
+
+### Findings（v0.4 候補・未修正）
+- F-01: `qaoa.qiskit.compatible_problems` が opt-in 先（knapsack / tsp）を含まない
+- F-02: `required_dependencies` が Qiskit 中心（PennyLane 単独実行可でも qiskit 列挙）
+- F-03: 未登録 `type_id` 拒否の例外型が経路により不統一
 
 ---
 

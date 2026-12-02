@@ -100,6 +100,7 @@ Welcome to Qudas's documentation!
    whatsnew_0_3_24
    whatsnew_0_3_25
    whatsnew_0_3_26
+   whatsnew_0_3_27
    whatsnew_0_3_12
    whatsnew_0_3_11
    whatsnew_0_3_10

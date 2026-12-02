@@ -43,8 +43,28 @@ _SECRET_KEYS = frozenset(
         "private_key",
         "amplify_token",
         "ibm_token",
+        "openai_api_key",
+        "auth_token",
+        "bearer_token",
+        "client_secret",
     }
 )
+
+_SECRET_KEY_SUFFIXES = (
+    "_token",
+    "_api_key",
+    "_apikey",
+    "_password",
+    "_secret",
+    "_private_key",
+)
+
+
+def _is_secret_key(key: str) -> bool:
+    k = str(key).strip().lower()
+    if k in _SECRET_KEYS:
+        return True
+    return any(k.endswith(suf) for suf in _SECRET_KEY_SUFFIXES)
 
 
 class ReproducibilityStatus(str, Enum):
@@ -62,7 +82,7 @@ def find_secret_paths(obj: Any, prefix: str = "") -> List[str]:
         for k, v in obj.items():
             key_str = str(k)
             path = f"{prefix}.{key_str}" if prefix else key_str
-            if key_str.lower() in _SECRET_KEYS:
+            if _is_secret_key(key_str):
                 found.append(path)
             else:
                 found.extend(find_secret_paths(v, path))
@@ -78,7 +98,7 @@ def sanitize_parameters(params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         return {}
     clean: Dict[str, Any] = {}
     for k, v in params.items():
-        if str(k).lower() in _SECRET_KEYS:
+        if _is_secret_key(str(k)):
             clean[str(k)] = "[REDACTED]"
         elif isinstance(v, dict):
             clean[str(k)] = sanitize_parameters(v)
