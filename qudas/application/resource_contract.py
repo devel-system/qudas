@@ -25,18 +25,56 @@ SUPPORTED_RESOURCE_STAGES = (
 
 STATUS_MEASURED = "measured"
 STATUS_ESTIMATED = "estimated"
-STATUS_DERIVED = "derived"
-STATUS_UPPER_BOUND = "upper_bound"
+STATUS_DERIVED = "derived"  # legacy alias; prefer derived_exact
+STATUS_DERIVED_EXACT = "derived_exact"
+STATUS_UPPER_BOUND = "upper_bound"  # heuristic / unproven upper bound (compat)
+STATUS_PROVEN_UPPER_BOUND = "proven_upper_bound"
+STATUS_PROVEN_LOWER_BOUND = "proven_lower_bound"
 STATUS_NOT_AVAILABLE = "not_available"
 STATUS_UNSUPPORTED = "unsupported"
 SUPPORTED_MEASUREMENT_STATUS = (
     STATUS_MEASURED,
     STATUS_ESTIMATED,
     STATUS_DERIVED,
+    STATUS_DERIVED_EXACT,
     STATUS_UPPER_BOUND,
+    STATUS_PROVEN_UPPER_BOUND,
+    STATUS_PROVEN_LOWER_BOUND,
     STATUS_NOT_AVAILABLE,
     STATUS_UNSUPPORTED,
 )
+
+# Statuses that carry a numeric value (None is invalid).
+_VALUE_REQUIRED_STATUSES = (
+    STATUS_MEASURED,
+    STATUS_ESTIMATED,
+    STATUS_DERIVED,
+    STATUS_DERIVED_EXACT,
+    STATUS_UPPER_BOUND,
+    STATUS_PROVEN_UPPER_BOUND,
+    STATUS_PROVEN_LOWER_BOUND,
+)
+
+# Strength ordering for budget decisions (higher = stronger guarantee).
+STATUS_STRENGTH = {
+    STATUS_UNSUPPORTED: 0,
+    STATUS_NOT_AVAILABLE: 0,
+    STATUS_ESTIMATED: 1,
+    STATUS_UPPER_BOUND: 2,  # heuristic upper (not proven)
+    STATUS_DERIVED: 3,
+    STATUS_DERIVED_EXACT: 4,
+    STATUS_PROVEN_LOWER_BOUND: 5,
+    STATUS_PROVEN_UPPER_BOUND: 5,
+    STATUS_MEASURED: 6,
+}
+
+BUDGET_VERDICT_ACCEPTED_MEASURED = "accepted_measured"
+BUDGET_VERDICT_ACCEPTED_PROVEN_UPPER = "accepted_proven_upper"
+BUDGET_VERDICT_REJECTED_MEASURED = "rejected_measured"
+BUDGET_VERDICT_REJECTED_PROVEN_LOWER = "rejected_proven_lower"
+BUDGET_VERDICT_UNVERIFIED = "resource_unverified"
+BUDGET_VERDICT_BUDGET_EXCEEDED = "budget_exceeded"
+BUDGET_VERDICT_SKIPPED = "skipped_no_limit"
 
 
 class ResourceContractError(ValueError):
@@ -75,11 +113,7 @@ class ResourceMetricEntry:
                 f"measurement_status must be one of {SUPPORTED_MEASUREMENT_STATUS}, got {status!r}"
             )
         self.measurement_status = status
-        if self.value is None and self.measurement_status in (
-            STATUS_MEASURED,
-            STATUS_UPPER_BOUND,
-            STATUS_ESTIMATED,
-        ):
+        if self.value is None and self.measurement_status in _VALUE_REQUIRED_STATUSES:
             raise ResourceContractError(
                 f"metric {self.metric_name!r}: status={self.measurement_status!r} "
                 "requires a non-None value"
@@ -388,23 +422,95 @@ def snapshot_from_synthesis_result(
             },
         )
     )
+    # Upper-bound status: proven only when estimation marked it as such.
+    ub_val = res.get("oracle_decomposed_gate_count_upper_bound")
+    ub_kind = str(
+        res.get("oracle_decomposed_gate_count_upper_bound_kind")
+        or (res.get("decomposition_report") or {})
+        .get("pre_estimate", {})
+        .get("upper_bound_kind")
+        or "heuristic"
+    ).lower()
+    if ub_val is None:
+        ub_status = STATUS_NOT_AVAILABLE
+    elif ub_kind in ("proven", "proven_upper_bound", STATUS_PROVEN_UPPER_BOUND):
+        ub_status = STATUS_PROVEN_UPPER_BOUND
+    else:
+        ub_status = STATUS_UPPER_BOUND  # heuristic / unproven (compat key)
     metrics.append(
         _entry(
             RESOURCE_STAGE_DECOMPOSED,
             "decomposed_gate_count_upper_bound",
-            res.get("oracle_decomposed_gate_count_upper_bound"),
+            ub_val,
             unit="gates",
             sdk=sdk,
             sdk_version=sdk_ver,
+            status=ub_status,
+            decomposition_strategy=decomp_strategy,
+            provenance={
+                "note": (
+                    "proven upper bound under atomic-gate decomposition rules"
+                    if ub_status == STATUS_PROVEN_UPPER_BOUND
+                    else "heuristic upper bound; not a proven mathematical bound"
+                ),
+                "upper_bound_kind": ub_kind,
+                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+            },
+        )
+    )
+    # Proven lower bound (partial expand measured gates, or complete measured).
+    lb_val = res.get("oracle_decomposed_gate_count_lower_bound")
+    lb_kind = str(
+        res.get("oracle_decomposed_gate_count_lower_bound_kind")
+        or (res.get("decomposition_report") or {})
+        .get("gate_count", {})
+        .get("lower_bound_kind")
+        or ("proven" if lb_val is not None else "none")
+    ).lower()
+    if lb_val is None:
+        lb_status = STATUS_NOT_AVAILABLE
+    elif lb_kind in ("proven", "proven_lower_bound", STATUS_PROVEN_LOWER_BOUND):
+        lb_status = STATUS_PROVEN_LOWER_BOUND
+    else:
+        lb_status = STATUS_ESTIMATED
+    metrics.append(
+        _entry(
+            RESOURCE_STAGE_DECOMPOSED,
+            "decomposed_gate_count_lower_bound",
+            lb_val,
+            unit="gates",
+            sdk=sdk,
+            sdk_version=sdk_ver,
+            status=lb_status,
+            decomposition_strategy=decomp_strategy,
+            provenance={
+                "note": (
+                    "proven lower bound from expanded atomic gates / complete measure"
+                    if lb_status == STATUS_PROVEN_LOWER_BOUND
+                    else "lower bound without formal proof"
+                ),
+                "lower_bound_kind": lb_kind,
+                "decomposition_status": (res.get("decomposition_report") or {}).get("status"),
+            },
+        )
+    )
+    depth_lb = res.get("oracle_decomposed_depth_lower_bound")
+    metrics.append(
+        _entry(
+            RESOURCE_STAGE_DECOMPOSED,
+            "decomposed_depth_lower_bound",
+            depth_lb,
+            unit="depth",
+            sdk=sdk,
+            sdk_version=sdk_ver,
             status=(
-                STATUS_UPPER_BOUND
-                if res.get("oracle_decomposed_gate_count_upper_bound") is not None
+                STATUS_PROVEN_LOWER_BOUND
+                if depth_lb is not None
                 else STATUS_NOT_AVAILABLE
             ),
             decomposition_strategy=decomp_strategy,
             provenance={
-                "note": "heuristic upper bound; not a proven mathematical bound",
-                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+                "note": "depth of partially/fully expanded circuit is a proven lower bound",
             },
         )
     )
@@ -551,8 +657,96 @@ def snapshot_from_synthesis_result(
             ),
             "ancilla_kind": res.get("ancilla_kind"),
             "search_space_qubits": res.get("search_space_qubits"),
+            "decomposition_status": (res.get("decomposition_report") or {}).get("status"),
+            "decomposition_limit_hit": (res.get("decomposition_report") or {}).get("limit_hit"),
+            "budget_decision": res.get("budget_decision"),
         },
     )
+
+
+def classify_bound_kind(kind: Optional[str]) -> str:
+    """Normalize bound kind labels to proven / heuristic / unknown."""
+    if kind is None:
+        return "unknown"
+    k = str(kind).strip().lower()
+    if k in ("proven", "proven_upper_bound", "proven_lower_bound", "exact", "derived_exact"):
+        return "proven"
+    if k in ("heuristic", "estimated", "upper_bound", "partial_estimated"):
+        return "heuristic"
+    return k or "unknown"
+
+
+def evaluate_limit_against_resources(
+    *,
+    limit: Optional[int],
+    measured: Optional[int],
+    proven_upper: Optional[int],
+    proven_lower: Optional[int],
+    estimated: Optional[int] = None,
+    heuristic_upper: Optional[int] = None,
+) -> Dict[str, Any]:
+    """数学的に妥当な予算判定（単一資源）。
+
+    安全受理: measured≤B または proven_upper≤B
+    安全拒否: measured>B または proven_lower>B
+    それ以外: resource_unverified（推定のみ等）
+    """
+    if limit is None:
+        return {
+            "verdict": BUDGET_VERDICT_SKIPPED,
+            "within_budget": None,
+            "verified": False,
+            "reason": "no_limit",
+        }
+    B = int(limit)
+    if measured is not None:
+        if int(measured) <= B:
+            return {
+                "verdict": BUDGET_VERDICT_ACCEPTED_MEASURED,
+                "within_budget": True,
+                "verified": True,
+                "reason": f"measured={measured} <= limit={B}",
+            }
+        return {
+            "verdict": BUDGET_VERDICT_REJECTED_MEASURED,
+            "within_budget": False,
+            "verified": True,
+            "reason": f"measured={measured} > limit={B}",
+        }
+    if proven_lower is not None and int(proven_lower) > B:
+        return {
+            "verdict": BUDGET_VERDICT_REJECTED_PROVEN_LOWER,
+            "within_budget": False,
+            "verified": True,
+            "reason": f"proven_lower_bound={proven_lower} > limit={B}",
+        }
+    if proven_upper is not None and int(proven_upper) <= B:
+        return {
+            "verdict": BUDGET_VERDICT_ACCEPTED_PROVEN_UPPER,
+            "within_budget": True,
+            "verified": True,
+            "reason": f"proven_upper_bound={proven_upper} <= limit={B}",
+        }
+    # Heuristic upper / estimate alone cannot prove within or beyond budget.
+    detail_parts = []
+    if proven_upper is not None:
+        detail_parts.append(f"proven_upper={proven_upper}")
+    if proven_lower is not None:
+        detail_parts.append(f"proven_lower={proven_lower}")
+    if heuristic_upper is not None:
+        detail_parts.append(f"heuristic_upper={heuristic_upper}")
+    if estimated is not None:
+        detail_parts.append(f"estimated={estimated}")
+    return {
+        "verdict": BUDGET_VERDICT_UNVERIFIED,
+        "within_budget": None,
+        "verified": False,
+        "reason": (
+            "insufficient verified evidence for limit={}; available: {}".format(
+                B, ", ".join(detail_parts) if detail_parts else "none"
+            )
+        ),
+    }
 
 
 def measure_compiled_resources_qiskit(
@@ -761,9 +955,21 @@ __all__ = [
     "STATUS_MEASURED",
     "STATUS_ESTIMATED",
     "STATUS_DERIVED",
+    "STATUS_DERIVED_EXACT",
+    "STATUS_UPPER_BOUND",
+    "STATUS_PROVEN_UPPER_BOUND",
+    "STATUS_PROVEN_LOWER_BOUND",
     "STATUS_NOT_AVAILABLE",
     "STATUS_UNSUPPORTED",
     "SUPPORTED_MEASUREMENT_STATUS",
+    "STATUS_STRENGTH",
+    "BUDGET_VERDICT_ACCEPTED_MEASURED",
+    "BUDGET_VERDICT_ACCEPTED_PROVEN_UPPER",
+    "BUDGET_VERDICT_REJECTED_MEASURED",
+    "BUDGET_VERDICT_REJECTED_PROVEN_LOWER",
+    "BUDGET_VERDICT_UNVERIFIED",
+    "BUDGET_VERDICT_BUDGET_EXCEEDED",
+    "BUDGET_VERDICT_SKIPPED",
     "ResourceContractError",
     "ResourceMetricEntry",
     "ResourceSnapshot",
@@ -773,4 +979,6 @@ __all__ = [
     "are_resources_comparable",
     "compare_resource_snapshots",
     "attach_resource_contract_to_resources",
+    "classify_bound_kind",
+    "evaluate_limit_against_resources",
 ]

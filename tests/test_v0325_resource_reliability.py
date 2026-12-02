@@ -44,14 +44,16 @@ def test_large_circuit_skips_or_estimates_without_zero_fill():
     assert syn.resources.get("oracle_decomposed_gate_count") is None
     assert syn.resources.get("decompose_skipped") is True
     # 未計測を 0 埋めしない
-    assert syn.resources.get("oracle_decomposed_gate_count") is not None or True
+    assert syn.resources.get("oracle_decomposed_gate_count") is None
     est = syn.resources.get("oracle_decomposed_gate_count_estimated")
     ub = syn.resources.get("oracle_decomposed_gate_count_upper_bound")
     assert est is None or isinstance(est, int)
     assert ub is None or isinstance(ub, int)
     snap = snapshot_from_synthesis_result(syn)
     measured = snap.get("decomposed_gate_count", resource_stage="decomposed")
-    assert measured is None or measured.value is None or measured.measurement_status != "measured" or True
+    assert measured is not None
+    assert measured.value is None
+    assert measured.measurement_status == "not_available"
     # measured metric stays not_available when skipped
     m = snap.get("decomposed_gate_count")
     assert m is not None

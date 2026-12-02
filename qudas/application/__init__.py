@@ -63,6 +63,7 @@ from .reversible_oracle import (
 from .oracle_resource import (
     ResourceBudget,
     ResourceBudgetExceeded,
+    ResourceUnverified,
     SUPPORTED_SYNTHESIS_STRATEGIES,
     compare_synthesis_strategies,
     select_synthesis_strategy,
@@ -145,6 +146,7 @@ __all__ = [
     "verify_strategies_unitary_equivalent_qiskit",
     "ResourceBudget",
     "ResourceBudgetExceeded",
+    "ResourceUnverified",
     "SUPPORTED_SYNTHESIS_STRATEGIES",
     "compare_synthesis_strategies",
     "select_synthesis_strategy",

@@ -859,8 +859,11 @@ def visualize_oracle_resources(
 
     ``compare_synthesis_strategies`` の戻り値、または同型の dict を受け取る。
     SDK 間の分解後ゲート集合は異なるため、同一軸での無条件横断比較は行わない。
+
+    Measured / Estimated / Upper Bound を凡例で区別し、未計測を 0 として描かない。
     """
     import matplotlib.pyplot as plt
+    import numpy as np
 
     results = list(comparison.get("results") or [])
     if not results:
@@ -876,41 +879,90 @@ def visualize_oracle_resources(
 
     labels = []
     gates = []
+    gates_est = []
+    gates_ub = []
     depths = []
     ancillas = []
     build_t = []
+    decomp_status = []
+    budget_notes = []
     for r in results:
         if not r.get("ok"):
             continue
         res = r.get("resources") or {}
         labels.append(str(r.get("synthesis_strategy")))
         gates.append(res.get("oracle_decomposed_gate_count"))
+        gates_est.append(res.get("oracle_decomposed_gate_count_estimated"))
+        gates_ub.append(res.get("oracle_decomposed_gate_count_upper_bound"))
         depths.append(res.get("oracle_decomposed_depth"))
         ancillas.append(res.get("ancilla_qubits"))
         build_t.append(res.get("build_time_s"))
+        rep = res.get("decomposition_report") or {}
+        decomp_status.append(str(rep.get("status") or ("complete" if gates[-1] is not None else "n/a")))
+        bd = res.get("budget_decision") or {}
+        if bd.get("verdict"):
+            budget_notes.append(str(bd.get("verdict")))
+        else:
+            budget_notes.append("")
 
-    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7.5))
     fig.suptitle(
         f"Oracle synthesis resources ({comparison.get('backend', 'sdk')})",
         fontsize=12,
     )
-    x = list(range(len(labels)))
+    x = np.arange(len(labels), dtype=float)
 
-    def _bar(ax, values, title, ylabel):
+    def _bar_measured(ax, values, title, ylabel):
         vals = [float(v) if v is not None else float("nan") for v in values]
-        ax.bar(x, vals, color="#2f5d8a")
-        ax.set_xticks(x)
+        bars = ax.bar(x, vals, color="#2f5d8a", label="measured", width=0.55)
+        for i, v in enumerate(values):
+            if v is None:
+                ax.text(
+                    x[i],
+                    0.02,
+                    "N/A",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8,
+                    color="#666666",
+                    transform=ax.get_xaxis_transform(),
+                )
+        ax.set_xticks(list(x))
         ax.set_xticklabels(labels, rotation=20, ha="right")
         ax.set_title(title)
         ax.set_ylabel(ylabel)
         ax.grid(True, axis="y", alpha=0.3)
+        return bars
 
-    _bar(axes[0, 0], gates, "Decomposed Gate Count", "gates (measured)")
-    _bar(axes[0, 1], depths, "Decomposed Depth", "depth (measured)")
-    _bar(axes[1, 0], ancillas, "Ancilla Qubits", "ancilla")
-    _bar(axes[1, 1], build_t, "Oracle Build Time", "seconds")
+    ax0 = axes[0, 0]
+    _bar_measured(ax0, gates, "Decomposed Gate Count", "gates")
+    # Overlay estimated / upper-bound markers (never as filled zero bars).
+    for i, (e, u) in enumerate(zip(gates_est, gates_ub)):
+        if e is not None:
+            ax0.plot(x[i], float(e), marker="D", color="#c47a00", markersize=7, label="estimated" if i == 0 else None)
+        if u is not None:
+            ax0.plot(x[i], float(u), marker="^", color="#8a2f2f", markersize=8, label="upper bound" if i == 0 else None)
+    # Status footnotes
+    for i, st in enumerate(decomp_status):
+        if st and st not in ("complete", "n/a"):
+            ax0.annotate(st, (x[i], 0), xytext=(0, -28), textcoords="offset points", ha="center", fontsize=7, color="#555555")
+    handles, labs = ax0.get_legend_handles_labels()
+    if handles:
+        ax0.legend(handles, labs, fontsize=8, loc="best")
 
-    fig.tight_layout()
+    _bar_measured(axes[0, 1], depths, "Decomposed Depth", "depth")
+    _bar_measured(axes[1, 0], ancillas, "Ancilla Qubits", "ancilla")
+    _bar_measured(axes[1, 1], build_t, "Oracle Build Time", "seconds")
+
+    # Budget / acquisition rate footer
+    n_ok = len(labels)
+    n_measured_gates = sum(1 for g in gates if g is not None)
+    footer = f"measured gate acquisition: {n_measured_gates}/{n_ok}"
+    if any(budget_notes):
+        footer += " | budget: " + ", ".join(f"{l}:{b}" for l, b in zip(labels, budget_notes) if b)
+    fig.text(0.5, 0.01, footer, ha="center", fontsize=8, color="#444444")
+
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     if save_path is not None:
         fig.savefig(save_path, bbox_inches="tight")
     if show:
@@ -991,12 +1043,25 @@ def visualize_resource_contract_comparison(
     """Resource Contract 付き比較（comparable フラグを注記）。
 
     ``compare_resource_snapshots`` または独自の rows/pairwise を受け取る。
-    不可比ペアは値を残しつつハッチ表示する。
+    未計測は 0 棒にせず N/A 注記。measurement_status で色分けする。
     """
     import matplotlib.pyplot as plt
+    import numpy as np
+
+    status_colors = {
+        "measured": "#2f5d8a",
+        "derived": "#3a7d5c",
+        "derived_exact": "#3a7d5c",
+        "proven_upper_bound": "#6b4c9a",
+        "proven_lower_bound": "#6b4c9a",
+        "upper_bound": "#c47a00",
+        "estimated": "#c47a00",
+        "not_available": "#bbbbbb",
+        "unsupported": "#888888",
+    }
 
     rows = list(comparison.get("rows") or [])
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=(9, 4.5))
     if not rows:
         ax.axis("off")
         ax.text(0.5, 0.5, "No resource rows", ha="center", va="center")
@@ -1005,16 +1070,34 @@ def visualize_resource_contract_comparison(
             f"{r.get('sdk_name')}:{r.get('synthesis_strategy')}" for r in rows
         ]
         vals = [r.get("value") for r in rows]
-        colors = []
-        for i, r in enumerate(rows):
-            colors.append("#2f5d8a" if r.get("value") is not None else "#bbbbbb")
-        x = list(range(len(labels)))
-        bar_vals = [float(v) if v is not None else 0.0 for v in vals]
-        bars = ax.bar(x, bar_vals, color=colors)
-        for i, v in enumerate(vals):
+        statuses = [str(r.get("measurement_status") or "not_available") for r in rows]
+        colors = [status_colors.get(s, "#2f5d8a") for s in statuses]
+        x = np.arange(len(labels), dtype=float)
+        bar_vals = [float(v) if v is not None else float("nan") for v in vals]
+        bars = ax.bar(x, bar_vals, color=colors, width=0.6)
+        for i, (v, st) in enumerate(zip(vals, statuses)):
             if v is None:
-                bars[i].set_hatch("//")
-        ax.set_xticks(x)
+                ax.text(
+                    x[i],
+                    0.05,
+                    f"N/A\n({st})",
+                    ha="center",
+                    va="bottom",
+                    fontsize=7,
+                    color="#555555",
+                    transform=ax.get_xaxis_transform(),
+                )
+            else:
+                ax.text(
+                    x[i],
+                    float(v),
+                    st,
+                    ha="center",
+                    va="bottom",
+                    fontsize=7,
+                    color="#333333",
+                )
+        ax.set_xticks(list(x))
         ax.set_xticklabels(labels, rotation=20, ha="right")
         ax.set_ylabel(
             f"{comparison.get('metric_name')} ({comparison.get('resource_stage')})"
@@ -1025,6 +1108,13 @@ def visualize_resource_contract_comparison(
             + ("[comparable]" if comparable else "[NOT all comparable]")
         )
         ax.grid(True, axis="y", alpha=0.3)
+        # Legend for statuses present
+        seen = []
+        for st, col in zip(statuses, colors):
+            if st not in seen:
+                seen.append(st)
+                ax.bar([], [], color=col, label=st)
+        ax.legend(fontsize=8, title="measurement_status", loc="best")
         if comparable is False:
             ax.text(
                 0.02,

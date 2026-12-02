@@ -125,6 +125,9 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.venv-py311/
+.venv-py312/
+.qudas-v03-venv/
 env/
 venv/
 ENV/

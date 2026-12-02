@@ -13,7 +13,30 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.25 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.26 / v0.3.27 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.26] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- Measurement status: `derived_exact` / `proven_upper_bound` / `proven_lower_bound`
+  （既存 `upper_bound` / `derived` は JSON 互換のため維持）
+- `ResourceUnverified`（`ResourceBudgetExceeded` 下位）と `budget_decision` /
+  `budget_verified` による判定記録
+- `evaluate_limit_against_resources`（安全受理・安全拒否・未検証の数学的規則）
+- Atomic 1q/2q の証明済み展開コスト、MCX/Toffoli は heuristic 明示
+- Bounded decompose キャッシュキー強化（reps / rule_version / definition fingerprint）
+- Soft RSS メモリ監視（ネイティブ強制中断は非保証と明記）
+- Visualization: Measured / Estimated / Upper Bound / N/A の区別
+
+### Changed
+- ResourceBudget: logical フォールバックを decomposed 検証証拠に使わない
+- heuristic upper > B は `budget_exceeded` ではなく `resource_unverified`
+- `_score_resources`: 未計測を 0 埋めせず最悪値扱い
+- Python 3.10 / 3.11 / 3.12 フルテスト記録
+
+### Docs
+- `docs/architecture/resource-contract.md` / `bounded-compilation.md` 更新
 
 ---
 

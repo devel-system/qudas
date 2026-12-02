@@ -1,10 +1,10 @@
-# CURRENT 仕様の参照先（v0.3.21）
+# CURRENT 仕様の参照先（v0.3.26）
 
 `.cursor/docs` 配下の v0.2.x 時代ドキュメントは **Historical** です。  
 現行仕様の正は次の優先順位です。
 
 1. `VERSION` / `pyproject.toml`
-2. `docs/architecture/*.md`（io-contract, structural-reversible-oracle, resource-aware-oracle, bbht, var-cvar 等）
+2. `docs/architecture/*.md`（io-contract, resource-contract, bounded-compilation, structural-reversible-oracle, resource-aware-oracle, bbht, var-cvar 等）
 3. `docs/guides/*.md`（business-constraint-dsl 等）
 4. Sphinx `sphinx_docs/source/whatsnew_0_3_*.rst`
 5. 実コード `qudas/**` と `tests/test_v03*.py`
