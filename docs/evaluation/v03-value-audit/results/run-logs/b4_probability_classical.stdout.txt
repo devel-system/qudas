@@ -1,0 +1,3 @@
+style=direct-classical-probability
+analytic_event_probability=0.22
+note=IQAE_estimates_same_probability_with_confidence_intervals

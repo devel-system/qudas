@@ -1,0 +1,11 @@
+id,criterion,status,evidence
+AC1,同一App Inputで複数Algorithm,PASS,a_maxcut.py Classical/Dimod/QAOA
+AC2,Algorithm/SDK変更でApp大幅改修不要,PASS,backend= and algorithm object swap
+AC3,各階層I/O Contract検証,PASS,e_validation_cases + tests/test_io_contract.py
+AC4,SDK変換の可否・情報損失確認,CONDITIONAL,ConversionGraph exists; gate↔annealing UNSUPPORTED
+AC5,異Framework Result正規化,PASS,QdExperimentResult via solve/adapter
+AC6,共通Application Output,PASS,cut_value/groups from adapter
+AC7,Pipeline保存・復元・再利用,PASS,b_pipeline.py exact reproducibility
+AC8,解品質・時間・資源の共通指標,CONDITIONAL,metrics.problem_objective/total_time; resource partial by algorithm
+AC9,実行条件と再現性検証,PASS,verify_reproducibility exact
+AC10,開発・検証・移植工数削減効果,PARTIAL,LOC/SDK-diff measured; developer-hours NOT measured

@@ -1,0 +1,4 @@
+comparison,baseline_loc,qudas_loc,reduction_pct,comparable
+app_features_manual_vs_v0328_app,64,44,31.2,yes
+min_exact_dimod_vs_v0328_app,44,44,0.0,yes
+sdk_switch_direct_sum_vs_qudas,99,39,60.6,yes

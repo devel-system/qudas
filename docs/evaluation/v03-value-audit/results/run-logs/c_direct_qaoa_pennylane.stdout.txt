@@ -1,0 +1,2 @@
+style=direct-pennylane-qaoa-switch-side
+{'backend': 'pennylane', 'best': np.str_('1001'), 'cut': 2.5, 'nfev': np.int64(5)}

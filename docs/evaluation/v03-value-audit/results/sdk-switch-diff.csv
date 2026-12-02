@@ -1,0 +1,3 @@
+pair,files_changed,changed_lines_approx,added,deleted,notes
+direct_qiskit_vs_pennylane_qaoa,2,55,41,28,separate implementations
+qudas_qaoa_backend_switch,1,1,0,0,"backend=""qiskit"" -> backend=""pennylane"" in same call pattern"

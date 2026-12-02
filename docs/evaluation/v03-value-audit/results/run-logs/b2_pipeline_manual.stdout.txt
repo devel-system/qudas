@@ -1,0 +1,4 @@
+style=direct-manual-pipeline-maxcut
+cut_value: 5.0 energy: -5.0
+reloaded_cut: 5.0
+note=no_contract_validation_no_registry_no_reproducibility_api

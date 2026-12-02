@@ -1,0 +1,16 @@
+{
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.11",
+  "seed": 42,
+  "shots": 256,
+  "qaoa_p": 1,
+  "qaoa_opt_steps": 5,
+  "repeat": 5,
+  "qudas": "0.3.28",
+  "qiskit": "2.6.2",
+  "pennylane": "0.45.1",
+  "dimod": "0.12.23",
+  "numpy": "2.5.5",
+  "sklearn": "1.9.1"
+}

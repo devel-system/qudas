@@ -1,0 +1,5 @@
+style=direct-dimod-maxcut
+energy=-5.0 cut=5.0 exact_opt=5.0
+brute_force_opt=5.0
+groups={0:[n for n,b in assignment.items() if b==0],1:[...]}
+partition_groups=[1, 3],[0, 2]

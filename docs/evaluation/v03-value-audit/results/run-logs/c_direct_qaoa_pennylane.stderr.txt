@@ -1,0 +1,2 @@
+/Users/kei/Desktop/python/quantum programming/nedo/qudas/.venv-py312/lib/python3.12/site-packages/pennylane/devices/device_api.py:207: PennyLaneDeprecationWarning: Setting shots on device is deprecated. Please use the `set_shots` transform on the respective QNode instead.
+  warnings.warn(

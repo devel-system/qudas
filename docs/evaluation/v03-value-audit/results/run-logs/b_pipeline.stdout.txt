@@ -1,0 +1,6 @@
+style=v0.3.28-typed-pipeline-maxcut
+run cut_value: 5.0
+validate_errors: []
+rerun cut_value: 5.0
+envelope_keys: ['backend_requirements', 'dependencies', 'domain_model_refs', 'input_schema', 'metadata', 'model_type', 'output_schema', 'parameters', 'payload', 'provenance', 'schema_version']
+reproducibility: exact compatible: True

@@ -1,0 +1,11 @@
+feature,v0.2.6,v0.3.0,v0.3.6,v0.3.28
+MaxCutProblem,no,yes,yes,yes
+ApplicationAdapter,no,no,yes,yes
+TypedPipeline/Contracts,no,no,yes,yes
+QdPipelineModel JSON,partial_runtime_only,yes,yes,yes
+QAOA backend pennylane,no,no,no,yes
+QuantumKernel apps,no,no,no,yes
+IQAE ProbabilityEstimation,no,no,no,yes
+FMQA FeatureSelection,user_custom_steps,user_custom_steps,evolving,yes
+BooleanFeasibility/Grover,no,no,no,yes
+Result normalization QdExperimentResult,no,yes,yes,yes

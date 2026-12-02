@@ -1,0 +1,103 @@
+--- c_direct_qaoa_qiskit.py
++++ c_direct_qaoa_pennylane.py
+@@ -1,4 +1,8 @@
+-"""Direct Qiskit QAOA（SDK切替比較の片側）。c_direct_qaoa_pennylane.py と対。"""
++"""Direct PennyLane QAOA（SDK切替比較の片側）。
++
++Qiskit 版と同一問題・同一 seed / shots / p / opt_steps。
++API が全く異なるため、利用コードはほぼ全面書き換えになる。
++"""
+ 
+ from __future__ import annotations
+ 
+@@ -6,9 +10,7 @@
+ from pathlib import Path
+ 
+ import numpy as np
+-from qiskit.circuit.library import QAOAAnsatz
+-from qiskit.primitives import StatevectorSampler
+-from qiskit.quantum_info import SparsePauliOp
++import pennylane as qml
+ from scipy.optimize import minimize
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -16,44 +18,55 @@
+ 
+ from problem_data import MAXCUT_EDGES, MAXCUT_NODES, QAOA_OPT_STEPS, QAOA_P, SEED, SHOTS  # noqa: E402
+ 
+-
+-def cost_op():
+-    n = len(MAXCUT_NODES)
+-    paulis, coeffs = [], []
+-    for u, v, w in MAXCUT_EDGES:
+-        label = ["I"] * n
+-        label[u] = "Z"
+-        label[v] = "Z"
+-        paulis.append("".join(label[::-1]))
+-        coeffs.append(0.5 * w)
+-    return SparsePauliOp(paulis, coeffs)
++N = len(MAXCUT_NODES)
+ 
+ 
+-def cut_of(bitstr: str) -> float:
+-    bits = {i: int(bitstr[::-1][i]) for i in MAXCUT_NODES}
++def cut_of_bits(bits) -> float:
+     return sum(w for u, v, w in MAXCUT_EDGES if bits[u] != bits[v])
+ 
+ 
+ def main() -> None:
+-    print("style=direct-qiskit-qaoa-switch-side")
+-    rng = np.random.default_rng(SEED)
+-    cost = cost_op()
+-    ansatz = QAOAAnsatz(cost_operator=cost, reps=QAOA_P)
+-    ansatz.measure_all()
+-    sampler = StatevectorSampler(seed=SEED)
++    print("style=direct-pennylane-qaoa-switch-side")
++    dev = qml.device("default.qubit", wires=N, shots=SHOTS)
++
++    def cost_hamiltonian():
++        coeffs = []
++        obs = []
++        for u, v, w in MAXCUT_EDGES:
++            coeffs.append(0.5 * w)
++            obs.append(qml.PauliZ(u) @ qml.PauliZ(v))
++        return qml.Hamiltonian(coeffs, obs)
++
++    H = cost_hamiltonian()
++
++    @qml.qnode(dev)
++    def circuit(params):
++        gammas = params[:QAOA_P]
++        betas = params[QAOA_P:]
++        for i in range(N):
++            qml.Hadamard(wires=i)
++        for p in range(QAOA_P):
++            qml.ApproxTimeEvolution(H, gammas[p], 1)
++            for i in range(N):
++                qml.RX(2 * betas[p], wires=i)
++        return qml.counts()
+ 
+     def objective(params):
+-        bound = ansatz.assign_parameters(params)
+-        counts = sampler.run([bound], shots=SHOTS).result()[0].data.meas.get_counts()
++        counts = circuit(params)
+         total = sum(counts.values())
+-        avg = sum(cut_of(b) * c for b, c in counts.items()) / total
++        avg = 0.0
++        for bitstr, c in counts.items():
++            # PennyLane counts keys are bitstrings; wire0 is leftmost by default
++            bits = [int(b) for b in bitstr]
++            avg += cut_of_bits(bits) * c / total
+         return -avg
+ 
+     x0 = np.array([0.4, 0.3])
+     res = minimize(objective, x0, method="COBYLA", options={"maxiter": QAOA_OPT_STEPS})
+-    counts = sampler.run([ansatz.assign_parameters(res.x)], shots=SHOTS).result()[0].data.meas.get_counts()
++    counts = circuit(res.x)
+     best = max(counts, key=counts.get)
+-    print({"backend": "qiskit", "best": best, "cut": cut_of(best), "nfev": res.nfev})
++    bits = [int(b) for b in best]
++    print({"backend": "pennylane", "best": best, "cut": cut_of_bits(bits), "nfev": res.nfev})
+ 
+ 
+ if __name__ == "__main__":
