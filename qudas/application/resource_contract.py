@@ -26,12 +26,14 @@ SUPPORTED_RESOURCE_STAGES = (
 STATUS_MEASURED = "measured"
 STATUS_ESTIMATED = "estimated"
 STATUS_DERIVED = "derived"
+STATUS_UPPER_BOUND = "upper_bound"
 STATUS_NOT_AVAILABLE = "not_available"
 STATUS_UNSUPPORTED = "unsupported"
 SUPPORTED_MEASUREMENT_STATUS = (
     STATUS_MEASURED,
     STATUS_ESTIMATED,
     STATUS_DERIVED,
+    STATUS_UPPER_BOUND,
     STATUS_NOT_AVAILABLE,
     STATUS_UNSUPPORTED,
 )
@@ -73,9 +75,14 @@ class ResourceMetricEntry:
                 f"measurement_status must be one of {SUPPORTED_MEASUREMENT_STATUS}, got {status!r}"
             )
         self.measurement_status = status
-        if self.value is None and self.measurement_status == STATUS_MEASURED:
+        if self.value is None and self.measurement_status in (
+            STATUS_MEASURED,
+            STATUS_UPPER_BOUND,
+            STATUS_ESTIMATED,
+        ):
             raise ResourceContractError(
-                f"metric {self.metric_name!r}: measured status requires a non-None value"
+                f"metric {self.metric_name!r}: status={self.measurement_status!r} "
+                "requires a non-None value"
             )
         # 未測定を 0 扱いしない: value=None のまま not_available / unsupported
         if self.target_basis is not None:
@@ -357,6 +364,48 @@ def snapshot_from_synthesis_result(
             sdk_version=sdk_ver,
             target_basis=basis,
             decomposition_strategy=decomp_strategy,
+        )
+    )
+    metrics.append(
+        _entry(
+            RESOURCE_STAGE_DECOMPOSED,
+            "decomposed_gate_count_estimated",
+            res.get("oracle_decomposed_gate_count_estimated"),
+            unit="gates",
+            sdk=sdk,
+            sdk_version=sdk_ver,
+            status=(
+                STATUS_ESTIMATED
+                if res.get("oracle_decomposed_gate_count_estimated") is not None
+                else STATUS_NOT_AVAILABLE
+            ),
+            decomposition_strategy=decomp_strategy,
+            provenance={
+                "estimation_method": (res.get("decomposition_report") or {})
+                .get("pre_estimate", {})
+                .get("estimation_method"),
+                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+            },
+        )
+    )
+    metrics.append(
+        _entry(
+            RESOURCE_STAGE_DECOMPOSED,
+            "decomposed_gate_count_upper_bound",
+            res.get("oracle_decomposed_gate_count_upper_bound"),
+            unit="gates",
+            sdk=sdk,
+            sdk_version=sdk_ver,
+            status=(
+                STATUS_UPPER_BOUND
+                if res.get("oracle_decomposed_gate_count_upper_bound") is not None
+                else STATUS_NOT_AVAILABLE
+            ),
+            decomposition_strategy=decomp_strategy,
+            provenance={
+                "note": "heuristic upper bound; not a proven mathematical bound",
+                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+            },
         )
     )
     metrics.append(

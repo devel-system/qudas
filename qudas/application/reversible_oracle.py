@@ -394,6 +394,315 @@ def _hls_decompose_qiskit(circuit: Any) -> Any:
     return out.decompose(reps=8)
 
 
+_DEFAULT_MAX_DECOMPOSE_LOGICAL_GATES = 400
+_DEFAULT_MAX_DECOMPOSE_QUBITS = 40
+_GATE_ESTIMATE_RULE_VERSION = "v0.3.25-mcx-heuristic-1"
+
+
+def _estimate_gate_expand_cost(op: Any) -> Dict[str, Any]:
+    """単一オペレーションの分解コスト見積（経験的・上界は保守的ヒューリスティック）。
+
+    証明済み厳密上界ではない。未知ゲートは not_available。
+    """
+    name = str(getattr(op, "name", "") or "").lower()
+    nq = int(getattr(op, "num_qubits", 0) or 0)
+    nctrl = getattr(op, "num_ctrl_qubits", None)
+    if nctrl is None and name.startswith("mcx"):
+        nctrl = max(0, nq - 1)
+    if name in ("x", "h", "s", "t", "sdg", "tdg", "sx", "rz", "rx", "ry", "u", "u1", "u2", "u3", "p", "id"):
+        return {"estimated": 1, "upper_bound": 1, "status": "estimated", "method": "atomic_1q"}
+    if name in ("cx", "cz", "cy", "swap", "ecr"):
+        return {"estimated": 1, "upper_bound": 1, "status": "estimated", "method": "atomic_2q"}
+    if name in ("ccx", "toffoli") or (nctrl == 2 and "mcx" in name):
+        return {"estimated": 6, "upper_bound": 10, "status": "estimated", "method": "toffoli_heuristic"}
+    if nctrl is not None and int(nctrl) >= 1:
+        c = int(nctrl)
+        # dirty-ancilla / recursive 系の経験則（厳密上界ではない）
+        est = 16 * c
+        upper = 32 * c * c
+        return {
+            "estimated": est,
+            "upper_bound": upper,
+            "status": "estimated",
+            "method": "mcx_quadratic_heuristic",
+            "num_ctrl": c,
+        }
+    if "oracle" in name or name.startswith("bitflip"):
+        # 真理表依存のため見積不可
+        return {
+            "estimated": None,
+            "upper_bound": None,
+            "status": "not_available",
+            "method": "truth_table_dependent",
+        }
+    return {
+        "estimated": None,
+        "upper_bound": None,
+        "status": "not_available",
+        "method": "unknown_gate",
+        "name": name,
+    }
+
+
+def _estimate_circuit_decompose_resources(oracle: Any) -> Dict[str, Any]:
+    """回路全体の分解資源見積（展開なし）。"""
+    est_sum = 0
+    upper_sum = 0
+    unknown = 0
+    hist: Dict[str, int] = {}
+    for inst in oracle.data:
+        op = inst.operation
+        name = str(getattr(op, "name", "") or "")
+        hist[name] = hist.get(name, 0) + 1
+        info = _estimate_gate_expand_cost(op)
+        if info.get("estimated") is None:
+            unknown += 1
+        else:
+            est_sum += int(info["estimated"])
+        if info.get("upper_bound") is None:
+            pass
+        else:
+            upper_sum += int(info["upper_bound"])
+    status = "estimated" if unknown == 0 else "partial_estimated"
+    return {
+        "gate_count_estimated": est_sum if unknown == 0 else None,
+        "gate_count_upper_bound": upper_sum if unknown == 0 else None,
+        "unknown_high_level_gates": unknown,
+        "gate_histogram": hist,
+        "measurement_status": status if unknown == 0 else "not_available",
+        "estimation_method": "per_gate_heuristic",
+        "rule_version": _GATE_ESTIMATE_RULE_VERSION,
+        "note": (
+            "estimated/upper_bound are heuristics calibrated for common MCX; "
+            "not proven mathematical upper bounds when unknown gates remain."
+        ),
+    }
+
+
+def _resolve_decompose_limits(budget: Optional[ResourceBudget]) -> Dict[str, Any]:
+    limits = {
+        "max_logical_gates": _DEFAULT_MAX_DECOMPOSE_LOGICAL_GATES,
+        "max_qubits": _DEFAULT_MAX_DECOMPOSE_QUBITS,
+        "max_decomposed_gates": None,
+        "max_time_s": None,
+        "max_memory_bytes": None,
+        "allow_partial": True,
+    }
+    if budget is None:
+        return limits
+    if getattr(budget, "decompose_max_logical_gates", None) is not None:
+        limits["max_logical_gates"] = int(budget.decompose_max_logical_gates)
+    if getattr(budget, "decompose_max_qubits", None) is not None:
+        limits["max_qubits"] = int(budget.decompose_max_qubits)
+    if getattr(budget, "decompose_max_time_s", None) is not None:
+        limits["max_time_s"] = float(budget.decompose_max_time_s)
+    elif budget.max_compilation_time is not None:
+        limits["max_time_s"] = float(budget.max_compilation_time)
+    if getattr(budget, "decompose_max_memory_bytes", None) is not None:
+        limits["max_memory_bytes"] = int(budget.decompose_max_memory_bytes)
+    if getattr(budget, "max_decomposed_gates", None) is not None:
+        limits["max_decomposed_gates"] = int(budget.max_decomposed_gates)
+    if getattr(budget, "allow_partial_decompose", True) is False:
+        limits["allow_partial"] = False
+    return limits
+
+
+def _decompose_qiskit_bounded(
+    oracle: Any,
+    *,
+    limits: Dict[str, Any],
+    reps: int = 6,
+) -> Tuple[Any, Dict[str, Any]]:
+    """命令単位のキャッシュ展開による境界付き分解。
+
+    完全展開できない場合でも ``oracle_decomposed_gate_count`` は None のままにし、
+    下限・見積・残存 HL ゲートを report に記録する（実測値と混同しない）。
+    """
+    from qiskit import QuantumCircuit
+
+    t0 = time.perf_counter()
+    estimate = _estimate_circuit_decompose_resources(oracle)
+    logical = int(oracle.size())
+    nq = int(oracle.num_qubits)
+    report: Dict[str, Any] = {
+        "status": "complete",
+        "limit_hit": None,
+        "reps": reps,
+        "rule_version": _GATE_ESTIMATE_RULE_VERSION,
+        "pre_estimate": estimate,
+        "remaining_high_level_gates": [],
+        "expanded_unique_ops": 0,
+        "elapsed_s": None,
+    }
+
+    max_logical = limits.get("max_logical_gates")
+    max_qubits = limits.get("max_qubits")
+    max_dec = limits.get("max_decomposed_gates")
+    max_time = limits.get("max_time_s")
+    allow_partial = bool(limits.get("allow_partial", True))
+
+    # 事前拒否: 論理規模
+    if max_logical is not None and logical > int(max_logical):
+        report["status"] = "skipped"
+        report["limit_hit"] = "max_logical_gates"
+        report["elapsed_s"] = time.perf_counter() - t0
+        return oracle, report
+    if max_qubits is not None and nq > int(max_qubits):
+        report["status"] = "skipped"
+        report["limit_hit"] = "max_qubits"
+        report["elapsed_s"] = time.perf_counter() - t0
+        return oracle, report
+
+    # 上界が確定的に予算超過なら展開せず skip
+    ub = estimate.get("gate_count_upper_bound")
+    if max_dec is not None and ub is not None and int(ub) > int(max_dec):
+        report["status"] = "skipped"
+        report["limit_hit"] = "max_decomposed_gates_upper_bound"
+        report["elapsed_s"] = time.perf_counter() - t0
+        report["gate_count"] = {
+            "measured": None,
+            "estimated": estimate.get("gate_count_estimated"),
+            "upper_bound": ub,
+        }
+        return oracle, report
+
+    cache: Dict[Tuple[Any, ...], Tuple[int, Any]] = {}
+    out = QuantumCircuit(nq, name=getattr(oracle, "name", "bounded_decomp"))
+    measured_gates = 0
+    remaining: List[Dict[str, Any]] = []
+    partial = False
+
+    def _op_key(op: Any) -> Tuple[Any, ...]:
+        return (
+            str(getattr(op, "name", "")),
+            int(getattr(op, "num_qubits", 0) or 0),
+            getattr(op, "num_ctrl_qubits", None),
+            str(getattr(op, "params", ())),
+            str(getattr(op, "ctrl_state", None)),
+        )
+
+    def _is_atomic(op: Any) -> bool:
+        name = str(getattr(op, "name", "") or "").lower()
+        nctrl = getattr(op, "num_ctrl_qubits", None)
+        if name in ("x", "h", "s", "t", "sdg", "tdg", "sx", "rz", "rx", "ry", "u", "u1", "u2", "u3", "p", "id", "cx", "cz", "cy", "swap"):
+            return True
+        if nctrl is not None and int(nctrl) >= 2:
+            return False
+        if "mcx" in name or "oracle" in name or name.startswith("bitflip"):
+            return False
+        return int(getattr(op, "num_qubits", 0) or 0) <= 2
+
+    for inst in oracle.data:
+        if max_time is not None and (time.perf_counter() - t0) > float(max_time):
+            partial = True
+            report["limit_hit"] = "max_time_s"
+            remaining.append(
+                {
+                    "name": str(getattr(inst.operation, "name", "")),
+                    "count": 1,
+                    "reason": "time_limit",
+                }
+            )
+            out.append(inst)
+            # 残りも HL のまま
+            continue
+
+        op = inst.operation
+        if _is_atomic(op):
+            out.append(inst)
+            measured_gates += 1
+            continue
+
+        key = _op_key(op)
+        if key not in cache:
+            tip = _estimate_gate_expand_cost(op)
+            tip_cost = tip.get("estimated") or tip.get("upper_bound")
+            if (
+                max_dec is not None
+                and tip_cost is not None
+                and measured_gates + int(tip_cost) > int(max_dec)
+            ):
+                if not allow_partial:
+                    report["status"] = "skipped"
+                    report["limit_hit"] = "max_decomposed_gates"
+                    report["elapsed_s"] = time.perf_counter() - t0
+                    return oracle, report
+                partial = True
+                report["limit_hit"] = "max_decomposed_gates"
+                remaining.append(
+                    {
+                        "name": str(getattr(op, "name", "")),
+                        "num_qubits": int(getattr(op, "num_qubits", 0) or 0),
+                        "estimated_decomposed_gates": tip.get("estimated"),
+                        "upper_bound_decomposed_gates": tip.get("upper_bound"),
+                    }
+                )
+                out.append(inst)
+                continue
+            tmp = QuantumCircuit(int(op.num_qubits))
+            tmp.append(op, list(range(int(op.num_qubits))))
+            dec = tmp.decompose(reps=reps)
+            cache[key] = (int(dec.size()), dec)
+            report["expanded_unique_ops"] += 1
+
+        cost, dec = cache[key]
+        if max_dec is not None and measured_gates + cost > int(max_dec):
+            if not allow_partial:
+                report["status"] = "skipped"
+                report["limit_hit"] = "max_decomposed_gates"
+                report["elapsed_s"] = time.perf_counter() - t0
+                return oracle, report
+            partial = True
+            report["limit_hit"] = "max_decomposed_gates"
+            remaining.append(
+                {
+                    "name": str(getattr(op, "name", "")),
+                    "num_qubits": int(getattr(op, "num_qubits", 0) or 0),
+                    "estimated_decomposed_gates": cost,
+                }
+            )
+            out.append(inst)
+            continue
+
+        # 分解結果を元の量子ビットへマップ
+        qargs = list(inst.qubits)
+        mapping = {dec.qubits[i]: qargs[i] for i in range(len(qargs))}
+        for dinst in dec.data:
+            mapped_q = [mapping[q] for q in dinst.qubits]
+            out.append(dinst.operation, mapped_q)
+        measured_gates += cost
+
+    report["remaining_high_level_gates"] = remaining
+    report["elapsed_s"] = time.perf_counter() - t0
+    if partial or remaining:
+        report["status"] = "partial"
+        report["gate_count"] = {
+            "measured": None,
+            "lower_bound": measured_gates,
+            "estimated": estimate.get("gate_count_estimated"),
+            "upper_bound": estimate.get("gate_count_upper_bound"),
+        }
+        report["depth"] = {
+            "measured": None,
+            "lower_bound": int(out.depth()),
+            "upper_bound": None,
+        }
+    else:
+        report["status"] = "complete"
+        report["gate_count"] = {
+            "measured": int(out.size()),
+            "lower_bound": int(out.size()),
+            "estimated": estimate.get("gate_count_estimated"),
+            "upper_bound": estimate.get("gate_count_upper_bound"),
+        }
+        report["depth"] = {
+            "measured": int(out.depth()),
+            "lower_bound": int(out.depth()),
+            "upper_bound": None,
+        }
+    return out, report
+
+
 def _finalize_qiskit_result(
     spec: BooleanOracleSpec,
     oracle: Any,
@@ -404,6 +713,7 @@ def _finalize_qiskit_result(
     t0: float,
     peak_memory: Optional[int],
     decompose_fn: Any = None,
+    budget: Optional[ResourceBudget] = None,
 ) -> OracleSynthesisResult:
     from qiskit import QuantumCircuit
 
@@ -423,27 +733,62 @@ def _finalize_qiskit_result(
         or "oracle" in str(getattr(inst.operation, "name", "")).lower()
     )
 
-    # 大規模回路の深い decompose は指数的に重いため、閾値超ではスキップし
-    # decomposed 指標を not_available 相当（None）として残す。
-    _MAX_DECOMPOSE_LOGICAL_GATES = 400
-    _MAX_DECOMPOSE_QUBITS = 40
+    limits = _resolve_decompose_limits(budget)
     skip_decompose = False
+    decomposition_report: Dict[str, Any]
+    pre_est = _estimate_circuit_decompose_resources(oracle)
+
     if decompose_fn is not None:
-        oracle_dec = decompose_fn(oracle)
-        decomposed_gate_count = int(oracle_dec.size())
-        decomposed_depth = int(oracle_dec.depth())
-        n1, n2 = _count_decomposed_1q_2q(oracle_dec)
-    elif logical_gate_count > _MAX_DECOMPOSE_LOGICAL_GATES or total > _MAX_DECOMPOSE_QUBITS:
-        skip_decompose = True
-        oracle_dec = oracle
-        decomposed_gate_count = None
-        decomposed_depth = None
-        n1, n2 = None, None
+        # HLS 経路: 事前上界超過なら展開スキップ（部分展開は文脈依存のため行わない）
+        ub = pre_est.get("gate_count_upper_bound")
+        max_dec = limits.get("max_decomposed_gates")
+        if max_dec is not None and ub is not None and int(ub) > int(max_dec):
+            skip_decompose = True
+            oracle_dec = oracle
+            decomposed_gate_count = None
+            decomposed_depth = None
+            n1, n2 = None, None
+            decomposition_report = {
+                "status": "skipped",
+                "limit_hit": "max_decomposed_gates_upper_bound",
+                "pre_estimate": pre_est,
+                "note": "hls_path_skip_only",
+            }
+        else:
+            oracle_dec = decompose_fn(oracle)
+            decomposed_gate_count = int(oracle_dec.size())
+            decomposed_depth = int(oracle_dec.depth())
+            n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+            decomposition_report = {
+                "status": "complete",
+                "limit_hit": None,
+                "pre_estimate": pre_est,
+                "note": "hls_full_decompose",
+            }
     else:
-        oracle_dec = oracle.decompose(reps=6)
-        decomposed_gate_count = int(oracle_dec.size())
-        decomposed_depth = int(oracle_dec.depth())
-        n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+        oracle_dec, decomposition_report = _decompose_qiskit_bounded(
+            oracle, limits=limits, reps=6
+        )
+        status = decomposition_report.get("status")
+        if status == "complete":
+            decomposed_gate_count = int(oracle_dec.size())
+            decomposed_depth = int(oracle_dec.depth())
+            n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+        else:
+            skip_decompose = status == "skipped"
+            # partial/skipped: measured decomposed は None（下限・見積は別キー）
+            decomposed_gate_count = None
+            decomposed_depth = None
+            n1, n2 = None, None
+
+    gate_est = (decomposition_report.get("gate_count") or {})
+    if not gate_est:
+        gate_est = {
+            "measured": decomposed_gate_count,
+            "estimated": pre_est.get("gate_count_estimated"),
+            "upper_bound": pre_est.get("gate_count_upper_bound"),
+            "lower_bound": None,
+        }
 
     if include_state_prep:
         a_qc = QuantumCircuit(total, name="A_structural")
@@ -472,17 +817,23 @@ def _finalize_qiskit_result(
         "oracle_logical_depth": logical_depth,
         "oracle_decomposed_gate_count": decomposed_gate_count,
         "oracle_decomposed_depth": decomposed_depth,
+        "oracle_decomposed_gate_count_estimated": gate_est.get("estimated"),
+        "oracle_decomposed_gate_count_upper_bound": gate_est.get("upper_bound"),
+        "oracle_decomposed_gate_count_lower_bound": gate_est.get("lower_bound"),
+        "oracle_decomposed_depth_lower_bound": (decomposition_report.get("depth") or {}).get(
+            "lower_bound"
+        ),
         "decomposed_1q_gate_count": n1,
         "decomposed_2q_gate_count": n2,
         "multi_controlled_gate_count": mcx_count,
-        "decompose_skipped": bool(skip_decompose),
+        "decompose_skipped": bool(skip_decompose) or decomposition_report.get("status") == "skipped",
         "decompose_skip_reason": (
-            f"logical_gates={logical_gate_count} or qubits={total} exceeded "
-            f"safe decompose thresholds "
-            f"(gates<= {_MAX_DECOMPOSE_LOGICAL_GATES}, qubits<= {_MAX_DECOMPOSE_QUBITS})"
-            if skip_decompose
+            f"bounded_decompose status={decomposition_report.get('status')} "
+            f"limit_hit={decomposition_report.get('limit_hit')}"
+            if decomposition_report.get("status") in ("skipped", "partial")
             else None
         ),
+        "decomposition_report": decomposition_report,
         "total_a_gate_count": total_gate_count,
         "total_a_depth": total_depth,
         "oracle_construction": meta.get("oracle_construction", "reversible_cnf_structural"),
@@ -497,10 +848,12 @@ def _finalize_qiskit_result(
         "sdk_primitive": meta.get("sdk_primitive"),
         "boolean_expression": meta.get("boolean_expression"),
         "cardinality_synthesis": meta.get("cardinality_synthesis"),
+        "comparator_strategy": meta.get("comparator_strategy"),
         "ancilla_kind": meta.get("ancilla_kind"),
         "layout": meta.get("layout"),
         "search_space_qubits": meta.get("search_space_qubits", n),
         "effective_cnf_clauses": meta.get("effective_cnf_clauses"),
+        "synthesis_provenance": meta.get("synthesis_provenance"),
     }
     syn_tmp = OracleSynthesisResult(
         sdk="qiskit",
@@ -565,6 +918,7 @@ def synthesize_reversible_cnf_qiskit(
                     include_state_prep=include_state_prep,
                     t0=t0,
                     peak_memory=_peak_memory_snapshot_stop(mem_started),
+                    budget=budget,
                 )
                 if force_structural:
                     result.resources["cardinality_synthesis"] = (
@@ -615,6 +969,7 @@ def synthesize_reversible_cnf_qiskit(
                     include_state_prep=include_state_prep,
                     t0=t0,
                     peak_memory=_peak_memory_snapshot_stop(mem_started),
+                    budget=budget,
                 )
                 if force_structural:
                     result.resources["cardinality_synthesis"] = (
@@ -637,6 +992,7 @@ def synthesize_reversible_cnf_qiskit(
                     t0=t0,
                     peak_memory=_peak_memory_snapshot_stop(mem_started),
                     decompose_fn=decompose_fn,
+                    budget=budget,
                 )
             else:  # pragma: no cover
                 raise ValueError(f"Unhandled strategy {strategy!r}")

@@ -363,13 +363,25 @@ class GroverSearchProblem(QdProblem):
                 "total_qubits": int(syn.total_qubits),
             }
             res = syn.resources
+
+            def _int_or(primary: Any, fallback: Any, default: int = 0) -> int:
+                """decomposed が None（skip/partial）のとき logical へ落ち、int(None) を避ける。"""
+                val = res.get(primary, res.get(fallback, default))
+                if val is None:
+                    val = res.get(fallback, default)
+                if val is None:
+                    return int(default)
+                return int(val)
+
             cost = self._cost_info(
-                oracle_gate_count=int(
-                    res.get("oracle_decomposed_gate_count", res.get("oracle_logical_gate_count", 0))
+                oracle_gate_count=_int_or(
+                    "oracle_decomposed_gate_count", "oracle_logical_gate_count", 0
                 ),
-                oracle_depth=int(res.get("oracle_decomposed_depth", res.get("oracle_logical_depth", 0) or 0)),
-                total_a_gate_count=int(res.get("total_a_gate_count", 0)),
-                total_a_depth=int(res.get("total_a_depth", 0)),
+                oracle_depth=_int_or(
+                    "oracle_decomposed_depth", "oracle_logical_depth", 0
+                ),
+                total_a_gate_count=int(res.get("total_a_gate_count", 0) or 0),
+                total_a_depth=int(res.get("total_a_depth", 0) or 0),
                 gate_basis=list(res.get("gate_basis") or []),
                 sdk="qiskit",
                 oracle_construction=str(
@@ -462,11 +474,24 @@ class GroverSearchProblem(QdProblem):
                 "total_qubits": int(syn.total_qubits),
             }
             res = syn.resources
+
+            def _int_or_pl(primary: str, fallback: str, default: int = 0) -> int:
+                val = res.get(primary, res.get(fallback, default))
+                if val is None:
+                    val = res.get(fallback, default)
+                if val is None:
+                    return int(default)
+                return int(val)
+
             cost = self._cost_info(
-                oracle_gate_count=int(res.get("oracle_decomposed_gate_count", 0)),
-                oracle_depth=int(res.get("oracle_decomposed_depth") or 0),
-                total_a_gate_count=int(res.get("total_a_gate_count", 0)),
-                total_a_depth=int(res.get("total_a_depth", 0)),
+                oracle_gate_count=_int_or_pl(
+                    "oracle_decomposed_gate_count", "oracle_logical_gate_count", 0
+                ),
+                oracle_depth=_int_or_pl(
+                    "oracle_decomposed_depth", "oracle_logical_depth", 0
+                ),
+                total_a_gate_count=int(res.get("total_a_gate_count", 0) or 0),
+                total_a_depth=int(res.get("total_a_depth", 0) or 0),
                 gate_basis=list(res.get("gate_basis") or []),
                 sdk="pennylane",
                 oracle_construction=str(

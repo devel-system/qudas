@@ -13,7 +13,25 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.24 / v0.3.25 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.25 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.25] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Bounded Decomposition**: 命令単位キャッシュ展開、上限超過時の partial/skipped
+- **Resource Estimation**: `*_estimated` / `*_upper_bound` / `*_lower_bound`（実測と分離）
+- **ResourceBudget**: `require_verified_resources` / `reject_unknown_resources` /
+  `allow_partial_decompose` / `decompose_max_*`
+- `STATUS_UPPER_BOUND`、`decomposition_report`
+- サンプル: `enterprise_27_cardinality_comparator_resources.py`,
+  `research_27_bounded_resource_contract.py`
+
+### Fixed
+- Grover が decomposed=`None` のとき `int(None)` で落ちる問題
+
+### Changed
+- 未計測を 0 埋め・予算内成功扱いしない方針を強化
 
 ---
 

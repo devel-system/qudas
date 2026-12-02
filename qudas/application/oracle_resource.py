@@ -74,6 +74,14 @@ class ResourceBudget:
     max_compiled_depth: Optional[int] = None
     max_compilation_time: Optional[float] = None
     measure_compiled: bool = False
+    # v0.3.25: 検証・境界付き分解
+    require_verified_resources: bool = False
+    reject_unknown_resources: bool = False
+    allow_partial_decompose: bool = True
+    decompose_max_logical_gates: Optional[int] = None
+    decompose_max_qubits: Optional[int] = None
+    decompose_max_time_s: Optional[float] = None
+    decompose_max_memory_bytes: Optional[int] = None
 
     def __post_init__(self) -> None:
         from .resource_contract import normalize_resource_stage
@@ -93,6 +101,9 @@ class ResourceBudget:
             "max_total_qubits",
             "max_decomposed_gates",
             "max_compiled_depth",
+            "decompose_max_logical_gates",
+            "decompose_max_qubits",
+            "decompose_max_memory_bytes",
         ):
             val = getattr(self, name)
             if val is not None:
@@ -108,6 +119,15 @@ class ResourceBudget:
                 ) from exc
             if self.max_compilation_time < 0:
                 raise ValueError("max_compilation_time must be >= 0")
+        if self.decompose_max_time_s is not None:
+            try:
+                self.decompose_max_time_s = float(self.decompose_max_time_s)
+            except Exception as exc:  # noqa: BLE001
+                raise ValueError(
+                    f"decompose_max_time_s must be a float or None, got {self.decompose_max_time_s!r}"
+                ) from exc
+            if self.decompose_max_time_s < 0:
+                raise ValueError("decompose_max_time_s must be >= 0")
         if self.preferred_backend is not None:
             self.preferred_backend = str(self.preferred_backend).strip().lower()
         if self.target_backend is not None:
@@ -115,6 +135,9 @@ class ResourceBudget:
         if self.target_basis is not None:
             self.target_basis = tuple(str(x) for x in self.target_basis)
         self.measure_compiled = bool(self.measure_compiled)
+        self.require_verified_resources = bool(self.require_verified_resources)
+        self.reject_unknown_resources = bool(self.reject_unknown_resources)
+        self.allow_partial_decompose = bool(self.allow_partial_decompose)
         # 互換エイリアス: max_total_qubits 未指定時は max_qubits を総量子ビット上限とみなす
         if self.max_total_qubits is None and self.max_qubits is not None:
             self.max_total_qubits = self.max_qubits
@@ -135,6 +158,13 @@ class ResourceBudget:
             "max_compiled_depth": self.max_compiled_depth,
             "max_compilation_time": self.max_compilation_time,
             "measure_compiled": self.measure_compiled,
+            "require_verified_resources": self.require_verified_resources,
+            "reject_unknown_resources": self.reject_unknown_resources,
+            "allow_partial_decompose": self.allow_partial_decompose,
+            "decompose_max_logical_gates": self.decompose_max_logical_gates,
+            "decompose_max_qubits": self.decompose_max_qubits,
+            "decompose_max_time_s": self.decompose_max_time_s,
+            "decompose_max_memory_bytes": self.decompose_max_memory_bytes,
         }
 
     @classmethod
@@ -159,6 +189,13 @@ class ResourceBudget:
             max_compiled_depth=data.get("max_compiled_depth"),
             max_compilation_time=data.get("max_compilation_time"),
             measure_compiled=bool(data.get("measure_compiled", False)),
+            require_verified_resources=bool(data.get("require_verified_resources", False)),
+            reject_unknown_resources=bool(data.get("reject_unknown_resources", False)),
+            allow_partial_decompose=bool(data.get("allow_partial_decompose", True)),
+            decompose_max_logical_gates=data.get("decompose_max_logical_gates"),
+            decompose_max_qubits=data.get("decompose_max_qubits"),
+            decompose_max_time_s=data.get("decompose_max_time_s"),
+            decompose_max_memory_bytes=data.get("decompose_max_memory_bytes"),
         )
 
 
@@ -311,10 +348,43 @@ def check_resources_against_budget(
         # decomposed (default)
         depth = resources.get("oracle_decomposed_depth")
         gates = resources.get("oracle_decomposed_gate_count")
+        used_logical_fallback = False
         if depth is None:
             depth = resources.get("oracle_logical_depth")
+            used_logical_fallback = True
         if gates is None:
             gates = resources.get("oracle_logical_gate_count")
+            used_logical_fallback = True
+        # 上界が確定的に超過なら、未展開でも拒否
+        ub = resources.get("oracle_decomposed_gate_count_upper_bound")
+        if (
+            budget.max_decomposed_gates is not None
+            and ub is not None
+            and int(ub) > int(budget.max_decomposed_gates)
+        ):
+            violations.append(
+                f"decomposed_gate_count_upper_bound={ub} > "
+                f"max_decomposed_gates={budget.max_decomposed_gates} "
+                "(rejected before/without treating estimate as measured)"
+            )
+        if budget.require_verified_resources and resources.get("oracle_decomposed_gate_count") is None:
+            violations.append(
+                "require_verified_resources=True but decomposed gate count was not measured"
+            )
+        if budget.reject_unknown_resources and resources.get("oracle_decomposed_gate_count") is None:
+            if budget.max_decomposed_gates is not None or budget.max_gate_count is not None:
+                violations.append(
+                    "reject_unknown_resources=True: decomposed resources are unknown "
+                    "while a gate limit is set"
+                )
+        if used_logical_fallback and (
+            budget.max_decomposed_gates is not None or budget.require_verified_resources
+        ):
+            resources.setdefault("budget_check_notes", [])
+            if isinstance(resources["budget_check_notes"], list):
+                resources["budget_check_notes"].append(
+                    "decomposed metrics missing; logical fallback used for legacy budget check"
+                )
 
     max_q = budget.max_total_qubits if budget.max_total_qubits is not None else budget.max_qubits
     if max_q is not None and total_q is not None and int(total_q) > max_q:
