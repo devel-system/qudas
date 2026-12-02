@@ -13,7 +13,22 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.22 / v0.3.23 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.24 / v0.3.25 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.24] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Reversible Constant Comparator**（`comparator_strategy`）:
+  - `direct`（既定）: 定数 \(k\) との可逆加算キャリー比較（OR-of-Equality から移行）
+  - `or_of_equality` / `legacy`: 旧方式を明示選択可能
+  - 共有 compare workspace（+1 clean ancilla）
+  - `audit_comparator_strategies` / provenance（`synthesis_provenance`）
+- 境界値・古典 Hamming 独立検証・Qiskit/PennyLane 意味保存テスト
+
+### Changed
+- `at_most_k` / `at_least_k` の論理ゲート数が非自明規模で改善（ancilla +1、depth は規模依存）
+- Boolean 意味・探索空間 \(2^n\)・`cardinality_synthesis="reversible_counter"` は維持
 
 ---
 

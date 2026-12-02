@@ -22,6 +22,7 @@ from .reversible_cardinality import (
     StructuredCardinalityConstraint,
     dedupe_preserve_order,
     normalize_cardinality_synthesis,
+    normalize_comparator_strategy,
 )
 
 # 業務向けエイリアス → 内部 kind
@@ -264,6 +265,7 @@ def compile_business_problem(
     name: str = "business_constraint_problem",
     metadata: Optional[Dict[str, Any]] = None,
     cardinality_synthesis: str = CARDINALITY_SYNTHESIS_BINOMIAL,
+    comparator_strategy: Optional[str] = None,
 ) -> BooleanOracleSpec:
     """業務制約（+ 任意の追加 CNF）から ``BooleanOracleSpec`` を構築する。"""
     names = [str(x) for x in (items if items is not None else variable_names or [])]
@@ -273,6 +275,7 @@ def compile_business_problem(
         raise ValueError("items/variable_names must be unique")
 
     card_mode = normalize_cardinality_synthesis(cardinality_synthesis)
+    cmp_strategy = normalize_comparator_strategy(comparator_strategy)
     cnf_extra, normalized, structured = expand_business_constraints_to_cnf(
         constraints,
         variable_names=names,
@@ -291,6 +294,7 @@ def compile_business_problem(
             else "binomial_search_vars_only"
         ),
         "cardinality_synthesis": card_mode,
+        "comparator_strategy": cmp_strategy,
         "auxiliary_search_qubits": 0,
         "max_binomial_clauses": MAX_BINOMIAL_CLAUSES,
         "structured_cardinality_count": len(structured),
@@ -301,6 +305,7 @@ def compile_business_problem(
     }
     compilation_options: Dict[str, Any] = {
         "cardinality_synthesis": card_mode,
+        "comparator_strategy": cmp_strategy,
     }
     if structured:
         compilation_options["structured_cardinality"] = structured
@@ -311,12 +316,13 @@ def compile_business_problem(
         constraints=None,
         compilation_options=compilation_options,
         metadata={
+            **dict(metadata or {}),
             "source": "business_constraints",
             "name": name,
             "normalized_constraints": normalized,
             "structured_cardinality": structured,
             "encoding": encoding,
-            **dict(metadata or {}),
+            "comparator_strategy": cmp_strategy,
         },
     )
     return spec
@@ -333,6 +339,7 @@ def business_input_to_app_input(data: Dict[str, Any]) -> Dict[str, Any]:
     card_synth = data.get("cardinality_synthesis")
     if card_synth is None:
         card_synth = CARDINALITY_SYNTHESIS_BINOMIAL
+    cmp_strategy = data.get("comparator_strategy")
     spec = compile_business_problem(
         items=items,
         constraints=constraints,
@@ -340,6 +347,7 @@ def business_input_to_app_input(data: Dict[str, Any]) -> Dict[str, Any]:
         name=str(data.get("name", "business_constraint_problem")),
         metadata=data.get("metadata"),
         cardinality_synthesis=card_synth,
+        comparator_strategy=cmp_strategy,
     )
     payload = {
         "num_variables": spec.num_variables,
@@ -347,6 +355,7 @@ def business_input_to_app_input(data: Dict[str, Any]) -> Dict[str, Any]:
         "boolean_oracle_spec": spec.to_dict(),
         "oracle_synthesis": str(data.get("oracle_synthesis", "reversible_cnf")),
         "cardinality_synthesis": normalize_cardinality_synthesis(card_synth),
+        "comparator_strategy": normalize_comparator_strategy(cmp_strategy),
         "name": str(data.get("name", "business_constraint_search")),
     }
     if data.get("synthesis_strategy") is not None:

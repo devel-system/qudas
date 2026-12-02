@@ -42,6 +42,7 @@ from .reversible_cardinality import (
     _emit_cardinality_blocks_pennylane,
     _emit_cardinality_blocks_qiskit,
     _pl_controlled_x,
+    get_comparator_strategy_from_spec,
     get_structured_cardinality_from_spec,
     plan_cardinality_layout,
     spec_uses_reversible_cardinality,
@@ -271,7 +272,10 @@ def _build_hybrid_cnf_cardinality_oracle_qiskit(
     n = spec.num_variables
     clauses = _effective_cnf_clauses(spec)
     m = len(clauses)
-    layout = plan_cardinality_layout(n, structured, num_cnf_clauses=m)
+    cmp_strategy = get_comparator_strategy_from_spec(spec)
+    layout = plan_cardinality_layout(
+        n, structured, num_cnf_clauses=m, comparator_strategy=cmp_strategy
+    )
     total = layout.total_qubits + int(extra_workspace)
     workspace_base = layout.total_qubits
     oracle = QuantumCircuit(total, name="reversible_cnf_cardinality_oracle")
@@ -328,10 +332,15 @@ def _build_hybrid_cnf_cardinality_oracle_qiskit(
         "mcx_mode": "synth_mcx_n_clean_m15" if use_vchain else "default",
         "oracle_construction": "reversible_cnf_plus_binary_counter",
         "cardinality_synthesis": CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER,
+        "comparator_strategy": layout.comparator_strategy,
         "ancilla_kind": "clean",
         "layout": layout.to_dict(),
         "effective_cnf_clauses": m,
         "search_space_qubits": n,
+        "synthesis_provenance": {
+            "comparator_strategy": layout.comparator_strategy,
+            "compare_workspace": layout.compare_workspace,
+        },
     }
     return oracle, meta
 
@@ -898,7 +907,10 @@ def synthesize_reversible_cnf_pennylane(
         }
 
         if force_structural:
-            layout = plan_cardinality_layout(n, structured, num_cnf_clauses=m)
+            cmp_strategy = get_comparator_strategy_from_spec(spec)
+            layout = plan_cardinality_layout(
+                n, structured, num_cnf_clauses=m, comparator_strategy=cmp_strategy
+            )
             ancilla_base = layout.cnf_ancilla_base
             obj_q = layout.objective_qubit
             total = layout.total_qubits

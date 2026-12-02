@@ -84,8 +84,12 @@ from .business_constraints import (
 from .reversible_cardinality import (
     CARDINALITY_SYNTHESIS_BINOMIAL,
     CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER,
+    COMPARATOR_STRATEGY_DIRECT,
+    COMPARATOR_STRATEGY_OR_EQUALITY,
     SUPPORTED_CARDINALITY_SYNTHESIS,
+    SUPPORTED_COMPARATOR_STRATEGIES,
     audit_binomial_vs_reversible,
+    audit_comparator_strategies,
     verify_cardinality_oracle_qiskit,
 )
 from .classical_sat import classical_sat_baseline, compare_quantum_and_classical
@@ -157,7 +161,11 @@ __all__ = [
     "CARDINALITY_SYNTHESIS_BINOMIAL",
     "CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER",
     "SUPPORTED_CARDINALITY_SYNTHESIS",
+    "COMPARATOR_STRATEGY_DIRECT",
+    "COMPARATOR_STRATEGY_OR_EQUALITY",
+    "SUPPORTED_COMPARATOR_STRATEGIES",
     "audit_binomial_vs_reversible",
+    "audit_comparator_strategies",
     "verify_cardinality_oracle_qiskit",
     "classical_sat_baseline",
     "compare_quantum_and_classical",

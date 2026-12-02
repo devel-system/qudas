@@ -483,6 +483,7 @@ class BooleanFeasibilitySearch:
         synthesis_strategy: Optional[str] = None,
         resource_budget: Optional[Dict[str, Any]] = None,
         cardinality_synthesis: Optional[str] = None,
+        comparator_strategy: Optional[str] = None,
         name: str = "boolean_feasibility_search",
     ) -> None:
         self.adapter = BooleanFeasibilitySearchAdapter()
@@ -502,6 +503,7 @@ class BooleanFeasibilitySearch:
                     "synthesis_strategy": synthesis_strategy,
                     "resource_budget": resource_budget,
                     "cardinality_synthesis": cardinality_synthesis,
+                    "comparator_strategy": comparator_strategy,
                     "marked_count": marked_count,
                     "classical_baseline": classical_baseline,
                 }
