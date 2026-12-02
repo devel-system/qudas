@@ -13,7 +13,17 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.17 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.18+ を整備。審査完了まで未公開）
+
+---
+
+## [0.3.18] - 2026-04-02 (local checkpoint, unpublished)
+### Added
+- **Structural Reversible CNF Oracle** (`BooleanOracleSpec`, `reversible_oracle`):
+  - CNF 構造から可逆 \(U_f\) を合成（合成時の \(2^n\) 全列挙を禁止・`EnumerationGuard` で検証）
+  - Qiskit / PennyLane 相互運用、位相 Oracle、資源メトリクス（ancilla / gate / depth / 構築時間）
+- **Grover / BBHT 統合**: `oracle_synthesis="reversible_cnf"`（既定の truth_table は後方互換）
+- **文書**: `docs/architecture/structural-reversible-oracle.md`
 
 ---
 
