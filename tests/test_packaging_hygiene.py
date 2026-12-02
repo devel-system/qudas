@@ -22,6 +22,23 @@ def _is_forbidden(name: str) -> bool:
         return True
     if normalized.endswith(".env") and not normalized.endswith(".env.example"):
         return True
+    # 生成済み Sphinx HTML / 過去バージョンのビルド成果物
+    if "sphinx_docs/build" in normalized or "/.doctrees/" in normalized:
+        return True
+    for ver in (
+        "docs/v0.1/",
+        "docs/v0.2/",
+        "docs/v0.2.1/",
+        "docs/v0.2.2/",
+        "docs/v0.2.5/",
+        "docs/v0.2.6/",
+        "docs/v0.3.0/",
+        "docs/latest/",
+    ):
+        if ver in normalized:
+            return True
+    if normalized.endswith(".html") and "/docs/" in normalized:
+        return True
     return False
 
 
