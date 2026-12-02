@@ -107,7 +107,36 @@ $$\Pr\!\big(\forall t \le \tau,\; a \in [a_{\min,t}, a_{\max,t}]\big) \ge 1 - \a
 
 ---
 
-## 5. 参考文献
+## 5. v0.3.14 独立再監査（実装 ↔ 主張の一致）
+
+v0.3.14 では、既存テストが通ること自体ではなく、**主張する被覆保証と更新規則の一致**を独立に再確認した。
+
+### 5.1 確認できたこと（理想無雑音回路モデル）
+
+1. Jeffreys 混合超マルチンゲール \(M_n(p)\) の対数評価と、CS 端点の二分法が、独立再計算した \(\log M_n(p) < \log(1/\alpha)\) と一致する。
+2. \(S_n=0\) / \(S_n=n\) 境界で \(p_{\mathrm{lo}}=0\) / \(p_{\mathrm{hi}}=1\) を含み、Ville の不等式の適用前提（非負マルチンゲール）を破らない。
+3. `epoch_budget` の実装式が §2.3 の確定的上限と一致し、`alpha_per_epoch * epoch_budget = alpha` が実行時に保存される。
+4. `distinct_k_epochs_used >= epoch_budget` 以降の新規 \(k\) 遷移禁止により、Bonferroni 和事象の前提 \(E_{\mathrm{used}} \le E_{\mathrm{budget}}\) が実行時不変条件として維持される。
+5. `overall_coverage_guaranteed=True` は `martingale_cs` または `execution_mode="exact"` に限り、レガシー CP では `False` のまま。
+6. `target_epsilon_achieved=False`（予算不足）でも被覆保証フラグを落とさない設計は、§3 の「精度到達は非保証」と一致する。
+
+### 5.2 区別して扱うべき主張
+
+| 種別 | 内容 |
+|---|---|
+| 理想無雑音で証明できる保証 | 上記の同時被覆 \(\ge 1-\alpha\)（条件付きベルヌーイ独立性前提） |
+| 独立数値で確認できる性質 | CS 端点と \(\log M_n\) の一致、epoch 予算式、alpha 配分恒等式 |
+| Monte Carlo の経験被覆 | 有限試行の経験値であり、証明の代替ではない |
+| 実ハードウェアでは未保証 | ゲート誤り・読み出しバイアス・相関ノイズ下の Bernoulli モデル破綻 |
+
+### 5.3 今回の結論
+
+実装された更新規則と文書化された証明スケッチは一致しており、v0.3.14 時点で信頼区間計算の根本修正は不要と判断した。
+追加の回帰は `tests/test_v0314_reliability.py` に配置する。
+
+---
+
+## 6. 参考文献
 
 1. Grinko, D., Gacon, J., Zoufal, C., & Woerner, S. (2021). *Iterative Quantum Amplitude Estimation*. npj Quantum Information, 7, 52.
 2. Ville, J. (1939). *Étude critique de la notion de collectif*. Gauthier-Villars, Paris.
