@@ -13,7 +13,15 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.18+ を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.19 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.19] - 2026-04-02 (local checkpoint, unpublished)
+### Added
+- **Practical Constraint Search**: Application 入力の業務制約・古典 Baseline・量子/古典比較メトリクス
+- **classical_sat**: brute_force / dpll_like（高度 CDCL とは区別）。同一 BooleanOracleSpec を共有
+- **企業サンプル / テスト**: `enterprise_22_structural_oracle_search.py`, `tests/test_v0319_practical_search.py`
 
 ---
 
