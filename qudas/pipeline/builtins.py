@@ -419,6 +419,49 @@ class PassthroughStep(QdBaseStep):
         return X
 
 
+@register_builtin("qudas.application.var_cvar")
+class VarCVaRStep(OptimizerStep):
+    """離散支持上の保証付き VaR/CVaR を宣言的パラメータで実行する Pipeline Step。"""
+
+    def __init__(
+        self,
+        algorithm_id: str = "qae.iterative",
+        algorithm_params: Optional[Dict[str, Any]] = None,
+        alpha: float = 0.95,
+        delta: float = 0.05,
+        adapter_id: str = "probability.risk_estimation",
+        **extra: Any,
+    ) -> None:
+        super().__init__()
+        self.algorithm_id = str(algorithm_id)
+        self.algorithm_params = dict(algorithm_params or {})
+        self.alpha = float(alpha)
+        self.delta = float(delta)
+        self.adapter_id = str(adapter_id)
+        self.extra = dict(extra)
+
+    def optimize(self, X=None, y=None):
+        from qudas.application import get_application_adapter
+        from qudas.algorithms.base import ALGORITHM_CLASS_REGISTRY
+
+        candidate = X.data if isinstance(X, ArtifactBase) else X
+        if not isinstance(candidate, dict):
+            raise RuntimeError("var_cvar step expects an application input dict")
+        app_input = dict(candidate)
+        app_input["mode"] = "var_cvar"
+        app_input.setdefault("domain", "var_cvar_risk")
+        app_input["alpha"] = float(app_input.get("alpha", self.alpha))
+        app_input["delta"] = float(app_input.get("delta", self.delta))
+        adapter = get_application_adapter(self.adapter_id)
+        alg_cls = ALGORITHM_CLASS_REGISTRY.get(self.algorithm_id)
+        if alg_cls is None:
+            return adapter.execute(
+                app_input, algorithm=self.algorithm_id, **self.algorithm_params
+            )
+        alg = alg_cls(**self.algorithm_params)
+        return adapter.execute(app_input, algorithm=alg)
+
+
 @register_builtin("qudas.application.threshold_project")
 class ThresholdProjectStep(OptimizerStep):
     """multi_threshold 入力から単一閾値 ``threshold_exceedance`` 入力へ射影する。

@@ -7,11 +7,14 @@
 - 離散確率分布上の期待損失推定 (`domain="expected_loss"`)
 - 閾値超過確率 (`mode="threshold_exceedance"` / `domain="threshold_exceedance"`)
 - 複数閾値のリスク評価 (`mode="multi_threshold"` / `domain="multi_threshold_risk"`)
+- 離散支持上の VaR / CVaR (`mode="var_cvar"` / `domain="var_cvar_risk"`)
 
 設計上の注意:
 - 内部では共通 `AmplitudeEstimationProblem` + `IterativeAmplitudeEstimation` + 共通 Pipeline を再利用する。
-- VaR / CVaR は未実装であり、出力の `unsupported_metrics` に明示する。
-  分位点逆探索を含む同時被覆保証が未解決なため、公開 API へ追加しない。
+- VaR / CVaR は離散有限支持・事前固定格子上の Bonferroni 同時被覆が導ける範囲でのみ
+  保証付き区間を返す（詳細: ``docs/architecture/var-cvar-certified-estimation.md``）。
+  適応的閾値選択は保証外。CVaR は Rockafellar–Uryasev の min g であり
+  ``E[L|L>VaR]`` とは一般に一致しない。
 - 複数閾値は Parallel Sub-Pipeline + Join + Aggregate として `QdPipelineModel` に保存可能。
   同時被覆は事前確定の有限閾値集合への Bonferroni 配分を基本とし、
   単一 IQAE の 95% 保証を multi-threshold 全体の 95% として主張しない。
@@ -43,6 +46,7 @@ from .risk_multi_threshold import (
     failed_threshold_row,
     threshold_row_from_single_output,
 )
+from .risk_var_cvar import execute_var_cvar
 
 SUPPORTED_RISK_DOMAINS = (
     "failure_probability",
@@ -52,6 +56,7 @@ SUPPORTED_RISK_DOMAINS = (
     "custom_discrete_event",
     "threshold_exceedance",
     "multi_threshold_risk",
+    "var_cvar_risk",
 )
 
 SUPPORTED_RISK_MODES = (
@@ -59,8 +64,11 @@ SUPPORTED_RISK_MODES = (
     "expected_loss",
     "threshold_exceedance",
     "multi_threshold",
+    "var_cvar",
 )
 
+# multi_threshold / 単一振幅モードでは VaR/CVaR を未対応として明示。
+# var_cvar モードでは保証範囲内で返すため空リストにする。
 _UNSUPPORTED_METRICS = ["VaR", "CVaR"]
 
 
@@ -89,7 +97,7 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
 
     adapter_id: str = "probability.risk_estimation"
     problem_id: str = "amplitude_estimation"
-    schema_version: str = "1.1.0"
+    schema_version: str = "1.2.0"
     category: str = "probability_estimation"
     problem_data_kind: str = "amplitude_estimation_problem"
     required_problem_attrs: Tuple[str, ...] = (
@@ -127,6 +135,8 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 "thresholds": {"type": "array", "items": {"type": "number"}},
                 "value_field": {"type": "string"},
                 "alpha_allocation": {"type": "string"},
+                "alpha": {"type": "number"},
+                "delta": {"type": "number"},
             },
         }
 
@@ -161,6 +171,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 "thresholds": {"type": ["array", "null"]},
                 "threshold_results": {"type": ["array", "null"]},
                 "simultaneous_coverage": {"type": ["object", "null"]},
+                "var": {"type": ["object", "null"]},
+                "cvar": {"type": ["object", "null"]},
+                "classical_exact": {"type": ["object", "null"]},
+                "alpha": {"type": ["number", "null"]},
+                "delta": {"type": ["number", "null"]},
                 "estimated_expected_loss": {"type": ["number", "null"]},
                 "expected_loss_ci": {"type": ["array", "null"]},
                 "exact_expected_loss": {"type": ["number", "null"]},
@@ -183,6 +198,8 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         if explicit is not None:
             return str(explicit)
         domain = str(app_input.get("domain", "custom_discrete_event"))
+        if domain == "var_cvar_risk":
+            return "var_cvar"
         if domain == "multi_threshold_risk" or app_input.get("thresholds") is not None:
             return "multi_threshold"
         if domain == "threshold_exceedance" or app_input.get("threshold") is not None:
@@ -259,6 +276,25 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                     errors.append(
                         f"alpha_allocation must be 'bonferroni' or 'none', got {alloc!r}"
                     )
+        elif mode == "var_cvar":
+            value_field = _resolve_value_field(app_input, outcomes)
+            for idx, item in enumerate(outcomes):
+                try:
+                    val = _outcome_value(item, value_field)
+                except KeyError:
+                    errors.append(
+                        f"outcomes[{idx}] missing '{value_field}' (or loss/value) for var_cvar"
+                    )
+                    continue
+                if not math.isfinite(val):
+                    errors.append(f"outcomes[{idx}].{value_field} must be finite number")
+            alpha = app_input.get("alpha", 0.95)
+            if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not (0.0 < float(alpha) < 1.0):
+                errors.append("var_cvar mode requires alpha in (0, 1)")
+            if "delta" in app_input:
+                delta = app_input.get("delta")
+                if isinstance(delta, bool) or not isinstance(delta, (int, float)) or not (0.0 < float(delta) < 1.0):
+                    errors.append("var_cvar mode requires delta in (0, 1) when provided")
         else:
             if not any("is_event" in item for item in outcomes):
                 errors.append("event_probability mode requires 'is_event' boolean on outcomes")
@@ -309,6 +345,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 "multi_threshold mode cannot build a single AmplitudeEstimationProblem; "
                 "use build_pipeline_model() (Parallel Sub-Pipelines) or "
                 "solve_multi_threshold() / execute_multi_threshold()"
+            )
+        if mode == "var_cvar":
+            raise ApplicationValidationError(
+                "var_cvar mode cannot build a single AmplitudeEstimationProblem; "
+                "use ProbabilityEstimation.solve() which runs the certified VaR/CVaR procedure"
             )
 
         if mode == "expected_loss":
@@ -394,6 +435,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             "thresholds": None,
             "threshold_results": None,
             "simultaneous_coverage": None,
+            "var": None,
+            "cvar": None,
+            "classical_exact": None,
+            "alpha": None,
+            "delta": None,
             "estimated_expected_loss": (
                 float(sol["estimated_expected_value"])
                 if sol.get("estimated_expected_value") is not None
@@ -425,8 +471,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         **params: Any,
     ) -> Dict[str, Any]:
         self.assert_valid_input(app_input)
-        if self._resolve_mode(app_input) == "multi_threshold":
+        mode = self._resolve_mode(app_input)
+        if mode == "multi_threshold":
             return self.execute_multi_threshold(app_input, algorithm=algorithm, **params)
+        if mode == "var_cvar":
+            return execute_var_cvar(self, app_input, algorithm=algorithm, **params)
         return super().execute(app_input, algorithm=algorithm, **params)
 
     def build_pipeline_model(
@@ -553,6 +602,8 @@ class ProbabilityEstimation:
         thresholds: Optional[Sequence[float]] = None,
         value_field: Optional[str] = None,
         alpha_allocation: str = "bonferroni",
+        alpha: Optional[float] = None,
+        delta: Optional[float] = None,
     ) -> None:
         self.adapter = ProbabilityEstimationAdapter()
         self.app_input: Dict[str, Any] = {
@@ -569,6 +620,10 @@ class ProbabilityEstimation:
             self.app_input["thresholds"] = [float(t) for t in thresholds]
         if value_field is not None:
             self.app_input["value_field"] = str(value_field)
+        if alpha is not None:
+            self.app_input["alpha"] = float(alpha)
+        if delta is not None:
+            self.app_input["delta"] = float(delta)
         self.adapter.assert_valid_input(self.app_input)
 
     def to_problem(self) -> AmplitudeEstimationProblem:
@@ -580,7 +635,8 @@ class ProbabilityEstimation:
         **algorithm_params: Any,
     ) -> Any:
         """単一閾値は 3 ノード Pipeline、複数閾値は Parallel Sub-Pipeline を返す。"""
-        if self.adapter._resolve_mode(self.app_input) == "multi_threshold":
+        mode = self.adapter._resolve_mode(self.app_input)
+        if mode == "multi_threshold":
             eff_alg: Union[QdAlgorithm, str, None]
             if algorithm is not None:
                 eff_alg = algorithm
@@ -591,6 +647,8 @@ class ProbabilityEstimation:
             return self.adapter.build_pipeline_model(
                 eff_alg, app_input=self.app_input
             )
+        if mode == "var_cvar":
+            return self._build_var_cvar_pipeline_model(algorithm, **algorithm_params)
         eff_alg = (
             algorithm
             if algorithm is not None
@@ -599,6 +657,79 @@ class ProbabilityEstimation:
             else "qae.iterative"
         )
         return self.adapter.build_pipeline_model(eff_alg)
+
+    def _build_var_cvar_pipeline_model(
+        self,
+        algorithm: Union[QdAlgorithm, str, None] = None,
+        **algorithm_params: Any,
+    ) -> Any:
+        """宣言的 ``qudas.application.var_cvar`` 単一ノード Pipeline を構築する。"""
+        import sys
+
+        import qudas
+        from qudas.core.contract import IOLayer
+        from qudas.model.provenance import collect_execution_environment
+        from qudas.model.schema import SCHEMA_VERSION
+        from qudas.pipeline.model import ControlFlowSpec, QdPipelineModel
+
+        if isinstance(algorithm, QdAlgorithm):
+            alg_id = algorithm.algorithm_id
+            merged = algorithm.get_parameters()
+            deps = ["qudas", "scipy"] + list(algorithm.required_dependencies)
+        else:
+            alg_id = str(algorithm or "qae.iterative")
+            merged = dict(algorithm_params)
+            deps = ["qudas", "scipy"]
+            if merged.get("backend") == "pennylane":
+                deps.append("pennylane")
+            else:
+                deps.extend(["qiskit", "qiskit-aer"])
+
+        alpha = float(self.app_input.get("alpha", 0.95))
+        delta = float(self.app_input.get("delta", 0.05))
+        env_info = collect_execution_environment(deps)
+        model = QdPipelineModel(
+            name=f"probability_var_cvar_{alg_id}",
+            control_flow=ControlFlowSpec(kind="graph"),
+            input_schema=self.adapter.input_contract.to_schema_dict(),
+            output_schema=self.adapter.output_contract.to_schema_dict(),
+            dependencies=deps,
+            execution_requirements={
+                "python": ">=3.8",
+                "saved_with_python": (
+                    f"{sys.version_info.major}.{sys.version_info.minor}."
+                    f"{sys.version_info.micro}"
+                ),
+                "qudas_version": qudas.__version__,
+                "schema_version": self.adapter.schema_version,
+                "model_schema_version": SCHEMA_VERSION,
+                "mode": "var_cvar",
+                "alpha": alpha,
+                "delta": delta,
+                "dependency_versions": env_info["packages"],
+            },
+            metadata={
+                "adapter_id": self.adapter.adapter_id,
+                "mode": "var_cvar",
+                "three_layer_io": True,
+            },
+            parameters={"alpha": alpha, "delta": delta},
+        )
+        model.add_node(
+            "var_cvar",
+            "qudas.application.var_cvar",
+            parameters={
+                "algorithm_id": alg_id,
+                "algorithm_params": merged,
+                "alpha": alpha,
+                "delta": delta,
+                "adapter_id": self.adapter.adapter_id,
+            },
+            input_contract=self.adapter.input_contract,
+            output_contract=self.adapter.output_contract,
+            metadata={"layer": IOLayer.APPLICATION.value, "mode": "var_cvar"},
+        )
+        return model
 
     def solve(
         self,
