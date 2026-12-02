@@ -229,11 +229,11 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "supported_backends": ["qiskit", "pennylane"],
         "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits", "circuit_depth", "shots"],
         "constraints_and_limitations": [
-            "Search over an explicit marked-state oracle with up to 12 state qubits (+1 flag qubit); P_k = sin^2((2k+1)*theta), sin^2(theta)=M/N.",
+            "Search over marked-state or structurally synthesized CNF oracles (up to 12 state qubits + clause ancillas + 1 flag).",
             "solution_count='known' (default) selects optimal k from M; solution_count='unknown' runs BBHT without using M for iteration choice.",
             "Oracle applications per circuit are 2k+1 (flag-qubit construction reusing the IQAE Grover operator).",
             "M=0 / BBHT budget exhaustion returns found=False without proving unsatisfiability; M=N is trivially satisfied.",
-            "No quantum advantage is claimed: marked states are enumerated classically to compile the oracle; O(sqrt(N/M)) excludes that cost.",
+            "truth_table synthesis enumerates marked states classically; reversible_cnf synthesizes from CNF without 2^n enumeration. Query complexity ≠ gate complexity; no quantum advantage is claimed.",
         ],
         "recommended_uses": ["Small-scale Grover / BBHT verification across Qiskit and PennyLane."],
         "sample_code": "from qudas.algorithms import AmplitudeAmplification\nres = AmplitudeAmplification(execution_mode='exact', backend='pennylane', solution_count='unknown', max_oracle_queries=64, seed=42).run(grover_problem)",
@@ -344,12 +344,12 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
             "notes": "Supports declarative oracle_spec and registered oracle_id; runtime Python callables refused for JSON save.",
         },
         "constraints_and_limitations": [
-            "Up to 12 Boolean variables; oracle is compiled from a classically enumerated marked-state list (2^n evaluations), so no quantum advantage is claimed.",
-            "Declarative oracle kinds: cnf, truth_table, linear_threshold/cardinality, parity, expression (AST; no eval/exec).",
-            "Grover candidates are re-verified classically; M=0 yields found=False.",
+            "Up to 12 Boolean variables. oracle_synthesis='truth_table' (default) enumerates 2^n classically; 'reversible_cnf' builds a structural reversible oracle (no synthesis-time enumeration). No quantum advantage is claimed.",
+            "Declarative oracle kinds: cnf, truth_table, linear_threshold/cardinality, parity, expression (AST; no eval/exec). BooleanOracleSpec supports CNF + structural AMO/EO constraints.",
+            "Grover/BBHT candidates are re-verified classically; budget exhaustion does not prove unsatisfiability.",
         ],
-        "recommended_uses": ["Boolean feasibility / small SAT-style assignment search and Grover method verification."],
-        "sample_code": "from qudas.applications import BooleanFeasibilitySearch\nout = BooleanFeasibilitySearch(num_variables=3, oracle_spec={'kind': 'cnf', 'clauses': [[1, 2], [-1, 3]]}).solve(backend='pennylane', seed=42)",
+        "recommended_uses": ["Boolean feasibility / small SAT-style assignment search with optional structural CNF oracles."],
+        "sample_code": "from qudas.applications import BooleanFeasibilitySearch\nout = BooleanFeasibilitySearch(num_variables=3, oracle_spec={'kind': 'cnf', 'clauses': [[1, 2], [-1, 3]]}, oracle_synthesis='reversible_cnf').solve(solution_count='unknown', max_oracle_queries=64, backend='pennylane', seed=42)",
     },
     "clustering.quantum_kernel": {
         "category": "clustering",
@@ -494,7 +494,8 @@ _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
         "implementation_status": "unimplemented",
         "notes": (
             "BBHT unknown-M search is available via AmplitudeAmplification(solution_count='unknown'). "
-            "Full quantum counting remains deferred. Oracle construction is still classical enumeration."
+            "Full quantum counting remains deferred. Structural reversible_cnf oracles avoid synthesis-time 2^n enumeration; "
+            "truth_table path still enumerates marked states."
         ),
     },
     {

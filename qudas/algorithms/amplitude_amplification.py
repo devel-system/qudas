@@ -231,7 +231,11 @@ def _bbht_search(
     sqrt_n = math.sqrt(float(n_states))
     m = 1.0
     lam = float(bbht_lambda)
-    marked = set(problem.marked_states)
+    # 構造化 Oracle では marked リストに依存せず problem.is_marked (CNF 評価) で検証する
+    use_predicate = bool(getattr(problem, "_feasibility_predicate", None)) or (
+        str(getattr(problem, "oracle_synthesis", "")) == "reversible_cnf"
+    )
+    marked = set(problem.marked_states) if not use_predicate else set()
     total_oracle = 0
     total_circuits = 0
     history: List[Dict[str, Any]] = []
@@ -240,6 +244,21 @@ def _bbht_search(
     last_dist: Dict[int, float] = {}
     last_counts: Optional[Dict[int, int]] = None
     last_p_obj = float("nan")
+
+    def _is_solution(state: Optional[int]) -> bool:
+        if state is None:
+            return False
+        if use_predicate:
+            return bool(problem.is_marked(int(state)))
+        return int(state) in marked
+
+    def _success_mass(dist_map: Dict[int, float]) -> float:
+        if not dist_map:
+            return 0.0
+        if use_predicate:
+            # 分布に現れた状態のみ古典検証（合成時の全列挙ではない）
+            return float(sum(p for s, p in dist_map.items() if problem.is_marked(int(s))))
+        return float(sum(p for s, p in dist_map.items() if s in marked))
 
     # BBHT は原則 1 測定/試行。shots モードでも試行あたり 1 shot を基本とする。
     trial_shots = 1 if execution_mode == "shots" else 1
@@ -284,7 +303,7 @@ def _bbht_search(
         else:
             candidate = _sample_state_from_dist(dist, rng)
 
-        verified = bool(candidate is not None and candidate in marked)
+        verified = _is_solution(candidate)
         history.append(
             {
                 "trial": total_circuits,
@@ -296,7 +315,7 @@ def _bbht_search(
             }
         )
         if verified:
-            success_p = float(sum(p for s, p in dist.items() if s in marked))
+            success_p = _success_mass(dist)
             return {
                 "found": True,
                 "outcome": "solution_found",
@@ -315,7 +334,7 @@ def _bbht_search(
             }
         m = min(lam * m, sqrt_n)
 
-    success_p = float(sum(p for s, p in last_dist.items() if s in marked)) if last_dist else 0.0
+    success_p = _success_mass(last_dist)
     return {
         "found": False,
         "outcome": "not_found_within_budget",
@@ -373,11 +392,27 @@ def run_amplitude_amplification(
         )
     k_opt = problem.optimal_iterations()
     requested_k = params.get("iterations", None)
+    oracle_synth = str(
+        params.get("oracle_synthesis")
+        or getattr(problem, "oracle_synthesis", "truth_table")
+    ).lower()
+    if (
+        solution_count == "known"
+        and requested_k is None
+        and oracle_synth == "reversible_cnf"
+        and not getattr(problem, "marked_count_known", True)
+    ):
+        raise ValueError(
+            "oracle_synthesis='reversible_cnf' with solution_count='known' requires "
+            "either explicit 'iterations', or a known marked_count on the problem, "
+            "or solution_count='unknown' (BBHT)."
+        )
     k = k_opt if requested_k is None else int(requested_k)
     if k < 0:
         raise ValueError(f"iterations must be >= 0, got {k}")
 
     n = problem.num_state_qubits
+    structural = oracle_synth == "reversible_cnf"
     if backend == "qiskit":
         req_deps: Tuple[str, ...] = ("qiskit",) if execution_mode == "exact" else ("qiskit", "qiskit-aer")
         backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
@@ -444,7 +479,10 @@ def run_amplitude_amplification(
         theory_p = None  # BBHT は固定 k の理論式を単一値として主張しない
         abs_err_theory = None
         k = bbht.get("j_last")
-        observed_marked = sorted(s for s in dist if s in marked)
+        if structural:
+            observed_marked = sorted(s for s in dist if problem.is_marked(int(s)))
+        else:
+            observed_marked = sorted(s for s in dist if s in marked)
         oracle_apps_total = int(bbht["total_oracle_applications"])
         classical_q = problem.classical_expected_queries()
         classical_comparison = {
@@ -452,11 +490,15 @@ def run_amplitude_amplification(
             "expected_oracle_queries_for_one_solution": classical_q,
             "success_probability_with_same_oracle_applications": None,
             "oracle_applications_total_bbht": oracle_apps_total,
-            "classical_brute_force_evaluations_to_build_oracle": problem.num_states,
+            "classical_brute_force_evaluations_to_build_oracle": (
+                0 if structural else problem.num_states
+            ),
+            "oracle_synthesis": oracle_synth,
             "quantum_advantage_claimed": False,
             "ideal_query_complexity_note": (
                 "O(sqrt(N/M)) is an ideal-oracle expected-query bound for M>=1; "
-                "it excludes classical oracle-construction cost used in this implementation."
+                "it excludes gate complexity of each oracle call and (for truth-table) "
+                "classical oracle-construction cost."
             ),
         }
         elapsed = timer.elapsed()
@@ -524,11 +566,19 @@ def run_amplitude_amplification(
                 }
             }
         )
-        cost_caveat = (
-            "BBHT unknown-M search. Marked states were still enumerated to build the oracle "
-            "(classical cost up to N); ideal O(sqrt(N/M)) query bounds exclude that cost. "
-            "Not finding a solution within budget does not prove unsatisfiability."
-        )
+        if structural:
+            cost_caveat = (
+                "BBHT unknown-M search with structurally synthesized CNF oracle "
+                "(no classical 2^n enumeration during oracle construction). "
+                "Ideal O(sqrt(N/M)) query bounds exclude per-call gate complexity. "
+                "Not finding a solution within budget does not prove unsatisfiability."
+            )
+        else:
+            cost_caveat = (
+                "BBHT unknown-M search. Marked states were still enumerated to build the oracle "
+                "(classical cost up to N); ideal O(sqrt(N/M)) query bounds exclude that cost. "
+                "Not finding a solution within budget does not prove unsatisfiability."
+            )
         sdk_circuit_provenance = {
             "backend": backend,
             "decomposition_sdk": cost_info.get("decomposition_sdk", backend),
@@ -605,7 +655,11 @@ def run_amplitude_amplification(
                     "state_prep_depth": cost_info["state_prep_depth"],
                     "oracle_gate_count": cost_info["oracle_gate_count"],
                     "oracle_depth": cost_info["oracle_depth"],
-                    "oracle_construction_classical_evaluations": problem.num_states,
+                    "oracle_construction_classical_evaluations": (
+                        0 if structural else problem.num_states
+                    ),
+                    "oracle_synthesis": oracle_synth,
+                    "num_ancilla_qubits": getattr(problem, "num_ancilla", 0),
                 },
             ),
             sense="maximize",
@@ -616,9 +670,10 @@ def run_amplitude_amplification(
                 "sdk_circuit_provenance": sdk_circuit_provenance,
                 "classical_comparison": classical_comparison,
                 "state_distribution": {_bitstring(s, n): float(p) for s, p in sorted(dist.items())},
-                "marked_states": sorted(marked),
+                "marked_states": sorted(marked) if not structural else observed_marked,
                 "cost_caveat": cost_caveat,
                 "bbht": bbht,
+                "oracle_synthesis": oracle_synth,
                 "gate_output": _to_json_native(gate_out.to_dict()),
             },
         )
@@ -643,24 +698,38 @@ def run_amplitude_amplification(
         )
 
     marked = set(problem.marked_states)
-    success_probability = float(sum(p for s, p in dist.items() if s in marked))
-    theory_p = problem.theoretical_success_probability(k)
-    abs_err_theory = abs(success_probability - theory_p)
+    if structural and getattr(problem, "_feasibility_predicate", None) is not None:
+        success_probability = float(
+            sum(p for s, p in dist.items() if problem.is_marked(int(s)))
+        )
+    else:
+        success_probability = float(sum(p for s, p in dist.items() if s in marked))
+    if getattr(problem, "marked_count_known", True):
+        theory_p = problem.theoretical_success_probability(k)
+        abs_err_theory = abs(success_probability - theory_p)
+    else:
+        theory_p = None
+        abs_err_theory = None
 
     # 解候補: 最頻（最確）状態。確率差 1e-12 以内の同率候補は等確率の測定結果とみなし、
     # 解集合の要素を優先し、次に最小インデックスを選ぶ（候補は常に古典 oracle で再検証する）。
+    def _sol(s: int) -> bool:
+        if structural and getattr(problem, "_feasibility_predicate", None) is not None:
+            return bool(problem.is_marked(int(s)))
+        return int(s) in marked
+
     candidate: Optional[int] = None
     if dist:
         top = max(dist.values())
         tied = sorted(s for s, p in dist.items() if p >= top - 1e-12)
-        candidate = next((s for s in tied if s in marked), tied[0])
-    found = bool(candidate is not None and candidate in marked)
-    observed_marked = sorted(s for s in dist if s in marked)
+        candidate = next((s for s in tied if _sol(s)), tied[0])
+    found = bool(candidate is not None and _sol(candidate))
+    observed_marked = sorted(s for s in dist if _sol(s))
 
     oracle_apps_per_circuit = 2 * k + 1
     classical_q = problem.classical_expected_queries()
     classical_same_budget: Optional[float] = None
-    if problem.num_marked > 0:
+    if getattr(problem, "marked_count_known", True) and problem.num_marked > 0:
         classical_same_budget = float(
             1.0 - (1.0 - problem.marked_fraction) ** oracle_apps_per_circuit
         )
@@ -669,7 +738,10 @@ def run_amplitude_amplification(
         "expected_oracle_queries_for_one_solution": classical_q,
         "success_probability_with_same_oracle_applications": classical_same_budget,
         "oracle_applications_per_grover_circuit": oracle_apps_per_circuit,
-        "classical_brute_force_evaluations_to_build_oracle": problem.num_states,
+        "classical_brute_force_evaluations_to_build_oracle": (
+            0 if structural else problem.num_states
+        ),
+        "oracle_synthesis": oracle_synth,
         "quantum_advantage_claimed": False,
     }
 
@@ -733,11 +805,19 @@ def run_amplitude_amplification(
         "max_circuit_gate_count": g_cnt,
         "max_circuit_depth": depth,
     }
-    cost_caveat = (
-        "Marked states were enumerated explicitly to build the oracle (classical cost up to N "
-        "evaluations); small-scale simulator runs do not demonstrate quantum advantage. "
-        "Oracle applications per circuit are 2k+1 in the flag-qubit construction."
-    )
+    if structural:
+        cost_caveat = (
+            "Oracle was synthesized structurally from CNF (no classical 2^n enumeration during "
+            "construction). Small-scale simulator runs do not demonstrate quantum advantage. "
+            "Oracle applications per circuit are 2k+1 in the flag-qubit construction; "
+            "query complexity is distinct from per-call gate complexity."
+        )
+    else:
+        cost_caveat = (
+            "Marked states were enumerated explicitly to build the oracle (classical cost up to N "
+            "evaluations); small-scale simulator runs do not demonstrate quantum advantage. "
+            "Oracle applications per circuit are 2k+1 in the flag-qubit construction."
+        )
     prov = _build_runner_provenance(
         problem=problem,
         package=package,
@@ -751,6 +831,7 @@ def run_amplitude_amplification(
             "requires_qpu": False,
             "num_qubits": problem.num_qubits,
             "execution_mode": execution_mode,
+            "oracle_synthesis": oracle_synth,
         },
         conversion_path=["grover_search_problem", "state_prep+oracle", "amplitude_amplification", backend_label],
         conversion_kind="problem_level",
@@ -759,7 +840,7 @@ def run_amplitude_amplification(
             "theoretical_success_probability": theory_p,
             "absolute_error_vs_theory": abs_err_theory,
             "classically_verified_marked": found,
-            "num_marked": problem.num_marked,
+            "num_marked": problem.num_marked if getattr(problem, "marked_count_known", True) else None,
         },
         extra={
             "cost_caveat": cost_caveat,
@@ -767,15 +848,19 @@ def run_amplitude_amplification(
             "state_prep_cost": cost_info,
             "sdk_circuit_provenance": sdk_circuit_provenance,
             "provider_job_metadata": meta.to_dict(),
+            "oracle_synthesis": oracle_synth,
         },
     )
 
-    if problem.num_marked == 0:
+    if not getattr(problem, "marked_count_known", True):
+        status_note = f"M=unknown, N={problem.num_states}, synthesis={oracle_synth}"
+    elif problem.num_marked == 0:
         status_note = "M=0: no marked state exists, nothing to amplify (found=False)"
     elif problem.num_marked == problem.num_states:
         status_note = "M=N: every state is marked (trivial search)"
     else:
         status_note = f"M={problem.num_marked}, N={problem.num_states}"
+    theory_txt = f"{theory_p:.6f}" if theory_p is not None else "n/a"
     return QdExperimentResult(
         solution=solution_payload,
         objective_value=success_probability,
@@ -805,12 +890,17 @@ def run_amplitude_amplification(
                 "state_prep_depth": cost_info["state_prep_depth"],
                 "oracle_gate_count": cost_info["oracle_gate_count"],
                 "oracle_depth": cost_info["oracle_depth"],
+                "oracle_synthesis": oracle_synth,
+                "num_ancilla_qubits": getattr(problem, "num_ancilla", 0),
+                "oracle_construction_classical_evaluations": (
+                    0 if structural else problem.num_states
+                ),
             },
         ),
         sense="maximize",
         message=(
             f"Grover ({backend}, {execution_mode}) k={k} (k_opt={k_opt}), {status_note}: "
-            f"P_success={success_probability:.6f} (theory {theory_p:.6f}), "
+            f"P_success={success_probability:.6f} (theory {theory_txt}), "
             f"candidate={solution_payload['candidate_bitstring']}, found={found}."
         ),
         provenance=prov,
@@ -867,6 +957,7 @@ class AmplitudeAmplification(QdAlgorithm):
             "solution_count",
             "max_oracle_queries",
             "bbht_lambda",
+            "oracle_synthesis",
         }
     )
 
@@ -880,6 +971,7 @@ class AmplitudeAmplification(QdAlgorithm):
         solution_count: str = "known",
         max_oracle_queries: Optional[int] = None,
         bbht_lambda: float = 6.0 / 5.0,
+        oracle_synthesis: Optional[str] = None,
     ) -> None:
         super().__init__(
             backend=backend,
@@ -890,6 +982,7 @@ class AmplitudeAmplification(QdAlgorithm):
             solution_count=solution_count,
             max_oracle_queries=max_oracle_queries,
             bbht_lambda=bbht_lambda,
+            oracle_synthesis=oracle_synthesis,
         )
         if self.backend == "pennylane":
             self.required_dependencies = ("pennylane",)
@@ -953,6 +1046,14 @@ class AmplitudeAmplification(QdAlgorithm):
         bbht_lambda = float(params.get("bbht_lambda", 6.0 / 5.0))
         if not math.isfinite(bbht_lambda) or bbht_lambda <= 1.0:
             raise ValueError(f"bbht_lambda must be a finite float > 1, got {bbht_lambda!r}")
+        oracle_synthesis = params.get("oracle_synthesis", None)
+        if oracle_synthesis is not None:
+            oracle_synthesis = str(oracle_synthesis).strip().lower()
+            if oracle_synthesis not in ("truth_table", "reversible_cnf"):
+                raise ValueError(
+                    "oracle_synthesis must be 'truth_table', 'reversible_cnf', or None; "
+                    f"got {oracle_synthesis!r}"
+                )
         return {
             "backend": backend,
             "iterations": iterations,
@@ -962,6 +1063,7 @@ class AmplitudeAmplification(QdAlgorithm):
             "solution_count": solution_count,
             "max_oracle_queries": max_oracle_queries,
             "bbht_lambda": bbht_lambda,
+            "oracle_synthesis": oracle_synthesis,
         }
 
 
@@ -976,6 +1078,7 @@ AA_GROVER_SPEC = register_algorithm(
             "solution_count": "known",
             "max_oracle_queries": None,
             "bbht_lambda": 6.0 / 5.0,
+            "oracle_synthesis": None,
         }
     )
 )
