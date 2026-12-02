@@ -1,5 +1,5 @@
-ゲート方式アルゴリズム (VQE / IQAE / QuantumKernel / QAOA)
-===========================================================
+ゲート方式アルゴリズム (VQE / IQAE / QuantumKernel / QAOA / Grover)
+====================================================================
 
 QAOA (Quantum Approximate Optimization Algorithm)
 -------------------------------------------------
@@ -50,3 +50,13 @@ Quantum Kernel
    :show-inheritance:
 
 .. autofunction:: qudas.algorithms.quantum_kernel.run_quantum_kernel
+
+Amplitude Amplification / Grover Search
+---------------------------------------
+
+.. autoclass:: qudas.algorithms.amplitude_amplification.AmplitudeAmplification
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. autofunction:: qudas.algorithms.amplitude_amplification.run_amplitude_amplification

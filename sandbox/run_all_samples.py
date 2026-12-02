@@ -29,6 +29,7 @@ SAMPLES = [
     ("研究価値", "research_05_cross_sdk_differential_fuzzing.py", "Qiskit/PennyLane/QASM2 の差分ファジング"),
     ("研究価値", "research_06_qae_query_scaling.py", "IQAE のクエリ数スケーリングと被覆率の実測"),
     ("研究価値", "research_07_iqae_backend_parity_and_audit.py", "IQAE の 2 バックエンド比較と統計監査の検証"),
+    ("研究価値", "research_08_risk_and_grover_reuse.py", "リスク閾値と Grover の Algorithm 再利用検証"),
 ]
 
 

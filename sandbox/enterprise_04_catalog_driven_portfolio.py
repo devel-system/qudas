@@ -1,4 +1,4 @@
-"""【企業価値 4】9 つの業務アプリ × 全対応アルゴリズムを、アプリ固有コードなしで一括運用する（v0.3.11）。
+"""【企業価値 4】Catalog 上の全業務アプリ × 対応アルゴリズムを、アプリ固有コードなしで一括運用する（v0.3.15）。
 
 背景（他者との比較で効く点）
 ----------------------------
@@ -18,7 +18,7 @@ Qudas v0.3.11 では ``catalog()`` が「どのアプリがどのアルゴリズ
 このスクリプトの本体ループには、アプリ固有の分岐が一つもありません（入力データと見出し指標だけ表で渡す）。
 
 このスクリプトが示すこと
-  1. ``catalog()`` から 9 アプリ × 対応アルゴリズムの全組合せを自動列挙（依存が無い組合せは自動除外）
+  1. ``catalog()`` から全アプリ × 対応アルゴリズムの組合せを自動列挙（依存が無い組合せは自動除外）
   2. 全組合せで execute → モデル検証（構造・Contract・環境互換）→ JSON 保存 → 読込 → 再実行
   3. 決定的アルゴリズムは、保存前後で見出し指標が一致
   4. カタログに載っているのに本サンプルが入力を持たないアプリがあれば失敗扱い（カタログとの乖離検知）
@@ -42,6 +42,7 @@ import numpy as np
 
 from qudas.applications import (
     BinaryDesignOptimization,
+    BooleanFeasibilitySearch,
     FeatureSelection,
     ProbabilityEstimation,
     QuantumKernelClassification,
@@ -162,6 +163,14 @@ def build_app_inputs() -> Dict[str, Tuple[Dict[str, Any], Callable[[Dict[str, An
         "vqe.ground_state": (
             VQEGroundState(pauli_terms={"Z": 0.5, "X": 0.5}, system_name="1q").app_input,
             lambda o: round(o["estimated_ground_energy"], 4),
+        ),
+        "search.boolean_feasibility": (
+            BooleanFeasibilitySearch(
+                num_variables=3,
+                oracle_spec={"kind": "truth_table", "marked_states": [5]},
+                name="catalog_marked5",
+            ).app_input,
+            lambda o: (bool(o["found"]), o.get("assignment")),
         ),
     }
 

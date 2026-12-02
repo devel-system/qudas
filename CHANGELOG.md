@@ -13,7 +13,19 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.14〜v0.3.15 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.15 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.15] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **閾値リスク評価の拡充** (`qudas.application.probability`):
+  - `threshold_exceedance` / `multi_threshold` を追加し、既存 `qae.iterative` を再利用
+  - 古典厳密値・古典 Monte Carlo・IQAE CI を併記。VaR/CVaR は同時被覆未解決のため公開 API 外（`unsupported_metrics`）
+- **Grover / Amplitude Amplification** (`aa.grover`, `search.boolean_feasibility`):
+  - 宣言的 Oracle、Qiskit/PennyLane、解析的成功確率検証、Pipeline/Catalog 統合
+  - Oracle 構築の古典全列挙コストを明示し、量子優位性は主張しない
+- **サンプル / ドキュメント**: `examples/v03x/enterprise_17_*.py`, `enterprise_18_*.py`, `sandbox/research_08_*.py`, Sphinx whatsnew 0.3.15
 
 ---
 

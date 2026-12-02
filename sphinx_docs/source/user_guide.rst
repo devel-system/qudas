@@ -65,6 +65,36 @@ Quantum Kernel クラスタリング (``QuantumKernelClustering``)
    ).solve(backend="pennylane", epsilon=0.03, shots=100, seed=42)
    print(out["estimated_probability"], out["confidence_interval"])
 
+閾値超過・複数閾値リスク (同一 IQAE の再利用)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. code-block:: python
+
+   from qudas.applications import ProbabilityEstimation
+
+   out = ProbabilityEstimation(
+       outcomes=[
+           {"label": "none", "probability": 0.5, "loss": 0.0},
+           {"label": "hit", "probability": 0.5, "loss": 100.0},
+       ],
+       domain="threshold_exceedance",
+       threshold=50.0,
+   ).solve(backend="qiskit", epsilon=0.03, seed=42)
+   # VaR/CVaR は unsupported_metrics に明示（同時被覆未解決のため非公開）
+
+Boolean 実行可能解探索 (``BooleanFeasibilitySearch`` / Grover)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. code-block:: python
+
+   from qudas.applications import BooleanFeasibilitySearch
+
+   out = BooleanFeasibilitySearch(
+       num_variables=3,
+       oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
+   ).solve(backend="pennylane", execution_mode="exact", seed=42)
+   print(out["found"], out["assignment"], out["quantum_advantage_claimed"])
+
 基底状態推定 (``VQEGroundState``)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
