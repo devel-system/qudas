@@ -13,7 +13,8 @@
 - 量子処理はカーネル行列推定のみであり、決定境界学習と推論は古典 SVM (`SVC`) が担う。
 - Train カーネルへの PSD 射影を Test カーネルへ無条件に適用しない（データリーク・非対称変換防止）。
 - SVM の Decision Score を無条件に分類確率と呼ばず、`probability=True` 指定時のみ
-  scikit-learn Platt スケーリング（CV 校正）による確率を別途出力する。
+  ``CalibratedClassifierCV(SVC(...), method="sigmoid", ensemble=False)`` による
+  Platt スケーリング（CV 校正）確率を別途出力する（scikit-learn 将来互換）。
 - 学習済み SVM モデルへの pickle 等による任意コード復元は行わず、
   Pipeline JSON 保存・復元時は安全に再学習する方針とする。
 """
@@ -128,24 +129,82 @@ def _fit_and_predict_precomputed_svm(
     decision_function_shape: str = "ovr",
     random_state: int = 0,
 ) -> Dict[str, Any]:
-    """事前計算済みカーネル行列で scikit-learn SVC を学習・推論する。"""
+    """事前計算済みカーネル行列で scikit-learn SVC を学習・推論する。
+
+    ``probability=True`` の場合は deprecated な ``SVC(probability=True)`` を使わず、
+    公式移行先である ``CalibratedClassifierCV(..., ensemble=False)`` で Platt 校正する。
+    Decision Score / ラベルは全データで学習した base SVC から取得し、確率のみ校正器から返す。
+    校正が成立しない小標本では ValueError を送出し、適当な確率で補完しない。
+    """
+    from sklearn.calibration import CalibratedClassifierCV
     from sklearn.svm import SVC
 
-    svc = SVC(
-        kernel="precomputed",
-        C=float(C),
-        probability=bool(probability),
-        decision_function_shape=str(decision_function_shape),
-        random_state=int(random_state),
-    )
-    svc.fit(K_train, list(y_train))
+    y_list = list(y_train)
+    base_kwargs = {
+        "kernel": "precomputed",
+        "C": float(C),
+        "probability": False,
+        "decision_function_shape": str(decision_function_shape),
+        "random_state": int(random_state),
+    }
+
+    proba_test: Optional[List[List[float]]] = None
+    calibration_meta: Dict[str, Any] = {
+        "method": None,
+        "effective_cv_folds": None,
+        "calibrated": False,
+        "ensemble": None,
+    }
+
+    if not probability:
+        svc = SVC(**base_kwargs)
+        svc.fit(K_train, y_list)
+    else:
+        counts = Counter(y_list)
+        min_class_count = min(counts.values()) if counts else 0
+        if min_class_count < 2:
+            raise ValueError(
+                "probability=True requires at least 2 training samples per class for "
+                "CalibratedClassifierCV Platt calibration; refusing to invent probabilities"
+            )
+        n_folds = min(5, int(min_class_count))
+        if n_folds < 2:
+            raise ValueError(
+                "probability calibration requires at least 2 CV folds; "
+                f"got effective_cv_folds={n_folds} (min_class_count={min_class_count})"
+            )
+        try:
+            calibrator = CalibratedClassifierCV(
+                SVC(**base_kwargs),
+                method="sigmoid",
+                cv=n_folds,
+                ensemble=False,
+            )
+            calibrator.fit(K_train, y_list)
+        except Exception as exc:  # noqa: BLE001 - surface as explicit calibration failure
+            raise ValueError(
+                "probability calibration failed for the given kernel/labels; "
+                "refusing to invent probabilities. "
+                f"Underlying error: {type(exc).__name__}: {exc}"
+            ) from exc
+
+        if not getattr(calibrator, "calibrated_classifiers_", None):
+            raise ValueError(
+                "probability calibration produced no fitted calibrators; "
+                "refusing to invent probabilities"
+            )
+        svc = calibrator.calibrated_classifiers_[0].estimator
+        proba_test = np.asarray(calibrator.predict_proba(K_test), dtype=float).tolist()
+        calibration_meta = {
+            "method": "sklearn_calibrated_classifier_cv_sigmoid",
+            "effective_cv_folds": int(n_folds),
+            "calibrated": True,
+            "ensemble": False,
+        }
 
     pred_train = [_to_native_label(v) for v in svc.predict(K_train)]
     pred_test = [_to_native_label(v) for v in svc.predict(K_test)]
     dec_scores = np.asarray(svc.decision_function(K_test), dtype=float).tolist()
-    proba_test: Optional[List[List[float]]] = None
-    if probability:
-        proba_test = np.asarray(svc.predict_proba(K_test), dtype=float).tolist()
 
     return {
         "classes": [_to_native_label(c) for c in svc.classes_],
@@ -155,6 +214,7 @@ def _fit_and_predict_precomputed_svm(
         "predicted_probabilities": proba_test,
         "num_support_vectors": int(np.sum(svc.n_support_)),
         "support_vectors_per_class": [int(v) for v in svc.n_support_],
+        "calibration_meta": calibration_meta,
     }
 
 
@@ -327,7 +387,8 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             prob_flag = bool(app_input.get("probability", False))
             if prob_flag and counts and min(counts.values()) < 2:
                 errors.append(
-                    "probability=True requires at least 2 training samples per class for Platt CV calibration"
+                    "probability=True requires at least 2 training samples per class for "
+                    "CalibratedClassifierCV Platt calibration"
                 )
 
         y_te_raw = app_input.get("y_test")
@@ -622,19 +683,26 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
         }
 
         min_class_count = min(Counter(y_train).values()) if y_train else 0
-        eff_cv_folds = min(5, int(min_class_count)) if prob_flag else None
+        q_cal_meta = dict(q_svm.get("calibration_meta") or {})
+        eff_cv_folds = q_cal_meta.get("effective_cv_folds")
+        if eff_cv_folds is None and prob_flag:
+            eff_cv_folds = min(5, int(min_class_count))
         prob_cal_info = (
             {
                 "enabled": True,
-                "calibrated": True,
-                "method": "sklearn_svc_platt_sigmoid_cv",
+                "calibrated": bool(q_cal_meta.get("calibrated", True)),
+                "method": q_cal_meta.get("method") or "sklearn_calibrated_classifier_cv_sigmoid",
                 "effective_cv_folds": eff_cv_folds,
                 "min_class_count": int(min_class_count),
                 "small_sample_calibration_warning": bool(min_class_count < 5),
+                "ensemble": q_cal_meta.get("ensemble", False),
                 "classes_order": q_svm["classes"],
                 "note": (
-                    "Predicted probabilities come from scikit-learn Platt sigmoid calibration over "
-                    "precomputed SVC (internal CV folds <= 5; small class counts yield higher variance)."
+                    "Predicted probabilities come from CalibratedClassifierCV(SVC(kernel='precomputed'), "
+                    "method='sigmoid', ensemble=False), the scikit-learn migration path away from "
+                    "SVC(probability=True). Decision scores remain uncalibrated SVC margins. "
+                    "Small class counts (CV folds <= 5) yield higher calibration variance; "
+                    "calibration is refused rather than inventing probabilities when CV is impossible."
                 ),
             }
             if prob_flag
@@ -645,6 +713,7 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
                 "effective_cv_folds": None,
                 "min_class_count": int(min_class_count),
                 "small_sample_calibration_warning": False,
+                "ensemble": None,
                 "classes_order": q_svm["classes"],
                 "note": "SVM decision_scores are uncalibrated margins and MUST NOT be interpreted as probabilities.",
             }
