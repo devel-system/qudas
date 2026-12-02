@@ -17,7 +17,7 @@
 
 ---
 
-## [0.3.19] - 2026-04-02 (local checkpoint, unpublished)
+## [0.3.19] - 2026-12-02 (local checkpoint, unpublished)
 ### Added
 - **Practical Constraint Search**: Application 入力の業務制約・古典 Baseline・量子/古典比較メトリクス
 - **classical_sat**: brute_force / dpll_like（高度 CDCL とは区別）。同一 BooleanOracleSpec を共有
@@ -25,7 +25,7 @@
 
 ---
 
-## [0.3.18] - 2026-04-02 (local checkpoint, unpublished)
+## [0.3.18] - 2026-12-02 (local checkpoint, unpublished)
 ### Added
 - **Structural Reversible CNF Oracle** (`BooleanOracleSpec`, `reversible_oracle`):
   - CNF 構造から可逆 \(U_f\) を合成（合成時の \(2^n\) 全列挙を禁止・`EnumerationGuard` で検証）
