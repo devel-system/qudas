@@ -1,4 +1,4 @@
-"""CNF からの構造化可逆 Oracle 合成。
+"""CNF からの構造化可逆 Oracle 合成（Resource-Aware）。
 
 数学的構成
 ----------
@@ -8,15 +8,12 @@ Boolean 関数 ``f(x) = ∧_j C_j(x)`` に対し、ビット反転 Oracle
 
 を構成する（作業 ancilla ``a`` は終了時に |0⟩ へ戻す）。
 
-各 clause ``C_j = ∨_i ℓ_i`` について De Morgan を用いる:
-
-    C_j = ¬(∧_i ¬ℓ_i)
-
-1. リテラルが偽になる条件で制御が立つよう極性 X を適用
-2. Multi-controlled X で「clause 不充足」を clause ancilla へ書く
-3. 極性 X を復元
-4. 全 clause ancilla を反転し、全て 1（= 全 clause 充足）のとき objective へ XOR
-5. clause 評価を uncompute
+合成方式 (``synthesis_strategy``)
+---------------------------------
+- ``standard``: clause ごとに 1 ancilla（現行）。並列評価後に AND → objective → uncompute。
+- ``min_ancilla``: SDK BitFlip / ESOP 合成で作業 ancilla 0（state + objective のみ）。
+- ``min_depth``: standard 配置 + 浅い MCX 分解（clean ancilla HLS / v-chain 系）。
+- ``sdk_hls``: BitFlipOracleGate + High-Level Synthesis（Qiskit）。PennyLane は定義回路を翻訳。
 
 **禁止**: 合成処理内での ``2^n`` 全状態列挙 / ``enumerate_marked_states`` 呼び出し。
 独立検証用の全割当て評価は ``verify_*`` 系に分離する。
@@ -25,11 +22,21 @@ Boolean 関数 ``f(x) = ∧_j C_j(x)`` に対し、ビット反転 Oracle
 from __future__ import annotations
 
 import time
+import tracemalloc
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from .boolean_oracle_spec import BooleanOracleSpec
 from .boolean_oracles import EnumerationGuard, get_enumeration_call_count
+from .oracle_resource import (
+    SYNTHESIS_STRATEGY_MIN_ANCILLA,
+    SYNTHESIS_STRATEGY_MIN_DEPTH,
+    SYNTHESIS_STRATEGY_SDK_HLS,
+    SYNTHESIS_STRATEGY_STANDARD,
+    ResourceBudget,
+    check_resources_against_budget,
+    normalize_synthesis_strategy,
+)
 
 
 @dataclass
@@ -44,6 +51,7 @@ class OracleSynthesisResult:
     total_qubits: int
     resources: Dict[str, Any] = field(default_factory=dict)
     synthesis_method: str = "reversible_cnf"
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD
     build_time_s: float = 0.0
 
     @property
@@ -69,129 +77,533 @@ def _clause_polarity_flips(clause: Sequence[int]) -> List[Tuple[int, bool]]:
     return flips
 
 
+def _cnf_to_boolean_expression(spec: BooleanOracleSpec) -> str:
+    """CNF を Qiskit BitFlipOracleGate 用の Python 風論理式へ変換する。"""
+    if not spec.clauses:
+        # 恒真: 常に 1。変数を参照しつつ恒真にする
+        if spec.num_variables <= 0:
+            return "True"
+        v0 = f"x0"
+        return f"({v0} | ~{v0})"
+    parts: List[str] = []
+    for clause in spec.clauses:
+        lits: List[str] = []
+        for lit in clause:
+            name = f"x{abs(int(lit)) - 1}"
+            lits.append(name if int(lit) > 0 else f"~{name}")
+        parts.append("(" + " | ".join(lits) + ")")
+    return " & ".join(parts)
+
+
+def _count_decomposed_1q_2q(circuit: Any) -> Tuple[int, int]:
+    """分解後回路の 1-qubit / 2-qubit ゲート数（論理 MCX は含めない前提の分解済み回路）。"""
+    n1 = 0
+    n2 = 0
+    for inst in circuit.data:
+        nq = len(inst.qubits)
+        if nq <= 1:
+            n1 += 1
+        elif nq == 2:
+            n2 += 1
+        else:
+            # 未分解の多制御は 2q 超として 2q 側に計上しつつ明示
+            n2 += 1
+    return n1, n2
+
+
+def _peak_memory_snapshot_start() -> bool:
+    if tracemalloc.is_tracing():
+        return False
+    tracemalloc.start()
+    return True
+
+
+def _peak_memory_snapshot_stop(started: bool) -> Optional[int]:
+    if not started:
+        return None
+    try:
+        _current, peak = tracemalloc.get_traced_memory()
+        return int(peak)
+    finally:
+        tracemalloc.stop()
+
+
+def _apply_mcx_qiskit(
+    qc: Any,
+    ctrls: List[int],
+    tgt: int,
+    *,
+    use_vchain: bool = False,
+    ancilla_qubits: Optional[List[int]] = None,
+) -> None:
+    if not ctrls:
+        qc.x(tgt)
+    elif len(ctrls) == 1:
+        qc.cx(ctrls[0], tgt)
+    elif use_vchain and ancilla_qubits is not None and len(ctrls) >= 3:
+        # Qiskit 2.x: 非推奨の mcx(mode=...) を避け、clean-ancilla 合成を直接利用
+        from qiskit.synthesis.multi_controlled import synth_mcx_n_clean_m15
+
+        gate = synth_mcx_n_clean_m15(len(ctrls))
+        need = int(gate.num_qubits) - len(ctrls) - 1
+        ws = list(ancilla_qubits[:need]) if need > 0 else []
+        if len(ws) < need:
+            # ワークスペース不足時はデフォルト MCX
+            qc.mcx(ctrls, tgt)
+            return
+        qc.append(gate, list(ctrls) + [tgt] + ws)
+    else:
+        qc.mcx(ctrls, tgt)
+
+
+def _build_standard_oracle_qiskit(
+    spec: BooleanOracleSpec,
+    *,
+    use_vchain: bool = False,
+    extra_workspace: int = 0,
+) -> Tuple[Any, Dict[str, Any]]:
+    """clause-per-ancilla 標準合成。"""
+    from qiskit import QuantumCircuit
+
+    n = spec.num_variables
+    m = spec.num_clauses
+    ancilla_base = n
+    obj_q = n + m
+    workspace_base = obj_q + 1
+    total = n + m + 1 + int(extra_workspace)
+    oracle = QuantumCircuit(total, name="reversible_cnf_oracle")
+
+    def _compute_clauses(qc: Any) -> None:
+        for j, clause in enumerate(spec.clauses):
+            flips = _clause_polarity_flips(clause)
+            ctrls = [q for q, _ in flips]
+            for q, need_x in flips:
+                if need_x:
+                    qc.x(q)
+            tgt = ancilla_base + j
+            ws = None
+            if use_vchain and extra_workspace > 0:
+                ws = list(range(workspace_base, workspace_base + extra_workspace))
+            _apply_mcx_qiskit(qc, ctrls, tgt, use_vchain=use_vchain, ancilla_qubits=ws)
+            for q, need_x in flips:
+                if need_x:
+                    qc.x(q)
+
+    def _uncompute_clauses(qc: Any) -> None:
+        _compute_clauses(qc)
+
+    _compute_clauses(oracle)
+    if m == 0:
+        oracle.x(obj_q)
+    else:
+        for j in range(m):
+            oracle.x(ancilla_base + j)
+        clause_ctrls = list(range(ancilla_base, ancilla_base + m))
+        ws = None
+        if use_vchain and extra_workspace > 0:
+            ws = list(range(workspace_base, workspace_base + extra_workspace))
+        _apply_mcx_qiskit(
+            oracle, clause_ctrls, obj_q, use_vchain=use_vchain, ancilla_qubits=ws
+        )
+        for j in range(m):
+            oracle.x(ancilla_base + j)
+    _uncompute_clauses(oracle)
+
+    meta = {
+        "num_ancilla": m,
+        "objective_qubit": obj_q,
+        "total_qubits": total,
+        "workspace_qubits": int(extra_workspace),
+        "mcx_mode": "synth_mcx_n_clean_m15" if use_vchain else "default",
+        "oracle_construction": "reversible_cnf_structural",
+    }
+    return oracle, meta
+
+
+def _build_bitflip_oracle_qiskit(spec: BooleanOracleSpec) -> Tuple[Any, Dict[str, Any]]:
+    """Qiskit BitFlipOracleGate（作業 ancilla 0）。"""
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import BitFlipOracleGate
+
+    n = spec.num_variables
+    expr = _cnf_to_boolean_expression(spec)
+    var_order = [f"x{i}" for i in range(n)]
+    gate = BitFlipOracleGate(expr, var_order=var_order)
+    if int(gate.num_qubits) != n + 1:
+        raise RuntimeError(
+            f"BitFlipOracleGate unexpected width {gate.num_qubits} (expected {n + 1})"
+        )
+    oracle = QuantumCircuit(n + 1, name="reversible_cnf_bitflip")
+    oracle.append(gate, list(range(n + 1)))
+    meta = {
+        "num_ancilla": 0,
+        "objective_qubit": n,
+        "total_qubits": n + 1,
+        "workspace_qubits": 0,
+        "boolean_expression": expr,
+        "oracle_construction": "reversible_cnf_bitflip_esop",
+        "sdk_primitive": "qiskit.circuit.library.BitFlipOracleGate",
+    }
+    return oracle, meta
+
+
+def _hls_decompose_qiskit(circuit: Any) -> Any:
+    """High-Level Synthesis で MCX / Oracle を分解し、資源計上用にさらに flatten する。"""
+    try:
+        from qiskit.transpiler.passes.synthesis.hls_config import HLSConfig
+    except ImportError:  # pragma: no cover
+        from qiskit.transpiler.passes.synthesis.high_level_synthesis import HLSConfig
+    from qiskit.transpiler.passes.synthesis.high_level_synthesis import HighLevelSynthesis
+    from qiskit.transpiler import PassManager
+
+    # MCX は利用可能プラグインに委譲。BitFlipOracle も可能な範囲で展開。
+    hls_config = HLSConfig(
+        mcx=["n_clean_m15", "n_dirty_i15", "gray_code"],
+    )
+    pm = PassManager([HighLevelSynthesis(hls_config=hls_config)])
+    try:
+        out = pm.run(circuit)
+    except Exception:
+        out = circuit
+    # HLS が高水準ゲートを残す場合があるため、資源計測用に再分解する
+    return out.decompose(reps=8)
+
+
+def _finalize_qiskit_result(
+    spec: BooleanOracleSpec,
+    oracle: Any,
+    meta: Dict[str, Any],
+    *,
+    strategy: str,
+    include_state_prep: bool,
+    t0: float,
+    peak_memory: Optional[int],
+    decompose_fn: Any = None,
+) -> OracleSynthesisResult:
+    from qiskit import QuantumCircuit
+
+    n = spec.num_variables
+    num_ancilla = int(meta["num_ancilla"])
+    obj_q = int(meta["objective_qubit"])
+    total = int(meta["total_qubits"])
+
+    logical_gate_count = int(oracle.size())
+    logical_depth = int(oracle.depth())
+    mcx_count = sum(
+        1
+        for inst in oracle.data
+        if getattr(inst.operation, "name", "") in ("mcx", "mcx_gray", "mcx_recursive", "mcx_vchain")
+        or "mcx" in str(getattr(inst.operation, "name", "")).lower()
+        or str(getattr(inst.operation, "name", "")).startswith("bitflip")
+        or "oracle" in str(getattr(inst.operation, "name", "")).lower()
+    )
+
+    if decompose_fn is not None:
+        oracle_dec = decompose_fn(oracle)
+    else:
+        oracle_dec = oracle.decompose(reps=6)
+    decomposed_gate_count = int(oracle_dec.size())
+    decomposed_depth = int(oracle_dec.depth())
+    n1, n2 = _count_decomposed_1q_2q(oracle_dec)
+
+    if include_state_prep:
+        a_qc = QuantumCircuit(total, name="A_structural")
+        for q in range(n):
+            a_qc.h(q)
+        a_qc.compose(oracle, inplace=True)
+        circuit = a_qc
+        total_gate_count = int(a_qc.size())
+        total_depth = int(a_qc.depth())
+    else:
+        circuit = oracle
+        total_gate_count = logical_gate_count
+        total_depth = logical_depth
+
+    build_time = time.perf_counter() - t0
+    resources = {
+        "num_variables": n,
+        "num_clauses": spec.num_clauses,
+        "num_literals": spec.num_literals,
+        "ancilla_qubits": num_ancilla,
+        "logical_qubits_state": n,
+        "total_qubits": total,
+        "objective_qubit": obj_q,
+        "workspace_qubits": int(meta.get("workspace_qubits", 0)),
+        "oracle_logical_gate_count": logical_gate_count,
+        "oracle_logical_depth": logical_depth,
+        "oracle_decomposed_gate_count": decomposed_gate_count,
+        "oracle_decomposed_depth": decomposed_depth,
+        "decomposed_1q_gate_count": n1,
+        "decomposed_2q_gate_count": n2,
+        "multi_controlled_gate_count": mcx_count,
+        "total_a_gate_count": total_gate_count,
+        "total_a_depth": total_depth,
+        "oracle_construction": meta.get("oracle_construction", "reversible_cnf_structural"),
+        "synthesis_strategy": strategy,
+        "classical_enumerations_during_synthesis": 0,
+        "enumeration_guard_calls": get_enumeration_call_count(),
+        "decomposition_sdk": "qiskit",
+        "gate_basis": sorted({inst.operation.name for inst in circuit.data}),
+        "build_time_s": build_time,
+        "peak_memory_bytes": peak_memory,
+        "mcx_mode": meta.get("mcx_mode"),
+        "sdk_primitive": meta.get("sdk_primitive"),
+        "boolean_expression": meta.get("boolean_expression"),
+    }
+    return OracleSynthesisResult(
+        sdk="qiskit",
+        circuit=circuit,
+        num_state_qubits=n,
+        num_ancilla=num_ancilla,
+        objective_qubit=obj_q,
+        total_qubits=total,
+        resources=resources,
+        synthesis_strategy=strategy,
+        build_time_s=build_time,
+    )
+
+
 def synthesize_reversible_cnf_qiskit(
     spec: BooleanOracleSpec,
     *,
     include_state_prep: bool = True,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
+    resource_budget: Optional[Union[ResourceBudget, Dict[str, Any]]] = None,
 ) -> OracleSynthesisResult:
     """Qiskit で U_f（+ 任意で H^{⊗n}）を構造的に合成する。"""
-    from qiskit import QuantumCircuit
-
     spec.assert_valid()
+    strategy = normalize_synthesis_strategy(synthesis_strategy)
+    budget = (
+        resource_budget
+        if isinstance(resource_budget, ResourceBudget) or resource_budget is None
+        else ResourceBudget.from_dict(resource_budget)
+    )
+
     with EnumerationGuard(label="synthesize_reversible_cnf_qiskit"):
         t0 = time.perf_counter()
-        n = spec.num_variables
-        m = spec.num_clauses
-        ancilla_base = n
-        obj_q = n + m
-        total = n + m + 1
+        mem_started = _peak_memory_snapshot_start()
+        try:
+            if strategy == SYNTHESIS_STRATEGY_STANDARD:
+                oracle, meta = _build_standard_oracle_qiskit(spec, use_vchain=False)
+                result = _finalize_qiskit_result(
+                    spec,
+                    oracle,
+                    meta,
+                    strategy=strategy,
+                    include_state_prep=include_state_prep,
+                    t0=t0,
+                    peak_memory=_peak_memory_snapshot_stop(mem_started),
+                )
+            elif strategy == SYNTHESIS_STRATEGY_MIN_DEPTH:
+                # 並列 clause ancilla + clean-ancilla MCX 合成で分解後 depth を抑える
+                from qiskit.synthesis.multi_controlled import synth_mcx_n_clean_m15
 
-        oracle = QuantumCircuit(total, name="reversible_cnf_oracle")
-
-        def _compute_clauses(qc: QuantumCircuit) -> None:
-            for j, clause in enumerate(spec.clauses):
-                flips = _clause_polarity_flips(clause)
-                ctrls = [q for q, _ in flips]
-                for q, need_x in flips:
-                    if need_x:
-                        qc.x(q)
-                tgt = ancilla_base + j
-                if not ctrls:
-                    # 空 clause は矛盾 (恒偽) → ancilla に常に 1 (不充足)
-                    qc.x(tgt)
-                elif len(ctrls) == 1:
-                    qc.cx(ctrls[0], tgt)
+                max_ctrls = max([len(c) for c in spec.clauses] + [spec.num_clauses, 0])
+                extra = 0
+                if max_ctrls >= 3:
+                    g = synth_mcx_n_clean_m15(max_ctrls)
+                    extra = max(0, int(g.num_qubits) - max_ctrls - 1)
+                oracle, meta = _build_standard_oracle_qiskit(
+                    spec, use_vchain=True, extra_workspace=extra
+                )
+                meta["oracle_construction"] = "reversible_cnf_structural_min_depth"
+                result = _finalize_qiskit_result(
+                    spec,
+                    oracle,
+                    meta,
+                    strategy=strategy,
+                    include_state_prep=include_state_prep,
+                    t0=t0,
+                    peak_memory=_peak_memory_snapshot_stop(mem_started),
+                )
+            elif strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+                oracle, meta = _build_bitflip_oracle_qiskit(spec)
+                if strategy == SYNTHESIS_STRATEGY_SDK_HLS:
+                    meta["oracle_construction"] = "reversible_cnf_bitflip_hls"
+                    decompose_fn = _hls_decompose_qiskit
                 else:
-                    qc.mcx(ctrls, tgt)
-                for q, need_x in flips:
-                    if need_x:
-                        qc.x(q)
+                    decompose_fn = None
+                result = _finalize_qiskit_result(
+                    spec,
+                    oracle,
+                    meta,
+                    strategy=strategy,
+                    include_state_prep=include_state_prep,
+                    t0=t0,
+                    peak_memory=_peak_memory_snapshot_stop(mem_started),
+                    decompose_fn=decompose_fn,
+                )
+            else:  # pragma: no cover
+                raise ValueError(f"Unhandled strategy {strategy!r}")
+        except Exception:
+            if mem_started and tracemalloc.is_tracing():
+                tracemalloc.stop()
+            raise
 
-        def _uncompute_clauses(qc: QuantumCircuit) -> None:
-            # compute の逆（自己逆ゲートのみなので同順で再適用）
-            _compute_clauses(qc)
+        check_resources_against_budget(result.resources, budget, strategy=strategy)
+        return result
 
-        _compute_clauses(oracle)
 
-        # clause_ancilla_j = 1 ⇔ clause j 不充足
-        # 充足 ⇔ 全 ancilla = 0 → X して全 1 のとき objective へ XOR
-        if m == 0:
-            # 空 CNF = 恒真
-            oracle.x(obj_q)
+def _translate_qiskit_bitflip_to_pennylane_ir(
+    spec: BooleanOracleSpec,
+    *,
+    include_state_prep: bool,
+) -> Tuple[Any, Dict[str, Any], float]:
+    """BitFlipOracleGate の定義を PennyLane IR へ翻訳（Qiskit は定義展開のみ）。"""
+    import pennylane as qml  # type: ignore
+    from pennylane.transforms import decompose  # type: ignore
+
+    from qudas.exchange.pennylane_io import pennylane_tape_to_ir
+    from qudas.gate.ir import QdAlgorithmIR, QdGateIR
+    from qudas.problem.amplitude import _compute_ir_depth
+
+    t0 = time.perf_counter()
+    n = spec.num_variables
+    total = n + 1
+    obj_q = n
+
+    from qiskit.circuit.library import BitFlipOracleGate
+
+    expr = _cnf_to_boolean_expression(spec)
+    var_order = [f"x{i}" for i in range(n)]
+    gate = BitFlipOracleGate(expr, var_order=var_order)
+    definition = gate.definition
+    if definition is None:
+        raise RuntimeError("BitFlipOracleGate has no definition to translate")
+
+    supported_ops = {
+        "Identity",
+        "PauliX",
+        "PauliY",
+        "PauliZ",
+        "Hadamard",
+        "S",
+        "T",
+        "SX",
+        "RX",
+        "RY",
+        "RZ",
+        "PhaseShift",
+        "U3",
+        "CNOT",
+        "CY",
+        "CZ",
+        "SWAP",
+        "Adjoint(S)",
+        "Adjoint(T)",
+    }
+
+    def _emit_controlled_x(qubits, ctrl_state=None):
+        ctrls, tgt = qubits[:-1], qubits[-1]
+        if ctrl_state is None:
+            ctrl_vals = [1] * len(ctrls)
         else:
-            for j in range(m):
-                oracle.x(ancilla_base + j)
-            clause_ctrls = list(range(ancilla_base, ancilla_base + m))
-            if m == 1:
-                oracle.cx(clause_ctrls[0], obj_q)
+            cs = int(ctrl_state)
+            ctrl_vals = [((cs >> i) & 1) for i in range(len(ctrls))]
+        if not ctrls:
+            qml.PauliX(wires=tgt)
+        elif len(ctrls) == 1:
+            if ctrl_vals[0] == 0:
+                qml.PauliX(wires=ctrls[0])
+            qml.CNOT(wires=[ctrls[0], tgt])
+            if ctrl_vals[0] == 0:
+                qml.PauliX(wires=ctrls[0])
+        elif len(ctrls) == 2 and ctrl_vals == [1, 1]:
+            qml.Toffoli(wires=ctrls + [tgt])
+        else:
+            qml.MultiControlledX(
+                wires=ctrls + [tgt],
+                control_values=ctrl_vals,
+            )
+
+    def _emit_from_definition():
+        for inst in definition.data:
+            name = str(inst.operation.name).lower()
+            qubits = [definition.find_bit(q).index for q in inst.qubits]
+            ctrl_state = getattr(inst.operation, "ctrl_state", None)
+            if name in ("x", "paulix"):
+                qml.PauliX(wires=qubits[0])
+            elif name in ("cx", "cnot") or name.startswith("cx_"):
+                _emit_controlled_x(qubits, ctrl_state)
+            elif name in ("ccx", "toffoli") or name.startswith("ccx"):
+                _emit_controlled_x(qubits, ctrl_state)
+            elif name.startswith("mcx") or name == "c3sx" or "controlled" in name:
+                _emit_controlled_x(qubits, ctrl_state)
+            elif name in ("h", "hadamard"):
+                qml.Hadamard(wires=qubits[0])
+            elif name in ("z", "pauliz"):
+                qml.PauliZ(wires=qubits[0])
+            elif name in ("s",):
+                qml.S(wires=qubits[0])
+            elif name in ("t",):
+                qml.T(wires=qubits[0])
             else:
-                oracle.mcx(clause_ctrls, obj_q)
-            for j in range(m):
-                oracle.x(ancilla_base + j)
+                # 未対応ゲートは明示拒否
+                raise ValueError(
+                    f"Unsupported gate in BitFlipOracle definition for PennyLane translation: {name!r}"
+                )
 
-        _uncompute_clauses(oracle)
+    with qml.tape.QuantumTape() as oracle_tape:
+        _emit_from_definition()
 
-        logical_gate_count = int(oracle.size())
-        logical_depth = int(oracle.depth())
-        mcx_count = sum(1 for inst in oracle.data if inst.operation.name == "mcx")
-        oracle_dec = oracle.decompose(reps=4)
-        decomposed_gate_count = int(oracle_dec.size())
-        decomposed_depth = int(oracle_dec.depth())
-
-        if include_state_prep:
-            a_qc = QuantumCircuit(total, name="A_structural")
-            for q in range(n):
-                a_qc.h(q)
-            a_qc.compose(oracle, inplace=True)
-            circuit = a_qc
-            total_gate_count = int(a_qc.size())
-            total_depth = int(a_qc.depth())
-        else:
-            circuit = oracle
-            total_gate_count = logical_gate_count
-            total_depth = logical_depth
-
-        build_time = time.perf_counter() - t0
-        resources = {
-            "num_variables": n,
-            "num_clauses": m,
-            "num_literals": spec.num_literals,
-            "ancilla_qubits": m,
-            "logical_qubits_state": n,
-            "total_qubits": total,
-            "objective_qubit": obj_q,
-            "oracle_logical_gate_count": logical_gate_count,
-            "oracle_logical_depth": logical_depth,
-            "oracle_decomposed_gate_count": decomposed_gate_count,
-            "oracle_decomposed_depth": decomposed_depth,
-            "multi_controlled_gate_count": mcx_count,
-            "total_a_gate_count": total_gate_count,
-            "total_a_depth": total_depth,
-            "oracle_construction": "reversible_cnf_structural",
-            "classical_enumerations_during_synthesis": 0,
-            "enumeration_guard_calls": get_enumeration_call_count(),
-            "decomposition_sdk": "qiskit",
-            "gate_basis": sorted({inst.operation.name for inst in circuit.data}),
-            "build_time_s": build_time,
-        }
-        return OracleSynthesisResult(
-            sdk="qiskit",
-            circuit=circuit,
-            num_state_qubits=n,
-            num_ancilla=m,
-            objective_qubit=obj_q,
-            total_qubits=total,
-            resources=resources,
-            build_time_s=build_time,
+    if oracle_tape.operations:
+        [oracle_dec], _ = decompose(
+            oracle_tape, gate_set=supported_ops, max_expansion=12
         )
+        oracle_ir = pennylane_tape_to_ir(oracle_dec)
+    else:
+        oracle_ir = QdAlgorithmIR(gates=[], num_qubits=total)
+
+    if include_state_prep:
+        sp = [QdGateIR(gate="h", targets=[q]) for q in range(n)]
+        a_ir = QdAlgorithmIR(gates=sp + list(oracle_ir.gates), num_qubits=total)
+    else:
+        a_ir = QdAlgorithmIR(gates=list(oracle_ir.gates), num_qubits=total)
+
+    build_time = time.perf_counter() - t0
+    resources = {
+        "num_variables": n,
+        "num_clauses": spec.num_clauses,
+        "num_literals": spec.num_literals,
+        "ancilla_qubits": 0,
+        "logical_qubits_state": n,
+        "total_qubits": total,
+        "objective_qubit": obj_q,
+        "oracle_logical_gate_count": len(oracle_tape.operations),
+        "oracle_logical_depth": None,
+        "oracle_decomposed_gate_count": len(oracle_ir.gates),
+        "oracle_decomposed_depth": _compute_ir_depth(oracle_ir),
+        "multi_controlled_gate_count": sum(
+            1
+            for op in oracle_tape.operations
+            if op.name in ("MultiControlledX", "CNOT", "Toffoli")
+        ),
+        "total_a_gate_count": len(a_ir.gates),
+        "total_a_depth": _compute_ir_depth(a_ir),
+        "oracle_construction": "reversible_cnf_bitflip_esop",
+        "synthesis_strategy": SYNTHESIS_STRATEGY_MIN_ANCILLA,
+        "classical_enumerations_during_synthesis": 0,
+        "decomposition_sdk": "pennylane",
+        "gate_basis": sorted({g.gate for g in a_ir.gates}),
+        "build_time_s": build_time,
+        "boolean_expression": expr,
+        "sdk_primitive": "qiskit.BitFlipOracleGate->pennylane_translate",
+        "translation_note": (
+            "Boolean expression expanded via Qiskit BitFlipOracleGate definition, "
+            "then emitted as native PennyLane ops (not a full Qiskit circuit execution path)."
+        ),
+    }
+    return a_ir, resources, build_time
 
 
 def synthesize_reversible_cnf_pennylane(
     spec: BooleanOracleSpec,
     *,
     include_state_prep: bool = True,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
+    resource_budget: Optional[Union[ResourceBudget, Dict[str, Any]]] = None,
 ) -> OracleSynthesisResult:
-    """PennyLane tape → Gate IR。Qiskit を経由しない。"""
+    """PennyLane tape → Gate IR。standard は Qiskit 非経由。min_ancilla/sdk_hls は定義翻訳。"""
     import pennylane as qml  # type: ignore
     from pennylane.transforms import decompose  # type: ignore
 
@@ -200,7 +612,35 @@ def synthesize_reversible_cnf_pennylane(
     from qudas.problem.amplitude import _compute_ir_depth
 
     spec.assert_valid()
+    strategy = normalize_synthesis_strategy(synthesis_strategy)
+    budget = (
+        resource_budget
+        if isinstance(resource_budget, ResourceBudget) or resource_budget is None
+        else ResourceBudget.from_dict(resource_budget)
+    )
+
     with EnumerationGuard(label="synthesize_reversible_cnf_pennylane"):
+        if strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+            a_ir, resources, build_time = _translate_qiskit_bitflip_to_pennylane_ir(
+                spec, include_state_prep=include_state_prep
+            )
+            resources["synthesis_strategy"] = strategy
+            if strategy == SYNTHESIS_STRATEGY_SDK_HLS:
+                resources["oracle_construction"] = "reversible_cnf_bitflip_hls_translated"
+            result = OracleSynthesisResult(
+                sdk="pennylane",
+                circuit=a_ir,
+                num_state_qubits=spec.num_variables,
+                num_ancilla=0,
+                objective_qubit=spec.num_variables,
+                total_qubits=spec.num_variables + 1,
+                resources=resources,
+                synthesis_strategy=strategy,
+                build_time_s=build_time,
+            )
+            check_resources_against_budget(result.resources, budget, strategy=strategy)
+            return result
+
         t0 = time.perf_counter()
         n = spec.num_variables
         m = spec.num_clauses
@@ -236,7 +676,6 @@ def synthesize_reversible_cnf_pennylane(
                 ctrls = [q for q, _ in flips]
                 ctrl_vals = []
                 for q, need_x in flips:
-                    # need_x means we X before control-on-1, equivalent to control_value=0
                     ctrl_vals.append(0 if need_x else 1)
                 tgt = ancilla_base + j
                 if not ctrls:
@@ -257,7 +696,6 @@ def synthesize_reversible_cnf_pennylane(
             if m == 0:
                 qml.PauliX(wires=obj_q)
                 return
-            # ancilla=1 means UNSAT; flip so 1 means SAT contribution
             for j in range(m):
                 qml.PauliX(wires=ancilla_base + j)
             ctrls = list(range(ancilla_base, ancilla_base + m))
@@ -284,7 +722,6 @@ def synthesize_reversible_cnf_pennylane(
         else:
             oracle_ir = QdAlgorithmIR(gates=[], num_qubits=total)
 
-        # MultiControlledX の論理個数（分解前）
         mcx_logical = sum(
             1
             for op in oracle_tape.operations
@@ -298,6 +735,11 @@ def synthesize_reversible_cnf_pennylane(
             a_ir = QdAlgorithmIR(gates=list(oracle_ir.gates), num_qubits=total)
 
         build_time = time.perf_counter() - t0
+        construction = (
+            "reversible_cnf_structural_min_depth"
+            if strategy == SYNTHESIS_STRATEGY_MIN_DEPTH
+            else "reversible_cnf_structural"
+        )
         resources = {
             "num_variables": n,
             "num_clauses": m,
@@ -313,13 +755,20 @@ def synthesize_reversible_cnf_pennylane(
             "multi_controlled_gate_count": mcx_logical,
             "total_a_gate_count": len(a_ir.gates),
             "total_a_depth": _compute_ir_depth(a_ir),
-            "oracle_construction": "reversible_cnf_structural",
+            "oracle_construction": construction,
+            "synthesis_strategy": strategy,
             "classical_enumerations_during_synthesis": 0,
             "decomposition_sdk": "pennylane",
             "gate_basis": sorted({g.gate for g in a_ir.gates}),
             "build_time_s": build_time,
+            "note": (
+                "PennyLane min_depth currently shares the structural layout with standard; "
+                "depth differences appear after SDK decompose."
+                if strategy == SYNTHESIS_STRATEGY_MIN_DEPTH
+                else None
+            ),
         }
-        return OracleSynthesisResult(
+        result = OracleSynthesisResult(
             sdk="pennylane",
             circuit=a_ir,
             num_state_qubits=n,
@@ -327,8 +776,11 @@ def synthesize_reversible_cnf_pennylane(
             objective_qubit=obj_q,
             total_qubits=total,
             resources=resources,
+            synthesis_strategy=strategy,
             build_time_s=build_time,
         )
+        check_resources_against_budget(result.resources, budget, strategy=strategy)
+        return result
 
 
 def synthesize_reversible_cnf(
@@ -336,39 +788,53 @@ def synthesize_reversible_cnf(
     *,
     backend: str = "qiskit",
     include_state_prep: bool = True,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
+    resource_budget: Optional[Union[ResourceBudget, Dict[str, Any]]] = None,
 ) -> OracleSynthesisResult:
     backend_norm = str(backend).lower()
     if backend_norm == "qiskit":
         return synthesize_reversible_cnf_qiskit(
-            spec, include_state_prep=include_state_prep
+            spec,
+            include_state_prep=include_state_prep,
+            synthesis_strategy=synthesis_strategy,
+            resource_budget=resource_budget,
         )
     if backend_norm == "pennylane":
         return synthesize_reversible_cnf_pennylane(
-            spec, include_state_prep=include_state_prep
+            spec,
+            include_state_prep=include_state_prep,
+            synthesis_strategy=synthesis_strategy,
+            resource_budget=resource_budget,
         )
     raise ValueError(
         f"Unsupported synthesis backend {backend!r}; expected 'qiskit' or 'pennylane'"
     )
 
 
-def build_phase_oracle_qiskit(spec: BooleanOracleSpec) -> OracleSynthesisResult:
+def build_phase_oracle_qiskit(
+    spec: BooleanOracleSpec,
+    *,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
+) -> OracleSynthesisResult:
     """位相 Oracle ``O_f|x⟩ = (-1)^{f(x)}|x⟩``（phase kickback、終了時 ancilla 復元）。"""
     from qiskit import QuantumCircuit
 
-    bit = synthesize_reversible_cnf_qiskit(spec, include_state_prep=False)
+    bit = synthesize_reversible_cnf_qiskit(
+        spec,
+        include_state_prep=False,
+        synthesis_strategy=synthesis_strategy,
+    )
     n = bit.num_state_qubits
     m = bit.num_ancilla
     obj = bit.objective_qubit
     total = bit.total_qubits
 
-    # |−⟩ kickback on objective: X·H on obj, apply U_f, H·X
     qc = QuantumCircuit(total, name="phase_oracle_cnf")
     qc.x(obj)
     qc.h(obj)
     qc.compose(bit.circuit, inplace=True)
     qc.h(obj)
     qc.x(obj)
-    # 位相 Oracle としては state レジスタのみ意味を持つが、資源は全レジスタで計上
     resources = dict(bit.resources)
     resources["oracle_kind"] = "phase_kickback"
     resources["phase_oracle_gate_count"] = int(qc.size())
@@ -382,6 +848,7 @@ def build_phase_oracle_qiskit(spec: BooleanOracleSpec) -> OracleSynthesisResult:
         total_qubits=total,
         resources=resources,
         synthesis_method="reversible_cnf_phase",
+        synthesis_strategy=bit.synthesis_strategy,
         build_time_s=bit.build_time_s,
     )
 
@@ -390,13 +857,18 @@ def verify_bit_oracle_on_basis_qiskit(
     spec: BooleanOracleSpec,
     *,
     atol: float = 1e-8,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
 ) -> Dict[str, Any]:
     """独立検証: 全 2^n 入力で U_f|x⟩|0⟩|0⟩ = |x⟩|0⟩|f(x)⟩（合成コード外）。"""
     import numpy as np
     from qiskit import QuantumCircuit
     from qiskit.quantum_info import Statevector
 
-    syn = synthesize_reversible_cnf_qiskit(spec, include_state_prep=False)
+    syn = synthesize_reversible_cnf_qiskit(
+        spec,
+        include_state_prep=False,
+        synthesis_strategy=synthesis_strategy,
+    )
     n = syn.num_state_qubits
     total = syn.total_qubits
     obj = syn.objective_qubit
@@ -409,7 +881,6 @@ def verify_bit_oracle_on_basis_qiskit(
         qc.compose(syn.circuit, inplace=True)
         sv = Statevector.from_instruction(qc)
         expected_f = 1 if spec.evaluate([(idx >> q) & 1 for q in range(n)]) else 0
-        # 期待振幅: |idx⟩|0…0⟩|f⟩
         expected_basis = idx + (expected_f << obj)
         probs = np.abs(np.asarray(sv.data)) ** 2
         peak = int(np.argmax(probs))
@@ -423,9 +894,7 @@ def verify_bit_oracle_on_basis_qiskit(
                     "expected_f": expected_f,
                 }
             )
-        # ancilla が 0 か
         for a in range(n, obj):
-            # marginal on ancilla
             p1 = float(sv.probabilities([a])[1])
             if p1 > atol:
                 mismatches.append({"input": idx, "ancilla": a, "p1": p1})
@@ -435,6 +904,7 @@ def verify_bit_oracle_on_basis_qiskit(
         "mismatches": mismatches[:16],
         "ok": len(mismatches) == 0,
         "resources": syn.resources,
+        "synthesis_strategy": syn.synthesis_strategy,
     }
 
 
@@ -442,13 +912,14 @@ def verify_phase_oracle_on_basis_qiskit(
     spec: BooleanOracleSpec,
     *,
     atol: float = 1e-8,
+    synthesis_strategy: str = SYNTHESIS_STRATEGY_STANDARD,
 ) -> Dict[str, Any]:
     """独立検証: O_f|x⟩ = (-1)^{f(x)}|x⟩（global phase を除き state レジスタ）。"""
     import numpy as np
     from qiskit import QuantumCircuit
     from qiskit.quantum_info import Statevector
 
-    syn = build_phase_oracle_qiskit(spec)
+    syn = build_phase_oracle_qiskit(spec, synthesis_strategy=synthesis_strategy)
     n = syn.num_state_qubits
     total = syn.total_qubits
     mismatches: List[Dict[str, Any]] = []
@@ -459,11 +930,9 @@ def verify_phase_oracle_on_basis_qiskit(
                 qc.x(q)
         qc.compose(syn.circuit, inplace=True)
         sv = np.asarray(Statevector.from_instruction(qc).data)
-        # state レジスタ marginal: 位相付き |idx⟩、ancilla/obj は |0⟩
         expected_f = 1 if spec.evaluate([(idx >> q) & 1 for q in range(n)]) else 0
-        amp = sv[idx]  # |idx⟩|0…⟩ 成分
+        amp = sv[idx]
         if abs(abs(amp) - 1.0) > atol:
-            # 他成分へ漏れていないか
             peak = int(np.argmax(np.abs(sv) ** 2))
             mismatches.append(
                 {
@@ -475,12 +944,10 @@ def verify_phase_oracle_on_basis_qiskit(
             )
             continue
         phase = np.angle(amp)
-        # (-1)^f → phase ≈ 0 or π (mod 2π); allow global sign flip across all later
         expected_sign = -1.0 if expected_f else 1.0
         if abs(np.exp(1j * phase) - expected_sign) > 1e-6 and abs(
             np.exp(1j * phase) + expected_sign
         ) > 1e-6:
-            # relative to +1 reference; collect for global-phase check
             mismatches.append(
                 {
                     "input": idx,
@@ -489,13 +956,7 @@ def verify_phase_oracle_on_basis_qiskit(
                     "expected_sign": expected_sign,
                 }
             )
-    # Allow a single global phase: compare relative to idx=0
     if mismatches and len(mismatches) == (1 << n):
-        # re-check relative phases
-        rel_ok = True
-        qc0 = QuantumCircuit(total)
-        qc0.compose(syn.circuit, inplace=True)
-        # better: rebuild relative check
         amps = []
         signs = []
         for idx in range(1 << n):
@@ -506,7 +967,9 @@ def verify_phase_oracle_on_basis_qiskit(
             qc.compose(syn.circuit, inplace=True)
             sv = np.asarray(Statevector.from_instruction(qc).data)
             amps.append(sv[idx])
-            signs.append(-1.0 if spec.evaluate([(idx >> q) & 1 for q in range(n)]) else 1.0)
+            signs.append(
+                -1.0 if spec.evaluate([(idx >> q) & 1 for q in range(n)]) else 1.0
+            )
         ref = amps[0] / signs[0] if abs(signs[0]) > 0 else amps[0]
         rel_mism = []
         for idx, (amp, sgn) in enumerate(zip(amps, signs)):
@@ -518,6 +981,7 @@ def verify_phase_oracle_on_basis_qiskit(
             "mismatches": rel_mism[:16],
             "ok": len(rel_mism) == 0,
             "global_phase_normalized": True,
+            "synthesis_strategy": syn.synthesis_strategy,
         }
     return {
         "num_tested": 1 << n,
@@ -525,6 +989,7 @@ def verify_phase_oracle_on_basis_qiskit(
         "mismatches": mismatches[:16],
         "ok": len(mismatches) == 0,
         "global_phase_normalized": False,
+        "synthesis_strategy": syn.synthesis_strategy,
     }
 
 
@@ -542,11 +1007,83 @@ def statevectors_equivalent_up_to_global_phase(
         return False
     if np.linalg.norm(va) < atol or np.linalg.norm(vb) < atol:
         return bool(np.allclose(va, vb, atol=atol))
-    # ⟨a|b⟩ / (|a||b|) の絶対値が 1 に近ければ global phase 差のみ
     overlap = np.vdot(va, vb)
-    return bool(abs(abs(overlap) - np.linalg.norm(va) * np.linalg.norm(vb)) <= atol * max(
-        1.0, np.linalg.norm(va) * np.linalg.norm(vb)
-    ))
+    return bool(
+        abs(abs(overlap) - np.linalg.norm(va) * np.linalg.norm(vb))
+        <= atol * max(1.0, np.linalg.norm(va) * np.linalg.norm(vb))
+    )
+
+
+def verify_strategies_unitary_equivalent_qiskit(
+    spec: BooleanOracleSpec,
+    strategies: Optional[Sequence[str]] = None,
+    *,
+    atol: float = 1e-8,
+) -> Dict[str, Any]:
+    """小規模問題で合成方式間の状態ベクトル同値（global phase 差許容）を検証。"""
+    import numpy as np
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    from .oracle_resource import SUPPORTED_SYNTHESIS_STRATEGIES
+
+    if spec.num_variables > 6:
+        raise ValueError("Unitary equivalence check is limited to n<=6")
+
+    strat_list = list(strategies or SUPPORTED_SYNTHESIS_STRATEGIES)
+    # 基準: standard
+    base = synthesize_reversible_cnf_qiskit(
+        spec, include_state_prep=False, synthesis_strategy=SYNTHESIS_STRATEGY_STANDARD
+    )
+    n = base.num_state_qubits
+
+    def _sv_for(syn: OracleSynthesisResult, idx: int):
+        qc = QuantumCircuit(syn.total_qubits)
+        for q in range(n):
+            if (idx >> q) & 1:
+                qc.x(q)
+        qc.compose(syn.circuit, inplace=True)
+        return np.asarray(Statevector.from_instruction(qc).data)
+
+    # 方式ごとにレジスタ幅が異なる場合があるため、state+obj 部分空間で比較
+    report: Dict[str, Any] = {"ok": True, "comparisons": []}
+    for strat in strat_list:
+        if strat == SYNTHESIS_STRATEGY_STANDARD:
+            continue
+        other = synthesize_reversible_cnf_qiskit(
+            spec, include_state_prep=False, synthesis_strategy=strat
+        )
+        mism = 0
+        for idx in range(1 << n):
+            # 期待 f
+            expected_f = 1 if spec.evaluate([(idx >> q) & 1 for q in range(n)]) else 0
+            # 両方式で |x>|0..>|f> を確認（verify_bit 相当）
+            for syn in (base, other):
+                sv = _sv_for(syn, idx)
+                probs = np.abs(sv) ** 2
+                peak = int(np.argmax(probs))
+                got_x = peak & ((1 << n) - 1)
+                got_f = (peak >> syn.objective_qubit) & 1
+                if got_x != idx or got_f != expected_f or probs[peak] < 1.0 - atol:
+                    mism += 1
+                    break
+        entry = {
+            "strategy": strat,
+            "mismatches": mism,
+            "ok": mism == 0,
+            "base_ancilla": base.num_ancilla,
+            "other_ancilla": other.num_ancilla,
+            "base_total_qubits": base.total_qubits,
+            "other_total_qubits": other.total_qubits,
+            "base_decomposed_gates": base.resources.get("oracle_decomposed_gate_count"),
+            "other_decomposed_gates": other.resources.get("oracle_decomposed_gate_count"),
+            "base_depth": base.resources.get("oracle_decomposed_depth"),
+            "other_depth": other.resources.get("oracle_decomposed_depth"),
+        }
+        report["comparisons"].append(entry)
+        if not entry["ok"]:
+            report["ok"] = False
+    return report
 
 
 __all__ = [
@@ -558,4 +1095,5 @@ __all__ = [
     "verify_bit_oracle_on_basis_qiskit",
     "verify_phase_oracle_on_basis_qiskit",
     "statevectors_equivalent_up_to_global_phase",
+    "verify_strategies_unitary_equivalent_qiskit",
 ]

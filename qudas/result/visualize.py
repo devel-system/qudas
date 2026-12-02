@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, TYPE_CHECKING  # noqa: F401 — Tuple used by oracle plots
 
 if TYPE_CHECKING:
     from qudas.metrics.spec import MetricSpec
@@ -849,10 +849,128 @@ def visualize_scaling(
     return fig
 
 
+def visualize_oracle_resources(
+    comparison: Dict[str, Any],
+    *,
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+) -> Any:
+    """Oracle 合成方式比較（Gate Count / Ancilla / Depth / 構築時間）を描画する。
+
+    ``compare_synthesis_strategies`` の戻り値、または同型の dict を受け取る。
+    SDK 間の分解後ゲート集合は異なるため、同一軸での無条件横断比較は行わない。
+    """
+    import matplotlib.pyplot as plt
+
+    results = list(comparison.get("results") or [])
+    if not results:
+        fig, ax = plt.subplots(figsize=(6, 3))
+        ax.axis("off")
+        ax.set_title("Oracle resource comparison")
+        ax.text(0.5, 0.5, "No strategy results to plot", ha="center", va="center")
+        if save_path is not None:
+            fig.savefig(save_path, bbox_inches="tight")
+        if show:
+            plt.show()
+        return fig
+
+    labels = []
+    gates = []
+    depths = []
+    ancillas = []
+    build_t = []
+    for r in results:
+        if not r.get("ok"):
+            continue
+        res = r.get("resources") or {}
+        labels.append(str(r.get("synthesis_strategy")))
+        gates.append(res.get("oracle_decomposed_gate_count"))
+        depths.append(res.get("oracle_decomposed_depth"))
+        ancillas.append(res.get("ancilla_qubits"))
+        build_t.append(res.get("build_time_s"))
+
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    fig.suptitle(
+        f"Oracle synthesis resources ({comparison.get('backend', 'sdk')})",
+        fontsize=12,
+    )
+    x = list(range(len(labels)))
+
+    def _bar(ax, values, title, ylabel):
+        vals = [float(v) if v is not None else float("nan") for v in values]
+        ax.bar(x, vals, color="#2f5d8a")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=20, ha="right")
+        ax.set_title(title)
+        ax.set_ylabel(ylabel)
+        ax.grid(True, axis="y", alpha=0.3)
+
+    _bar(axes[0, 0], gates, "Decomposed Gate Count", "gates (measured)")
+    _bar(axes[0, 1], depths, "Decomposed Depth", "depth (measured)")
+    _bar(axes[1, 0], ancillas, "Ancilla Qubits", "ancilla")
+    _bar(axes[1, 1], build_t, "Oracle Build Time", "seconds")
+
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
+def visualize_oracle_scaling(
+    rows: Sequence[Dict[str, Any]],
+    *,
+    metric: str = "oracle_decomposed_gate_count",
+    show: bool = True,
+    save_path: Optional[Union[str, Path]] = None,
+) -> Any:
+    """問題サイズ（変数数）と回路資源の関係を描画する。"""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    # rows: [{n, strategy, value}, ...] or audit rows
+    series: Dict[str, List[Tuple[float, float]]] = {}
+    for row in rows:
+        if "comparison" in row:
+            cmp = row["comparison"]
+            n = float((cmp.get("spec_summary") or {}).get("num_variables") or 0)
+            for r in cmp.get("results") or []:
+                if not r.get("ok"):
+                    continue
+                strat = str(r.get("synthesis_strategy"))
+                val = (r.get("resources") or {}).get(metric)
+                if val is None:
+                    continue
+                series.setdefault(strat, []).append((n, float(val)))
+        else:
+            strat = str(row.get("synthesis_strategy", "unknown"))
+            series.setdefault(strat, []).append(
+                (float(row.get("num_variables", 0)), float(row.get(metric, 0)))
+            )
+
+    for strat, pts in sorted(series.items()):
+        pts = sorted(pts)
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=strat)
+    ax.set_xlabel("Boolean variables (n)")
+    ax.set_ylabel(metric)
+    ax.set_title("Problem size vs oracle resources")
+    ax.grid(True, alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, bbox_inches="tight")
+    if show:
+        plt.show()
+    return fig
+
+
 __all__ = [
     "visualize_experiment_result",
     "visualize_comparison",
     "visualize_benchmark_distribution",
     "visualize_algorithm_comparison",
     "visualize_scaling",
+    "visualize_oracle_resources",
+    "visualize_oracle_scaling",
 ]

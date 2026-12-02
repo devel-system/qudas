@@ -24,6 +24,9 @@ SUPPORTED_EXTRA_CONSTRAINTS = (
     "at_most_one",
     "exactly_one",
     "implies",  # (a -> b) ≡ (¬a ∨ b)
+    "at_most_k",
+    "at_least_k",
+    "exactly_k",
 )
 
 
@@ -94,45 +97,20 @@ def expand_extra_constraints_to_cnf(
     *,
     variable_names: Sequence[str],
 ) -> List[List[int]]:
-    """構造的に CNF へ展開できる追加制約のみ受理する（真理値表全列挙は使わない）。"""
-    name_to_idx = {str(n): i for i, n in enumerate(variable_names)}
-    extra: List[List[int]] = []
-    for ci, cons in enumerate(constraints or []):
-        if not isinstance(cons, dict):
-            raise ValueError(f"constraints[{ci}] must be an object")
-        kind = str(cons.get("kind", "")).strip().lower()
-        if kind not in SUPPORTED_EXTRA_CONSTRAINTS:
-            raise ValueError(
-                f"Unsupported constraint kind {kind!r}. "
-                f"Supported structural expansions: {list(SUPPORTED_EXTRA_CONSTRAINTS)}"
-            )
-        if kind == "fix":
-            var = cons.get("variable", cons.get("var"))
-            lit = _name_to_dimacs(str(var), name_to_idx)
-            extra.append([lit])
-        elif kind == "forbid":
-            var = cons.get("variable", cons.get("var"))
-            lit = _name_to_dimacs(str(var), name_to_idx)
-            extra.append([-lit])
-        elif kind == "implies":
-            a = cons.get("if", cons.get("antecedent"))
-            b = cons.get("then", cons.get("consequent"))
-            la = _name_to_dimacs(str(a), name_to_idx)
-            lb = _name_to_dimacs(str(b), name_to_idx)
-            extra.append([-la, lb])
-        elif kind in ("at_most_one", "exactly_one"):
-            raw = cons.get("variables", cons.get("vars"))
-            if not isinstance(raw, (list, tuple)) or len(raw) < 1:
-                raise ValueError(f"constraints[{ci}] requires non-empty 'variables'")
-            lits = [_name_to_dimacs(str(v), name_to_idx) for v in raw]
-            for i in range(len(lits)):
-                for j in range(i + 1, len(lits)):
-                    extra.append([-lits[i], -lits[j]])
-            if kind == "exactly_one":
-                extra.append(list(lits))
-        else:  # pragma: no cover
-            raise ValueError(f"Unhandled constraint kind {kind!r}")
-    return extra
+    """構造的に CNF へ展開できる追加制約のみ受理する（真理値表全列挙は使わない）。
+
+    業務向け type/item 表記および at_most_k / at_least_k / exactly_k は
+    ``business_constraints`` へ委譲する（探索変数のみ・補助探索量子ビットなし）。
+    """
+    if not constraints:
+        return []
+    # 新旧表記が混在しうるため business DSL 正規化を経由
+    from .business_constraints import expand_business_constraints_to_cnf
+
+    clauses, _normalized = expand_business_constraints_to_cnf(
+        constraints, variable_names=variable_names
+    )
+    return clauses
 
 
 class BooleanOracleSpec:

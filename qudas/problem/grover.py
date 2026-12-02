@@ -67,6 +67,8 @@ class GroverSearchProblem(QdProblem):
         boolean_oracle_spec: Optional[Any] = None,
         feasibility_predicate: Optional[Callable[[Sequence[int]], bool]] = None,
         marked_count: Optional[int] = None,
+        synthesis_strategy: Optional[str] = None,
+        resource_budget: Optional[Dict[str, Any]] = None,
     ) -> None:
         self._raw_num_state_qubits = num_state_qubits
         synth = str(oracle_synthesis or ORACLE_SYNTHESIS_TRUTH_TABLE).strip().lower()
@@ -107,6 +109,18 @@ class GroverSearchProblem(QdProblem):
             raw_mc = self.metadata.get("marked_count")
             if _is_int(raw_mc):
                 self._marked_count_override = int(raw_mc)
+        # 合成方式・資源予算（reversible_cnf 向け。未指定時は standard）
+        if synthesis_strategy is None and "synthesis_strategy" in self.metadata:
+            synthesis_strategy = self.metadata.get("synthesis_strategy")
+        if resource_budget is None and "resource_budget" in self.metadata:
+            raw_budget = self.metadata.get("resource_budget")
+            resource_budget = dict(raw_budget) if isinstance(raw_budget, dict) else None
+        self.synthesis_strategy: str = (
+            str(synthesis_strategy).strip().lower() if synthesis_strategy else "standard"
+        )
+        self.resource_budget: Optional[Dict[str, Any]] = (
+            dict(resource_budget) if isinstance(resource_budget, dict) else None
+        )
         self._structural_layout: Optional[Dict[str, int]] = None
         if synth == ORACLE_SYNTHESIS_REVERSIBLE_CNF:
             if boolean_oracle_spec is None:
@@ -116,11 +130,15 @@ class GroverSearchProblem(QdProblem):
             # predicate 未指定なら spec.evaluate を用いる
             if self._feasibility_predicate is None:
                 self._feasibility_predicate = boolean_oracle_spec.evaluate
-            n_anc = int(getattr(boolean_oracle_spec, "num_clauses", 0))
+            from qudas.application.oracle_resource import estimate_layout_for_strategy
+
+            layout = estimate_layout_for_strategy(
+                boolean_oracle_spec, self.synthesis_strategy
+            )
             self._structural_layout = {
-                "num_ancilla": n_anc,
-                "objective_qubit": self.num_state_qubits + n_anc,
-                "total_qubits": self.num_state_qubits + n_anc + 1,
+                "num_ancilla": int(layout["num_ancilla"]),
+                "objective_qubit": int(layout["objective_qubit"]),
+                "total_qubits": int(layout["total_qubits"]),
             }
 
     # ---- 基本量 -----------------------------------------------------------
@@ -333,8 +351,17 @@ class GroverSearchProblem(QdProblem):
             from qudas.application.reversible_oracle import synthesize_reversible_cnf_qiskit
 
             syn = synthesize_reversible_cnf_qiskit(
-                self.boolean_oracle_spec, include_state_prep=True
+                self.boolean_oracle_spec,
+                include_state_prep=True,
+                synthesis_strategy=self.synthesis_strategy,
+                resource_budget=self.resource_budget,
             )
+            # 合成結果でレイアウトを確定（戦略により ancilla 数が変わる）
+            self._structural_layout = {
+                "num_ancilla": int(syn.num_ancilla),
+                "objective_qubit": int(syn.objective_qubit),
+                "total_qubits": int(syn.total_qubits),
+            }
             res = syn.resources
             cost = self._cost_info(
                 oracle_gate_count=int(
@@ -345,7 +372,9 @@ class GroverSearchProblem(QdProblem):
                 total_a_depth=int(res.get("total_a_depth", 0)),
                 gate_basis=list(res.get("gate_basis") or []),
                 sdk="qiskit",
-                oracle_construction="reversible_cnf_structural",
+                oracle_construction=str(
+                    res.get("oracle_construction", "reversible_cnf_structural")
+                ),
                 extra={
                     "ancilla_qubits": syn.num_ancilla,
                     "multi_controlled_gate_count": res.get("multi_controlled_gate_count"),
@@ -353,6 +382,15 @@ class GroverSearchProblem(QdProblem):
                     "classical_enumerations_during_synthesis": 0,
                     "num_clauses": res.get("num_clauses"),
                     "num_literals": res.get("num_literals"),
+                    "synthesis_strategy": syn.synthesis_strategy,
+                    "oracle_logical_gate_count": res.get("oracle_logical_gate_count"),
+                    "oracle_logical_depth": res.get("oracle_logical_depth"),
+                    "oracle_decomposed_gate_count": res.get("oracle_decomposed_gate_count"),
+                    "oracle_decomposed_depth": res.get("oracle_decomposed_depth"),
+                    "decomposed_1q_gate_count": res.get("decomposed_1q_gate_count"),
+                    "decomposed_2q_gate_count": res.get("decomposed_2q_gate_count"),
+                    "peak_memory_bytes": res.get("peak_memory_bytes"),
+                    "resource_budget": self.resource_budget,
                 },
             )
             return syn.circuit, cost
@@ -413,8 +451,16 @@ class GroverSearchProblem(QdProblem):
             from qudas.application.reversible_oracle import synthesize_reversible_cnf_pennylane
 
             syn = synthesize_reversible_cnf_pennylane(
-                self.boolean_oracle_spec, include_state_prep=True
+                self.boolean_oracle_spec,
+                include_state_prep=True,
+                synthesis_strategy=self.synthesis_strategy,
+                resource_budget=self.resource_budget,
             )
+            self._structural_layout = {
+                "num_ancilla": int(syn.num_ancilla),
+                "objective_qubit": int(syn.objective_qubit),
+                "total_qubits": int(syn.total_qubits),
+            }
             res = syn.resources
             cost = self._cost_info(
                 oracle_gate_count=int(res.get("oracle_decomposed_gate_count", 0)),
@@ -423,7 +469,9 @@ class GroverSearchProblem(QdProblem):
                 total_a_depth=int(res.get("total_a_depth", 0)),
                 gate_basis=list(res.get("gate_basis") or []),
                 sdk="pennylane",
-                oracle_construction="reversible_cnf_structural",
+                oracle_construction=str(
+                    res.get("oracle_construction", "reversible_cnf_structural")
+                ),
                 extra={
                     "ancilla_qubits": syn.num_ancilla,
                     "multi_controlled_gate_count": res.get("multi_controlled_gate_count"),
@@ -431,6 +479,11 @@ class GroverSearchProblem(QdProblem):
                     "classical_enumerations_during_synthesis": 0,
                     "num_clauses": res.get("num_clauses"),
                     "num_literals": res.get("num_literals"),
+                    "synthesis_strategy": syn.synthesis_strategy,
+                    "oracle_logical_gate_count": res.get("oracle_logical_gate_count"),
+                    "oracle_decomposed_gate_count": res.get("oracle_decomposed_gate_count"),
+                    "oracle_decomposed_depth": res.get("oracle_decomposed_depth"),
+                    "resource_budget": self.resource_budget,
                 },
             )
             return syn.circuit, cost
@@ -494,8 +547,11 @@ class GroverSearchProblem(QdProblem):
             "marked_states": sorted(set(self.marked_states)),
             "variable_names": list(self.variable_names),
             "oracle_synthesis": self.oracle_synthesis,
+            "synthesis_strategy": self.synthesis_strategy,
             "metadata": dict(self.metadata),
         }
+        if self.resource_budget is not None:
+            payload["resource_budget"] = dict(self.resource_budget)
         if self._marked_count_override is not None:
             payload["marked_count"] = self._marked_count_override
         if self.boolean_oracle_spec is not None:
@@ -521,6 +577,8 @@ class GroverSearchProblem(QdProblem):
             oracle_synthesis=str(data.get("oracle_synthesis", ORACLE_SYNTHESIS_TRUTH_TABLE)),
             boolean_oracle_spec=spec,
             marked_count=data.get("marked_count"),
+            synthesis_strategy=data.get("synthesis_strategy"),
+            resource_budget=data.get("resource_budget"),
         )
 
 

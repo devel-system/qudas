@@ -58,6 +58,19 @@ from .boolean_search import BooleanFeasibilitySearch, BooleanFeasibilitySearchAd
 from .reversible_oracle import (
     synthesize_reversible_cnf,
     verify_bit_oracle_on_basis_qiskit,
+    verify_strategies_unitary_equivalent_qiskit,
+)
+from .oracle_resource import (
+    ResourceBudget,
+    ResourceBudgetExceeded,
+    SUPPORTED_SYNTHESIS_STRATEGIES,
+    compare_synthesis_strategies,
+    select_synthesis_strategy,
+)
+from .business_constraints import (
+    compile_business_problem,
+    business_input_to_app_input,
+    normalize_constraint,
 )
 from .classical_sat import classical_sat_baseline, compare_quantum_and_classical
 
@@ -109,6 +122,15 @@ __all__ = [
     "assert_boolean_oracle_serializable_input",
     "synthesize_reversible_cnf",
     "verify_bit_oracle_on_basis_qiskit",
+    "verify_strategies_unitary_equivalent_qiskit",
+    "ResourceBudget",
+    "ResourceBudgetExceeded",
+    "SUPPORTED_SYNTHESIS_STRATEGIES",
+    "compare_synthesis_strategies",
+    "select_synthesis_strategy",
+    "compile_business_problem",
+    "business_input_to_app_input",
+    "normalize_constraint",
     "classical_sat_baseline",
     "compare_quantum_and_classical",
     "canonicalize_tour",

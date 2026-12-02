@@ -437,17 +437,77 @@ def run_amplitude_amplification(
                 deps=req_deps, exc=exc,
             )
 
+    # 合成方式・資源予算を Problem へ反映（既存 Problem 属性を破壊せず上書き）
+    synth_strategy = params.get("synthesis_strategy", None)
+    if synth_strategy is not None:
+        problem.synthesis_strategy = str(synth_strategy).strip().lower()
+        if getattr(problem, "oracle_synthesis", "") == "reversible_cnf" and problem.boolean_oracle_spec is not None:
+            from qudas.application.oracle_resource import estimate_layout_for_strategy
+
+            layout = estimate_layout_for_strategy(
+                problem.boolean_oracle_spec, problem.synthesis_strategy
+            )
+            problem._structural_layout = {
+                "num_ancilla": int(layout["num_ancilla"]),
+                "objective_qubit": int(layout["objective_qubit"]),
+                "total_qubits": int(layout["total_qubits"]),
+            }
+    res_budget = params.get("resource_budget", None)
+    if res_budget is not None:
+        problem.resource_budget = dict(res_budget)
+
     obj_q = problem.objective_qubit
-    if backend == "qiskit":
-        a_circuit, cost_info = problem.build_state_preparation_circuit()
-        q_circuit = build_grover_operator_circuit(a_circuit, obj_q)
-        q_gate_count, q_depth = int(q_circuit.size()), int(q_circuit.depth())
-        a_obj, q_obj = a_circuit, q_circuit
-    else:
-        a_ir, cost_info = problem.build_state_preparation_ir(backend="pennylane")
-        q_ir = build_grover_operator_ir(a_ir, obj_q, backend="pennylane")
-        q_gate_count, q_depth = len(q_ir.gates), _compute_ir_depth(q_ir)
-        a_obj, q_obj = a_ir, q_ir
+    try:
+        if backend == "qiskit":
+            a_circuit, cost_info = problem.build_state_preparation_circuit()
+            # 合成後に objective が変わる場合がある
+            obj_q = problem.objective_qubit
+            q_circuit = build_grover_operator_circuit(a_circuit, obj_q)
+            q_gate_count, q_depth = int(q_circuit.size()), int(q_circuit.depth())
+            a_obj, q_obj = a_circuit, q_circuit
+        else:
+            a_ir, cost_info = problem.build_state_preparation_ir(backend="pennylane")
+            obj_q = problem.objective_qubit
+            q_ir = build_grover_operator_ir(a_ir, obj_q, backend="pennylane")
+            q_gate_count, q_depth = len(q_ir.gates), _compute_ir_depth(q_ir)
+            a_obj, q_obj = a_ir, q_ir
+    except Exception as exc:
+        from qudas.application.oracle_resource import ResourceBudgetExceeded
+
+        if isinstance(exc, ResourceBudgetExceeded):
+            return QdExperimentResult(
+                status="error",
+                message=f"Resource budget exceeded during oracle synthesis: {exc}",
+                algorithm="aa.grover",
+                backend=backend_label,
+                parameters=dict(params),
+                random_seed=params.get("seed"),
+                sense="maximize",
+                provenance=_build_runner_provenance(
+                    problem=problem,
+                    package=package,
+                    algorithm_id="aa.grover",
+                    params=params,
+                    backend=backend_label,
+                    backend_capabilities={"paradigm": "gate", "requires_qpu": False},
+                    conversion_path=["grover_search_problem", "aa.grover"],
+                    conversion_kind="problem_level",
+                    dependencies=req_deps,
+                    extra={
+                        "outcome": "resource_budget_exceeded",
+                        "budget_details": getattr(exc, "details", {}),
+                    },
+                ),
+                raw={
+                    "outcome": "resource_budget_exceeded",
+                    "budget_details": getattr(exc, "details", {}),
+                    "cost_caveat": (
+                        "Circuit was not executed because compilation exceeded the resource budget. "
+                        "This is not an UNSAT proof."
+                    ),
+                },
+            )
+        raise
 
     if solution_count == "unknown":
         max_q = int(params.get("max_oracle_queries", max(8, int(4 * math.sqrt(problem.num_states)))))
@@ -958,6 +1018,8 @@ class AmplitudeAmplification(QdAlgorithm):
             "max_oracle_queries",
             "bbht_lambda",
             "oracle_synthesis",
+            "synthesis_strategy",
+            "resource_budget",
         }
     )
 
@@ -972,6 +1034,8 @@ class AmplitudeAmplification(QdAlgorithm):
         max_oracle_queries: Optional[int] = None,
         bbht_lambda: float = 6.0 / 5.0,
         oracle_synthesis: Optional[str] = None,
+        synthesis_strategy: Optional[str] = None,
+        resource_budget: Optional[Dict[str, Any]] = None,
     ) -> None:
         super().__init__(
             backend=backend,
@@ -983,6 +1047,8 @@ class AmplitudeAmplification(QdAlgorithm):
             max_oracle_queries=max_oracle_queries,
             bbht_lambda=bbht_lambda,
             oracle_synthesis=oracle_synthesis,
+            synthesis_strategy=synthesis_strategy,
+            resource_budget=resource_budget,
         )
         if self.backend == "pennylane":
             self.required_dependencies = ("pennylane",)
@@ -1054,6 +1120,26 @@ class AmplitudeAmplification(QdAlgorithm):
                     "oracle_synthesis must be 'truth_table', 'reversible_cnf', or None; "
                     f"got {oracle_synthesis!r}"
                 )
+        synthesis_strategy = params.get("synthesis_strategy", None)
+        if synthesis_strategy is not None:
+            from qudas.application.oracle_resource import (
+                SUPPORTED_SYNTHESIS_STRATEGIES,
+                normalize_synthesis_strategy,
+            )
+
+            synthesis_strategy = normalize_synthesis_strategy(synthesis_strategy)
+            if synthesis_strategy not in SUPPORTED_SYNTHESIS_STRATEGIES:
+                raise ValueError(
+                    f"synthesis_strategy must be one of {SUPPORTED_SYNTHESIS_STRATEGIES}"
+                )
+        resource_budget = params.get("resource_budget", None)
+        if resource_budget is not None:
+            if not isinstance(resource_budget, dict):
+                raise TypeError("resource_budget must be a dict or None")
+            from qudas.application.oracle_resource import ResourceBudget
+
+            # 検証のみ（正規化済み dict を保持）
+            resource_budget = ResourceBudget.from_dict(resource_budget).to_dict()
         return {
             "backend": backend,
             "iterations": iterations,
@@ -1064,6 +1150,8 @@ class AmplitudeAmplification(QdAlgorithm):
             "max_oracle_queries": max_oracle_queries,
             "bbht_lambda": bbht_lambda,
             "oracle_synthesis": oracle_synthesis,
+            "synthesis_strategy": synthesis_strategy,
+            "resource_budget": resource_budget,
         }
 
 
@@ -1079,6 +1167,8 @@ AA_GROVER_SPEC = register_algorithm(
             "max_oracle_queries": None,
             "bbht_lambda": 6.0 / 5.0,
             "oracle_synthesis": None,
+            "synthesis_strategy": None,
+            "resource_budget": None,
         }
     )
 )

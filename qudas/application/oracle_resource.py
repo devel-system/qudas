@@ -1,0 +1,490 @@
+"""Resource-Aware Oracle Compilation: 予算・戦略選択・資源監査。
+
+既存の ``BooleanOracleSpec`` / ``reversible_oracle`` / ``ResourceInfo`` を再利用し、
+独立した Oracle Runtime は作らない。
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import asdict, dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from .boolean_oracle_spec import BooleanOracleSpec
+
+# 合成方式（数学的意味は同一、資源トレードオフのみが異なる）
+SYNTHESIS_STRATEGY_STANDARD = "standard"
+SYNTHESIS_STRATEGY_MIN_ANCILLA = "min_ancilla"
+SYNTHESIS_STRATEGY_MIN_DEPTH = "min_depth"
+SYNTHESIS_STRATEGY_SDK_HLS = "sdk_hls"
+
+SUPPORTED_SYNTHESIS_STRATEGIES = (
+    SYNTHESIS_STRATEGY_STANDARD,
+    SYNTHESIS_STRATEGY_MIN_ANCILLA,
+    SYNTHESIS_STRATEGY_MIN_DEPTH,
+    SYNTHESIS_STRATEGY_SDK_HLS,
+)
+
+OPTIMIZE_FOR_ANCILLA = "ancilla"
+OPTIMIZE_FOR_DEPTH = "depth"
+OPTIMIZE_FOR_GATE_COUNT = "gate_count"
+OPTIMIZE_FOR_BALANCED = "balanced"
+
+SUPPORTED_OPTIMIZE_FOR = (
+    OPTIMIZE_FOR_ANCILLA,
+    OPTIMIZE_FOR_DEPTH,
+    OPTIMIZE_FOR_GATE_COUNT,
+    OPTIMIZE_FOR_BALANCED,
+)
+
+
+class ResourceBudgetExceeded(ValueError):
+    """合成結果が指定資源予算を超えた場合。"""
+
+    def __init__(self, message: str, *, details: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message)
+        self.details: Dict[str, Any] = dict(details or {})
+
+
+class InvalidOracleSynthesis(ValueError):
+    """Oracle 仕様または合成方式が無効。"""
+
+
+@dataclass
+class ResourceBudget:
+    """コンパイル時資源予算（未指定項目は制限なし）。"""
+
+    max_qubits: Optional[int] = None
+    max_ancilla: Optional[int] = None
+    max_depth: Optional[int] = None
+    max_gate_count: Optional[int] = None
+    optimize_for: str = OPTIMIZE_FOR_BALANCED
+    preferred_backend: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        opt = str(self.optimize_for or OPTIMIZE_FOR_BALANCED).strip().lower()
+        if opt not in SUPPORTED_OPTIMIZE_FOR:
+            raise ValueError(
+                f"optimize_for must be one of {SUPPORTED_OPTIMIZE_FOR}, got {opt!r}"
+            )
+        self.optimize_for = opt
+        for name in ("max_qubits", "max_ancilla", "max_depth", "max_gate_count"):
+            val = getattr(self, name)
+            if val is not None:
+                if isinstance(val, bool) or not isinstance(val, int) or int(val) < 0:
+                    raise ValueError(f"{name} must be a non-negative int or None, got {val!r}")
+                setattr(self, name, int(val))
+        if self.preferred_backend is not None:
+            self.preferred_backend = str(self.preferred_backend).strip().lower()
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "max_qubits": self.max_qubits,
+            "max_ancilla": self.max_ancilla,
+            "max_depth": self.max_depth,
+            "max_gate_count": self.max_gate_count,
+            "optimize_for": self.optimize_for,
+            "preferred_backend": self.preferred_backend,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Optional[Dict[str, Any]]) -> "ResourceBudget":
+        if data is None:
+            return cls()
+        if not isinstance(data, dict):
+            raise TypeError("ResourceBudget.from_dict expects a dict or None")
+        return cls(
+            max_qubits=data.get("max_qubits"),
+            max_ancilla=data.get("max_ancilla"),
+            max_depth=data.get("max_depth"),
+            max_gate_count=data.get("max_gate_count"),
+            optimize_for=str(data.get("optimize_for", OPTIMIZE_FOR_BALANCED)),
+            preferred_backend=data.get("preferred_backend"),
+        )
+
+
+@dataclass
+class OracleResourceReport:
+    """単一合成の資源報告（測定値 / 見積 / 未計測を区別）。"""
+
+    synthesis_strategy: str
+    backend: str
+    num_variables: int
+    num_clauses: int
+    num_literals: int
+    ancilla_qubits: int
+    logical_qubits_state: int
+    total_qubits: int
+    objective_qubit: int
+    oracle_logical_gate_count: Optional[int]
+    oracle_logical_depth: Optional[int]
+    oracle_decomposed_gate_count: Optional[int]
+    oracle_decomposed_depth: Optional[int]
+    decomposed_1q_gate_count: Optional[int] = None
+    decomposed_2q_gate_count: Optional[int] = None
+    multi_controlled_gate_count: Optional[int] = None
+    build_time_s: Optional[float] = None
+    peak_memory_bytes: Optional[int] = None
+    classical_enumerations_during_synthesis: int = 0
+    measurement_kind: Dict[str, str] = field(default_factory=dict)
+    extras: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        payload = asdict(self)
+        return payload
+
+
+def normalize_synthesis_strategy(strategy: Optional[str]) -> str:
+    if strategy is None or str(strategy).strip() == "":
+        return SYNTHESIS_STRATEGY_STANDARD
+    s = str(strategy).strip().lower()
+    if s not in SUPPORTED_SYNTHESIS_STRATEGIES:
+        raise InvalidOracleSynthesis(
+            f"Unknown synthesis_strategy {strategy!r}; "
+            f"supported={list(SUPPORTED_SYNTHESIS_STRATEGIES)}"
+        )
+    return s
+
+
+def estimate_layout_for_strategy(
+    spec: BooleanOracleSpec,
+    strategy: str,
+) -> Dict[str, int]:
+    """合成前のレジスタ配置見積（列挙なし）。"""
+    n = spec.num_variables
+    m = spec.num_clauses
+    strat = normalize_synthesis_strategy(strategy)
+    if strat in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+        # BitFlip / ESOP 系: state + objective（作業 ancilla なし）
+        return {
+            "num_ancilla": 0,
+            "objective_qubit": n,
+            "total_qubits": n + 1,
+            "logical_qubits_state": n,
+        }
+    # standard / min_depth: clause-per-ancilla + objective
+    return {
+        "num_ancilla": m,
+        "objective_qubit": n + m,
+        "total_qubits": n + m + 1,
+        "logical_qubits_state": n,
+    }
+
+
+def check_resources_against_budget(
+    resources: Dict[str, Any],
+    budget: Optional[ResourceBudget],
+    *,
+    strategy: str,
+) -> None:
+    """予算超過なら ResourceBudgetExceeded。budget が None なら何もしない。"""
+    if budget is None:
+        return
+    violations: List[str] = []
+    total_q = resources.get("total_qubits")
+    anc = resources.get("ancilla_qubits")
+    depth = resources.get("oracle_decomposed_depth")
+    if depth is None:
+        depth = resources.get("oracle_logical_depth")
+    gates = resources.get("oracle_decomposed_gate_count")
+    if gates is None:
+        gates = resources.get("oracle_logical_gate_count")
+
+    if budget.max_qubits is not None and total_q is not None and int(total_q) > budget.max_qubits:
+        violations.append(f"total_qubits={total_q} > max_qubits={budget.max_qubits}")
+    if budget.max_ancilla is not None and anc is not None and int(anc) > budget.max_ancilla:
+        violations.append(f"ancilla_qubits={anc} > max_ancilla={budget.max_ancilla}")
+    if budget.max_depth is not None and depth is not None and int(depth) > budget.max_depth:
+        violations.append(f"depth={depth} > max_depth={budget.max_depth}")
+    if budget.max_gate_count is not None and gates is not None and int(gates) > budget.max_gate_count:
+        violations.append(f"gate_count={gates} > max_gate_count={budget.max_gate_count}")
+
+    if violations:
+        raise ResourceBudgetExceeded(
+            "Oracle synthesis exceeded resource budget: " + "; ".join(violations),
+            details={
+                "strategy": strategy,
+                "violations": violations,
+                "resources": dict(resources),
+                "budget": budget.to_dict(),
+            },
+        )
+
+
+def _score_resources(resources: Dict[str, Any], optimize_for: str) -> Tuple[float, ...]:
+    """小さいほど良いスコア（タプル辞書式）。"""
+    anc = float(resources.get("ancilla_qubits") or 0)
+    depth = resources.get("oracle_decomposed_depth")
+    if depth is None:
+        depth = resources.get("oracle_logical_depth") or 0
+    gates = resources.get("oracle_decomposed_gate_count")
+    if gates is None:
+        gates = resources.get("oracle_logical_gate_count") or 0
+    total_q = float(resources.get("total_qubits") or 0)
+    depth_f = float(depth or 0)
+    gates_f = float(gates or 0)
+    if optimize_for == OPTIMIZE_FOR_ANCILLA:
+        return (anc, total_q, depth_f, gates_f)
+    if optimize_for == OPTIMIZE_FOR_DEPTH:
+        return (depth_f, anc, gates_f, total_q)
+    if optimize_for == OPTIMIZE_FOR_GATE_COUNT:
+        return (gates_f, depth_f, anc, total_q)
+    # balanced: 正規化風の加重（ancilla を強めに、次に depth）
+    return (anc * 10.0 + depth_f * 0.01 + gates_f * 0.001, total_q)
+
+
+def compare_synthesis_strategies(
+    spec: BooleanOracleSpec,
+    *,
+    backend: str = "qiskit",
+    strategies: Optional[Sequence[str]] = None,
+    include_state_prep: bool = False,
+    resource_budget: Optional[ResourceBudget] = None,
+    verify_semantics: bool = False,
+) -> Dict[str, Any]:
+    """複数合成方式を実行・比較する（合成時全列挙は行わない）。
+
+    ``verify_semantics=True`` のときのみ、小規模問題で独立検証を追加実行する。
+    """
+    from .reversible_oracle import (
+        synthesize_reversible_cnf,
+        verify_bit_oracle_on_basis_qiskit,
+    )
+
+    strat_list = [
+        normalize_synthesis_strategy(s)
+        for s in (strategies or SUPPORTED_SYNTHESIS_STRATEGIES)
+    ]
+    results: List[Dict[str, Any]] = []
+    failures: List[Dict[str, Any]] = []
+
+    for strat in strat_list:
+        try:
+            syn = synthesize_reversible_cnf(
+                spec,
+                backend=backend,
+                include_state_prep=include_state_prep,
+                synthesis_strategy=strat,
+                resource_budget=None,  # 比較時は全方式を測定し、後で予算フィルタ
+            )
+            entry = {
+                "synthesis_strategy": strat,
+                "resources": dict(syn.resources),
+                "num_ancilla": syn.num_ancilla,
+                "total_qubits": syn.total_qubits,
+                "build_time_s": syn.build_time_s,
+                "ok": True,
+            }
+            if verify_semantics and backend == "qiskit" and spec.num_variables <= 6:
+                ver = verify_bit_oracle_on_basis_qiskit(
+                    spec, synthesis_strategy=strat
+                )
+                entry["semantic_verification"] = {
+                    "ok": ver.get("ok"),
+                    "num_tested": ver.get("num_tested"),
+                    "num_mismatches": ver.get("num_mismatches"),
+                }
+                if not ver.get("ok"):
+                    entry["ok"] = False
+                    entry["reject_reason"] = "semantic_verification_failed"
+            if entry["ok"] and resource_budget is not None:
+                try:
+                    check_resources_against_budget(
+                        syn.resources, resource_budget, strategy=strat
+                    )
+                    entry["within_budget"] = True
+                except ResourceBudgetExceeded as exc:
+                    entry["within_budget"] = False
+                    entry["budget_details"] = exc.details
+            else:
+                entry["within_budget"] = resource_budget is None
+            results.append(entry)
+        except Exception as exc:  # noqa: BLE001
+            failures.append(
+                {
+                    "synthesis_strategy": strat,
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
+
+    eligible = [
+        r
+        for r in results
+        if r.get("ok") and r.get("within_budget", True) and "resources" in r
+    ]
+    optimize_for = (
+        resource_budget.optimize_for if resource_budget is not None else OPTIMIZE_FOR_BALANCED
+    )
+    selected = None
+    if eligible:
+        selected = min(
+            eligible,
+            key=lambda r: _score_resources(r["resources"], optimize_for),
+        )
+
+    return {
+        "backend": backend,
+        "optimize_for": optimize_for,
+        "budget": resource_budget.to_dict() if resource_budget else None,
+        "results": results,
+        "failures": failures,
+        "selected_strategy": selected["synthesis_strategy"] if selected else None,
+        "selected": selected,
+        "spec_summary": {
+            "num_variables": spec.num_variables,
+            "num_clauses": spec.num_clauses,
+            "num_literals": spec.num_literals,
+        },
+    }
+
+
+def select_synthesis_strategy(
+    spec: BooleanOracleSpec,
+    *,
+    backend: str = "qiskit",
+    resource_budget: Optional[ResourceBudget] = None,
+    strategies: Optional[Sequence[str]] = None,
+) -> str:
+    """予算内で最適の合成方式を返す。候補が無ければ ResourceBudgetExceeded。"""
+    report = compare_synthesis_strategies(
+        spec,
+        backend=backend,
+        strategies=strategies,
+        resource_budget=resource_budget,
+        verify_semantics=False,
+    )
+    if report["selected_strategy"] is None:
+        raise ResourceBudgetExceeded(
+            "No synthesis strategy satisfies the resource budget "
+            f"(tried={[r.get('synthesis_strategy') for r in report['results']] + [f.get('synthesis_strategy') for f in report['failures']]})",
+            details=report,
+        )
+    return str(report["selected_strategy"])
+
+
+def audit_oracle_baseline(
+    specs: Sequence[BooleanOracleSpec],
+    *,
+    backend: str = "qiskit",
+    strategies: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """複数 CNF について方式別資源を測定するベースライン監査。"""
+    rows: List[Dict[str, Any]] = []
+    t0 = time.perf_counter()
+    for i, spec in enumerate(specs):
+        cmp = compare_synthesis_strategies(
+            spec,
+            backend=backend,
+            strategies=strategies,
+            include_state_prep=False,
+            verify_semantics=spec.num_variables <= 5,
+        )
+        rows.append({"index": i, "comparison": cmp})
+    return {
+        "backend": backend,
+        "num_problems": len(specs),
+        "elapsed_s": time.perf_counter() - t0,
+        "rows": rows,
+    }
+
+
+def resources_from_synthesis_result(syn: Any) -> OracleResourceReport:
+    """``OracleSynthesisResult`` から型付き報告を構築。"""
+    res = dict(getattr(syn, "resources", {}) or {})
+
+    def _kind(key: str, value: Any) -> str:
+        if value is None:
+            return "unmeasured"
+        if key.startswith("estimated_"):
+            return "estimate"
+        return "measured"
+
+    keys = [
+        "oracle_logical_gate_count",
+        "oracle_logical_depth",
+        "oracle_decomposed_gate_count",
+        "oracle_decomposed_depth",
+        "decomposed_1q_gate_count",
+        "decomposed_2q_gate_count",
+        "build_time_s",
+        "peak_memory_bytes",
+    ]
+    kinds = {k: _kind(k, res.get(k)) for k in keys}
+    return OracleResourceReport(
+        synthesis_strategy=str(
+            res.get("synthesis_strategy")
+            or getattr(syn, "synthesis_strategy", SYNTHESIS_STRATEGY_STANDARD)
+        ),
+        backend=str(getattr(syn, "sdk", res.get("decomposition_sdk", "unknown"))),
+        num_variables=int(res.get("num_variables", getattr(syn, "num_state_qubits", 0))),
+        num_clauses=int(res.get("num_clauses", 0)),
+        num_literals=int(res.get("num_literals", 0)),
+        ancilla_qubits=int(getattr(syn, "num_ancilla", res.get("ancilla_qubits", 0))),
+        logical_qubits_state=int(res.get("logical_qubits_state", getattr(syn, "num_state_qubits", 0))),
+        total_qubits=int(getattr(syn, "total_qubits", res.get("total_qubits", 0))),
+        objective_qubit=int(getattr(syn, "objective_qubit", res.get("objective_qubit", 0))),
+        oracle_logical_gate_count=res.get("oracle_logical_gate_count"),
+        oracle_logical_depth=res.get("oracle_logical_depth"),
+        oracle_decomposed_gate_count=res.get("oracle_decomposed_gate_count"),
+        oracle_decomposed_depth=res.get("oracle_decomposed_depth"),
+        decomposed_1q_gate_count=res.get("decomposed_1q_gate_count"),
+        decomposed_2q_gate_count=res.get("decomposed_2q_gate_count"),
+        multi_controlled_gate_count=res.get("multi_controlled_gate_count"),
+        build_time_s=float(getattr(syn, "build_time_s", res.get("build_time_s") or 0.0)),
+        peak_memory_bytes=res.get("peak_memory_bytes"),
+        classical_enumerations_during_synthesis=int(
+            res.get("classical_enumerations_during_synthesis", 0)
+        ),
+        measurement_kind=kinds,
+        extras={
+            k: v
+            for k, v in res.items()
+            if k
+            not in {
+                "num_variables",
+                "num_clauses",
+                "num_literals",
+                "ancilla_qubits",
+                "logical_qubits_state",
+                "total_qubits",
+                "objective_qubit",
+                "oracle_logical_gate_count",
+                "oracle_logical_depth",
+                "oracle_decomposed_gate_count",
+                "oracle_decomposed_depth",
+                "decomposed_1q_gate_count",
+                "decomposed_2q_gate_count",
+                "multi_controlled_gate_count",
+                "build_time_s",
+                "peak_memory_bytes",
+                "classical_enumerations_during_synthesis",
+                "synthesis_strategy",
+            }
+        },
+    )
+
+
+__all__ = [
+    "SYNTHESIS_STRATEGY_STANDARD",
+    "SYNTHESIS_STRATEGY_MIN_ANCILLA",
+    "SYNTHESIS_STRATEGY_MIN_DEPTH",
+    "SYNTHESIS_STRATEGY_SDK_HLS",
+    "SUPPORTED_SYNTHESIS_STRATEGIES",
+    "OPTIMIZE_FOR_ANCILLA",
+    "OPTIMIZE_FOR_DEPTH",
+    "OPTIMIZE_FOR_GATE_COUNT",
+    "OPTIMIZE_FOR_BALANCED",
+    "SUPPORTED_OPTIMIZE_FOR",
+    "ResourceBudget",
+    "ResourceBudgetExceeded",
+    "InvalidOracleSynthesis",
+    "OracleResourceReport",
+    "normalize_synthesis_strategy",
+    "estimate_layout_for_strategy",
+    "check_resources_against_budget",
+    "compare_synthesis_strategies",
+    "select_synthesis_strategy",
+    "audit_oracle_baseline",
+    "resources_from_synthesis_result",
+]

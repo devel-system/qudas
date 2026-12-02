@@ -150,6 +150,8 @@ class TestAmplitudeAmplificationClass:
             "max_oracle_queries": None,
             "bbht_lambda": 1.2,
             "oracle_synthesis": None,
+            "synthesis_strategy": None,
+            "resource_budget": None,
         }
         # IQAE remains untouched
         assert IterativeAmplitudeEstimation.algorithm_id == "qae.iterative"

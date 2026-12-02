@@ -235,6 +235,17 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                     context=f"application:{self.adapter_id}:boolean_oracle_spec",
                 ) from exc
             marked_count = app_input.get("marked_count")
+            synthesis_strategy = str(
+                app_input.get("synthesis_strategy")
+                or (bos.compilation_options or {}).get("synthesis_strategy")
+                or "standard"
+            ).strip().lower()
+            resource_budget = app_input.get("resource_budget")
+            if resource_budget is None:
+                resource_budget = (bos.compilation_options or {}).get("resource_budget")
+            from .oracle_resource import estimate_layout_for_strategy
+
+            layout = estimate_layout_for_strategy(bos, synthesis_strategy)
             oracle_construction = {
                 "method": "reversible_cnf_structural",
                 "num_classical_oracle_evaluations": 0,
@@ -242,7 +253,8 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                 "marked_count_known": marked_count is not None,
                 "num_clauses": bos.num_clauses,
                 "num_literals": bos.num_literals,
-                "ancilla_qubits": bos.num_clauses,
+                "ancilla_qubits": layout["num_ancilla"],
+                "synthesis_strategy": synthesis_strategy,
                 "resource_estimate": dict(bos.resource_requirements),
                 "note": (
                     "Oracle circuit is synthesized from CNF structure without enumerating "
@@ -256,6 +268,7 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                 "spec_kind": "cnf",
                 "persistence_policy": "boolean_oracle_spec_json",
                 "oracle_synthesis": ORACLE_SYNTHESIS_REVERSIBLE_CNF,
+                "synthesis_strategy": synthesis_strategy,
             }
             return GroverSearchProblem(
                 num_state_qubits=n,
@@ -268,11 +281,19 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                     "oracle_construction": oracle_construction,
                     "marked_count_known": marked_count is not None,
                     "marked_count": marked_count,
+                    "synthesis_strategy": synthesis_strategy,
+                    "resource_budget": dict(resource_budget)
+                    if isinstance(resource_budget, dict)
+                    else None,
                 },
                 oracle_synthesis=ORACLE_SYNTHESIS_REVERSIBLE_CNF,
                 boolean_oracle_spec=bos,
                 feasibility_predicate=bos.evaluate,
                 marked_count=int(marked_count) if marked_count is not None else None,
+                synthesis_strategy=synthesis_strategy,
+                resource_budget=dict(resource_budget)
+                if isinstance(resource_budget, dict)
+                else None,
             )
 
         predicate, oracle_prov = resolve_boolean_oracle(app_input, n)
@@ -447,6 +468,7 @@ class BooleanFeasibilitySearch:
         num_variables: Optional[int] = None,
         *,
         variable_names: Optional[Sequence[str]] = None,
+        items: Optional[Sequence[str]] = None,
         oracle_spec: Optional[Dict[str, Any]] = None,
         oracle_id: Optional[str] = None,
         oracle_params: Optional[Dict[str, Any]] = None,
@@ -458,21 +480,53 @@ class BooleanFeasibilitySearch:
         marked_count: Optional[int] = None,
         clauses: Optional[Sequence[Sequence[int]]] = None,
         classical_baseline: Union[bool, str] = False,
+        synthesis_strategy: Optional[str] = None,
+        resource_budget: Optional[Dict[str, Any]] = None,
         name: str = "boolean_feasibility_search",
     ) -> None:
         self.adapter = BooleanFeasibilitySearchAdapter()
+        # 業務 DSL: items + constraints → BooleanOracleSpec（CNF 手書き不要）
+        if items is not None and boolean_oracle_spec is None and oracle_spec is None and oracle_id is None:
+            from .business_constraints import business_input_to_app_input
+
+            biz = business_input_to_app_input(
+                {
+                    "items": items,
+                    "constraints": constraints or [],
+                    "clauses": clauses,
+                    "name": name,
+                    "oracle_synthesis": oracle_synthesis
+                    if oracle_synthesis != ORACLE_SYNTHESIS_TRUTH_TABLE
+                    else ORACLE_SYNTHESIS_REVERSIBLE_CNF,
+                    "synthesis_strategy": synthesis_strategy,
+                    "resource_budget": resource_budget,
+                    "marked_count": marked_count,
+                    "classical_baseline": classical_baseline,
+                }
+            )
+            self.app_input = biz
+            self.adapter.assert_valid_input(self.app_input)
+            return
+
         if num_variables is None:
-            if variable_names is None:
+            names = variable_names if variable_names is not None else items
+            if names is None:
                 raise ApplicationValidationError(
-                    "Provide 'num_variables' or 'variable_names'",
-                    violations=["missing num_variables / variable_names"],
+                    "Provide 'num_variables', 'variable_names', or 'items'",
+                    violations=["missing num_variables / variable_names / items"],
                 )
-            num_variables = len(variable_names)
+            num_variables = len(names)
+            if variable_names is None:
+                variable_names = list(names)
         payload: Dict[str, Any] = {
             "name": str(name),
             "num_variables": num_variables,
             "oracle_synthesis": str(oracle_synthesis),
         }
+        if synthesis_strategy is not None:
+            payload["synthesis_strategy"] = str(synthesis_strategy)
+        if resource_budget is not None:
+            payload["resource_budget"] = dict(resource_budget)
         if variable_names is not None:
             payload["variable_names"] = [str(v) for v in variable_names]
         if variable_order is not None:
@@ -499,6 +553,18 @@ class BooleanFeasibilitySearch:
             )
         self.app_input: Dict[str, Any] = payload
         self.adapter.assert_valid_input(self.app_input)
+
+    @classmethod
+    def from_business(cls, data: Dict[str, Any]) -> "BooleanFeasibilitySearch":
+        """業務制約 dict（items / constraints）から Application を構築する。"""
+        from .business_constraints import business_input_to_app_input
+
+        payload = business_input_to_app_input(data)
+        obj = cls.__new__(cls)
+        obj.adapter = BooleanFeasibilitySearchAdapter()
+        obj.app_input = payload
+        obj.adapter.assert_valid_input(obj.app_input)
+        return obj
 
     def to_problem(self) -> GroverSearchProblem:
         return self.adapter.to_problem(self.app_input)
@@ -530,10 +596,20 @@ class BooleanFeasibilitySearch:
 
     def solve(
         self,
-        algorithm: Union[QdAlgorithm, str, None] = None,
+        algorithm: Union[QdAlgorithm, str, Dict[str, Any], None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
-        """共通 3 階層 Pipeline (Application -> Problem -> Algorithm -> Application Output) で実行する。"""
+        """共通 3 階層 Pipeline (Application -> Problem -> Algorithm -> Application Output) で実行する。
+
+        ``algorithm`` に業務制約 dict（``items`` / ``constraints``）を渡した場合は、
+        一時的に Business DSL 入力へ切り替えて解く。
+        """
+        if isinstance(algorithm, dict) and (
+            "items" in algorithm
+            or "constraints" in algorithm
+            or "business_constraints" in algorithm
+        ):
+            return self.from_business(algorithm).solve(**params)
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = (
                 AmplitudeAmplification(**params) if params else AmplitudeAmplification()

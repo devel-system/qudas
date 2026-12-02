@@ -13,7 +13,27 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.19 を整備。審査完了まで未公開）
+（ローカル開発ブランチ上で v0.3.20 / v0.3.21 を整備。審査完了まで未公開）
+
+---
+
+## [0.3.21] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Business Constraint DSL** (`business_constraints`): required / forbid / implies / mutex / at_most_k / at_least_k / exactly_k
+  - 二項係数エンコーディング（探索補助量子ビット 0）。過大節数は明示拒否
+- **BooleanFeasibilitySearch**: `items=` / `from_business()` / `solve({items, constraints})`
+- **Visualization**: `visualize_oracle_resources` / `visualize_oracle_scaling`
+- **企業サンプル**: `enterprise_23_feature_configuration_search.py`, `enterprise_24_equipment_selection_constraints.py`
+
+---
+
+## [0.3.20] - 2026-12-02 (local checkpoint, unpublished)
+### Added
+- **Resource-Aware Oracle Synthesis**: `synthesis_strategy` ∈ {standard, min_ancilla, min_depth, sdk_hls}
+- **ResourceBudget** / `ResourceBudgetExceeded` / `compare_synthesis_strategies` / `select_synthesis_strategy`
+- Qiskit BitFlipOracleGate 再利用（min_ancilla）と clean-ancilla MCX（min_depth）
+- Grover / BBHT から合成方式・資源予算を指定可能。予算超過は `resource_budget_exceeded`（UNSAT 証明ではない）
+- ベースライン監査: `.cursor/docs/v0320-oracle-resource-baseline.md`
 
 ---
 

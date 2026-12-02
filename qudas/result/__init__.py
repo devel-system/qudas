@@ -14,6 +14,8 @@ from .visualize import (
     visualize_benchmark_distribution,
     visualize_algorithm_comparison,
     visualize_scaling,
+    visualize_oracle_resources,
+    visualize_oracle_scaling,
 )
 
 __all__ = [
@@ -33,4 +35,6 @@ __all__ = [
     "visualize_benchmark_distribution",
     "visualize_algorithm_comparison",
     "visualize_scaling",
+    "visualize_oracle_resources",
+    "visualize_oracle_scaling",
 ]
