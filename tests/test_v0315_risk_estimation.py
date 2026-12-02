@@ -99,12 +99,19 @@ class TestMultiThreshold:
         assert len(out["threshold_results"]) == 2
         assert out["simultaneous_coverage"]["policy"] == "bonferroni"
 
-    def test_multi_threshold_pipeline_model_refused(self):
+    def test_multi_threshold_pipeline_model_available(self, tmp_path):
         app = ProbabilityEstimation(
             LOSS_OUTCOMES, domain="multi_threshold_risk", thresholds=[10.0, 50.0]
         )
-        with pytest.raises(ApplicationValidationError, match="multi_threshold"):
-            app.build_pipeline_model()
+        model = app.build_pipeline_model(
+            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", seed=1)
+        )
+        assert model.control_flow.kind == "parallel"
+        path = tmp_path / "mt_v0315_compat.json"
+        model.save(path)
+        out = QdPipelineModel.load(path).run(app.app_input)
+        assert out["mode"] == "multi_threshold"
+        assert len(out["threshold_results"]) == 2
 
 
 class TestRiskPipelineAndSDK:

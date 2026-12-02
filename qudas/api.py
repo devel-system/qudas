@@ -316,12 +316,17 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
-            "notes": "Single-threshold / event / expected-loss modes serialize as one Pipeline node; multi_threshold uses Adapter.execute_multi_threshold and is not a single Pipeline node.",
+            "notes": (
+                "Single-threshold / event / expected-loss modes serialize as a 3-node Pipeline; "
+                "multi_threshold serializes as Parallel Sub-Pipelines + Join + Aggregate "
+                "with Bonferroni (or none) alpha allocation recorded in simultaneous_coverage."
+            ),
         },
         "constraints_and_limitations": [
             "Supports event_probability, expected_loss, threshold_exceedance, and multi_threshold (independent IQAE per threshold with optional Bonferroni alpha split).",
             "VaR / CVaR are NOT public API: quantile inversion requires simultaneous coverage over adaptive threshold search, which is unsolved; reported in unsupported_metrics.",
             "Single IQAE 95% coverage must not be reinterpreted as joint 95% coverage for a VaR/CVaR estimator.",
+            "Bonferroni joint coverage applies only to a pre-fixed finite threshold set; adaptive threshold selection needs a matching stopping rule.",
         ],
         "recommended_uses": [
             "Failure/stockout/loss event probability, expected loss, threshold exceedance, and multi-threshold risk screens with classical exact/MC comparison.",

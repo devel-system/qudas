@@ -12,8 +12,9 @@
 - 内部では共通 `AmplitudeEstimationProblem` + `IterativeAmplitudeEstimation` + 共通 Pipeline を再利用する。
 - VaR / CVaR は未実装であり、出力の `unsupported_metrics` に明示する。
   分位点逆探索を含む同時被覆保証が未解決なため、公開 API へ追加しない。
-- 複数閾値では各 IQAE を独立実行し、同時被覆は Bonferroni 配分の記録に留める
-  （単一 IQAE の 95% 保証を multi-threshold 全体の 95% として主張しない）。
+- 複数閾値は Parallel Sub-Pipeline + Join + Aggregate として `QdPipelineModel` に保存可能。
+  同時被覆は事前確定の有限閾値集合への Bonferroni 配分を基本とし、
+  単一 IQAE の 95% 保証を multi-threshold 全体の 95% として主張しない。
 - 状態準備・オラクルの構築コストを記録し、小規模シミュレータでの量子優位性は主張しない。
 """
 
@@ -34,6 +35,13 @@ from .base import (
     ApplicationValidationError,
     build_common_evaluation,
     register_application_adapter,
+)
+from .risk_multi_threshold import (
+    aggregate_multi_threshold_results,
+    allocate_simultaneous_confidence,
+    build_multi_threshold_pipeline_model,
+    failed_threshold_row,
+    threshold_row_from_single_output,
 )
 
 SUPPORTED_RISK_DOMAINS = (
@@ -141,12 +149,13 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             "properties": {
                 "domain": {"type": "string"},
                 "mode": {"type": "string"},
-                "estimated_probability": {"type": "number"},
-                "confidence_interval": {"type": "array"},
-                "estimation_error_bound": {"type": "number"},
-                "confidence_level": {"type": "number"},
-                "exact_probability": {"type": "number"},
-                "absolute_error": {"type": "number"},
+                "overall_status": {"type": "string"},
+                "estimated_probability": {"type": ["number", "null"]},
+                "confidence_interval": {"type": ["array", "null"]},
+                "estimation_error_bound": {"type": ["number", "null"]},
+                "confidence_level": {"type": ["number", "null"]},
+                "exact_probability": {"type": ["number", "null"]},
+                "absolute_error": {"type": ["number", "null"]},
                 "exact_within_ci": {"type": "boolean"},
                 "threshold": {"type": ["number", "null"]},
                 "thresholds": {"type": ["array", "null"]},
@@ -298,7 +307,8 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         if mode == "multi_threshold":
             raise ApplicationValidationError(
                 "multi_threshold mode cannot build a single AmplitudeEstimationProblem; "
-                "use ProbabilityEstimation.solve_multi_threshold() / execute_multi_threshold()"
+                "use build_pipeline_model() (Parallel Sub-Pipelines) or "
+                "solve_multi_threshold() / execute_multi_threshold()"
             )
 
         if mode == "expected_loss":
@@ -419,13 +429,42 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             return self.execute_multi_threshold(app_input, algorithm=algorithm, **params)
         return super().execute(app_input, algorithm=algorithm, **params)
 
+    def build_pipeline_model(
+        self,
+        algorithm: Union[str, Any, None] = None,
+        *,
+        name: Optional[str] = None,
+        algorithm_params: Optional[Dict[str, Any]] = None,
+        app_input: Optional[Dict[str, Any]] = None,
+    ) -> Any:
+        """3階層 Pipeline を生成する。
+
+        ``multi_threshold`` の場合は Parallel Sub-Pipeline + Join + Aggregate の
+        宣言的 ``QdPipelineModel`` を返す（任意コードは保存しない）。
+        """
+        if app_input is not None and self._resolve_mode(app_input) == "multi_threshold":
+            return build_multi_threshold_pipeline_model(
+                self,
+                app_input,
+                algorithm,
+                name=name,
+                algorithm_params=algorithm_params,
+            )
+        return super().build_pipeline_model(
+            algorithm, name=name, algorithm_params=algorithm_params
+        )
+
     def execute_multi_threshold(
         self,
         app_input: Dict[str, Any],
         algorithm: Union[str, Any, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
-        """複数閾値それぞれに独立な IQAE を実行し、同時被覆方針を明示記録する。"""
+        """複数閾値それぞれに独立な IQAE を実行し、同時被覆方針を明示記録する。
+
+        Pipeline 経路（``build_pipeline_model``）と同じ集約ヘルパを再利用する。
+        失敗した閾値は ``status="error"`` として残し、全体成功を偽装しない。
+        """
         from qudas.api import solve
 
         self.assert_valid_input(app_input)
@@ -433,29 +472,18 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         alloc = str(app_input.get("alpha_allocation", "bonferroni"))
         nominal_confidence = float(params.get("confidence", 0.95))
         if isinstance(algorithm, QdAlgorithm):
-            nominal_confidence = float(algorithm.get_parameters().get("confidence", nominal_confidence))
+            nominal_confidence = float(
+                algorithm.get_parameters().get("confidence", nominal_confidence)
+            )
 
-        n_thr = len(thresholds)
-        if alloc == "bonferroni":
-            effective_confidence = 1.0 - ((1.0 - nominal_confidence) / float(n_thr))
-            per_conf = effective_confidence
-            policy_note = (
-                "Bonferroni split of the nominal alpha across thresholds. "
-                "This yields a conservative simultaneous coverage target for the "
-                "vector of threshold-exceedance CIs, but does NOT certify VaR/CVaR."
-            )
-        else:
-            per_conf = nominal_confidence
-            policy_note = (
-                "No multiplicity correction: each threshold CI is reported at the "
-                "nominal single-estimation confidence. Do NOT interpret the collection "
-                "as jointly covering at the same nominal level."
-            )
+        coverage = allocate_simultaneous_confidence(
+            nominal_confidence, len(thresholds), alloc
+        )
+        per_conf = float(coverage["effective_per_threshold_confidence"])
 
         eff_alg = self.default_algorithm if algorithm is None else algorithm
         threshold_results: List[Dict[str, Any]] = []
-        total_queries = 0
-        last_result: Optional[QdExperimentResult] = None
+        last_ok: Optional[QdExperimentResult] = None
 
         for thr in thresholds:
             problem = self._build_threshold_problem(
@@ -463,82 +491,48 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             )
             run_params = dict(params)
             run_params["confidence"] = float(per_conf)
-            if isinstance(eff_alg, QdAlgorithm):
-                alg_run = eff_alg.with_parameters(confidence=float(per_conf))
-                result = solve(problem, alg_run)
-            else:
-                result = solve(problem, eff_alg, **run_params)
-            last_result = result
-            single = self._build_output(result, problem, app_input=app_input)
-            row = {
-                "threshold": float(thr),
-                "exact_probability": single["exact_probability"],
-                "classical_exact_probability": single["exact_probability"],
-                "estimated_probability": single["estimated_probability"],
-                "confidence_interval": single["confidence_interval"],
-                "estimation_error_bound": single["estimation_error_bound"],
-                "confidence_level": single["confidence_level"],
-                "absolute_error": single["absolute_error"],
-                "exact_within_ci": single["exact_within_ci"],
-                "classical_monte_carlo_comparison": single["classical_monte_carlo_comparison"],
-                "statistical_audit_per_threshold": single["statistical_audit"],
-                "cost_breakdown": single["cost_breakdown"],
-            }
-            threshold_results.append(row)
-            q = (result.resources.extra or {}).get("total_oracle_queries") or 0
-            total_queries += int(q)
+            try:
+                if isinstance(eff_alg, QdAlgorithm):
+                    alg_run = eff_alg.with_parameters(confidence=float(per_conf))
+                    result = solve(problem, alg_run)
+                else:
+                    result = solve(problem, eff_alg, **run_params)
+                if getattr(result, "status", "ok") != "ok":
+                    threshold_results.append(
+                        failed_threshold_row(
+                            thr,
+                            message=str(
+                                getattr(result, "message", None)
+                                or f"status={result.status!r}"
+                            ),
+                            confidence_level=per_conf,
+                        )
+                    )
+                    continue
+                single = self._build_output(result, problem, app_input=app_input)
+                single["evaluation"] = build_common_evaluation(result)
+                threshold_results.append(
+                    threshold_row_from_single_output(
+                        single, threshold=float(thr), status="ok"
+                    )
+                )
+                last_ok = result
+            except Exception as exc:  # noqa: BLE001
+                threshold_results.append(
+                    failed_threshold_row(
+                        thr,
+                        message=str(exc),
+                        confidence_level=per_conf,
+                    )
+                )
 
-        # Aggregate top-level fields from the first threshold for schema compatibility
-        first = threshold_results[0]
         domain = str(app_input.get("domain", "multi_threshold_risk"))
-        evaluation = (
-            build_common_evaluation(last_result)
-            if last_result is not None
-            else {}
+        return aggregate_multi_threshold_results(
+            threshold_results,
+            domain=domain,
+            simultaneous_coverage=coverage,
+            last_ok_result=last_ok,
         )
-        return {
-            "domain": domain,
-            "mode": "multi_threshold",
-            "estimated_probability": first["estimated_probability"],
-            "confidence_interval": first["confidence_interval"],
-            "estimation_error_bound": first["estimation_error_bound"],
-            "confidence_level": float(per_conf),
-            "exact_probability": first["exact_probability"],
-            "classical_exact_probability": first["exact_probability"],
-            "absolute_error": first["absolute_error"],
-            "exact_within_ci": all(bool(r["exact_within_ci"]) for r in threshold_results),
-            "threshold": None,
-            "thresholds": thresholds,
-            "threshold_results": threshold_results,
-            "simultaneous_coverage": {
-                "policy": alloc,
-                "nominal_confidence": nominal_confidence,
-                "effective_per_threshold_confidence": float(per_conf),
-                "num_thresholds": n_thr,
-                "note": policy_note,
-            },
-            "estimated_expected_loss": None,
-            "expected_loss_ci": None,
-            "exact_expected_loss": None,
-            "payoff_normalization": None,
-            "classical_monte_carlo_comparison": first["classical_monte_carlo_comparison"],
-            "statistical_audit": {
-                "scope": "per_threshold_independent_iqae",
-                "simultaneous_policy": alloc,
-                "note": (
-                    "Each threshold uses an independent IQAE run. "
-                    "Single-amplitude martingale guarantees do not automatically "
-                    "transfer to VaR/CVaR quantile inversion."
-                ),
-            },
-            "cost_breakdown": {
-                "num_thresholds": n_thr,
-                "total_oracle_queries_sum": total_queries,
-                "per_threshold": [r["cost_breakdown"] for r in threshold_results],
-            },
-            "unsupported_metrics": list(_UNSUPPORTED_METRICS),
-            "evaluation": evaluation,
-        }
 
 
 class ProbabilityEstimation:
@@ -585,10 +579,17 @@ class ProbabilityEstimation:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **algorithm_params: Any,
     ) -> Any:
+        """単一閾値は 3 ノード Pipeline、複数閾値は Parallel Sub-Pipeline を返す。"""
         if self.adapter._resolve_mode(self.app_input) == "multi_threshold":
-            raise ApplicationValidationError(
-                "multi_threshold mode is not representable as a single QdPipelineModel node; "
-                "serialize each threshold run separately or use solve_multi_threshold()"
+            eff_alg: Union[QdAlgorithm, str, None]
+            if algorithm is not None:
+                eff_alg = algorithm
+            elif algorithm_params:
+                eff_alg = IterativeAmplitudeEstimation(**algorithm_params)
+            else:
+                eff_alg = "qae.iterative"
+            return self.adapter.build_pipeline_model(
+                eff_alg, app_input=self.app_input
             )
         eff_alg = (
             algorithm

@@ -417,3 +417,146 @@ class PassthroughStep(QdBaseStep):
 
     def optimize(self, X=None, y=None):
         return X
+
+
+@register_builtin("qudas.application.threshold_project")
+class ThresholdProjectStep(OptimizerStep):
+    """multi_threshold 入力から単一閾値 ``threshold_exceedance`` 入力へ射影する。
+
+    宣言的パラメータ ``threshold`` / ``confidence`` のみを用い、任意 Callable は保存しない。
+    """
+
+    def __init__(
+        self,
+        threshold: float,
+        confidence: Optional[float] = None,
+        index: Optional[int] = None,
+        **extra: Any,
+    ) -> None:
+        super().__init__()
+        self.threshold = float(threshold)
+        self.confidence = None if confidence is None else float(confidence)
+        self.index = index
+        self.extra = dict(extra)
+
+    def optimize(self, X=None, y=None):
+        candidate = X.data if isinstance(X, ArtifactBase) else X
+        if not isinstance(candidate, dict):
+            raise RuntimeError(
+                "threshold_project expects an application input dict"
+            )
+        out = dict(candidate)
+        out["mode"] = "threshold_exceedance"
+        out["threshold"] = float(self.threshold)
+        out.pop("thresholds", None)
+        # domain は単一閾値評価として保持（multi_threshold_risk のままでも可）
+        if out.get("domain") == "multi_threshold_risk":
+            out["domain"] = "threshold_exceedance"
+        if self.confidence is not None:
+            out["_effective_confidence"] = float(self.confidence)
+        if self.index is not None:
+            out["_threshold_index"] = int(self.index)
+        return out
+
+
+@register_builtin("qudas.application.multi_threshold_aggregate")
+class MultiThresholdAggregateStep(OptimizerStep):
+    """Parallel Join 後の単一閾値出力リストを multi_threshold 共通 Result へ集約する。"""
+
+    def __init__(
+        self,
+        domain: str = "multi_threshold_risk",
+        thresholds: Optional[list] = None,
+        alpha_allocation: str = "bonferroni",
+        nominal_confidence: float = 0.95,
+        effective_per_threshold_confidence: Optional[float] = None,
+        simultaneous_coverage: Optional[Dict[str, Any]] = None,
+        **extra: Any,
+    ) -> None:
+        super().__init__()
+        self.domain = str(domain)
+        self.thresholds = [float(t) for t in (thresholds or [])]
+        self.alpha_allocation = str(alpha_allocation)
+        self.nominal_confidence = float(nominal_confidence)
+        self.effective_per_threshold_confidence = (
+            None
+            if effective_per_threshold_confidence is None
+            else float(effective_per_threshold_confidence)
+        )
+        self.simultaneous_coverage = (
+            dict(simultaneous_coverage) if simultaneous_coverage else None
+        )
+        self.extra = dict(extra)
+
+    def optimize(self, X=None, y=None):
+        from qudas.application.risk_multi_threshold import (
+            allocate_simultaneous_confidence,
+            aggregate_multi_threshold_results,
+            failed_threshold_row,
+            threshold_row_from_single_output,
+        )
+
+        candidate = X.data if isinstance(X, ArtifactBase) else X
+        if isinstance(candidate, dict) and all(str(k).isdigit() for k in candidate.keys()):
+            items = [candidate[str(i)] for i in range(len(candidate))]
+        elif isinstance(candidate, dict):
+            items = list(candidate.values())
+        elif isinstance(candidate, list):
+            items = list(candidate)
+        else:
+            raise RuntimeError(
+                "multi_threshold_aggregate expects a joined list/dict of "
+                "per-threshold application outputs"
+            )
+
+        coverage = self.simultaneous_coverage
+        if coverage is None:
+            n = len(self.thresholds) if self.thresholds else len(items)
+            coverage = allocate_simultaneous_confidence(
+                self.nominal_confidence, max(n, 1), self.alpha_allocation
+            )
+            if self.effective_per_threshold_confidence is not None:
+                coverage["effective_per_threshold_confidence"] = float(
+                    self.effective_per_threshold_confidence
+                )
+
+        rows = []
+        for idx, item in enumerate(items):
+            thr = (
+                float(self.thresholds[idx])
+                if idx < len(self.thresholds)
+                else float((item or {}).get("threshold", idx))
+            )
+            if not isinstance(item, dict):
+                rows.append(
+                    failed_threshold_row(
+                        thr,
+                        message=f"invalid per-threshold output type: {type(item).__name__}",
+                        confidence_level=coverage.get(
+                            "effective_per_threshold_confidence"
+                        ),
+                    )
+                )
+                continue
+            if item.get("status") == "error" or item.get("mode") is None and item.get("estimated_probability") is None:
+                rows.append(
+                    failed_threshold_row(
+                        thr,
+                        message=str(item.get("message") or "threshold evaluation failed"),
+                        confidence_level=coverage.get(
+                            "effective_per_threshold_confidence"
+                        ),
+                    )
+                )
+                continue
+            rows.append(
+                threshold_row_from_single_output(
+                    item, threshold=thr, status=str(item.get("status", "ok"))
+                )
+            )
+
+        return aggregate_multi_threshold_results(
+            rows,
+            domain=self.domain,
+            simultaneous_coverage=coverage,
+        )
