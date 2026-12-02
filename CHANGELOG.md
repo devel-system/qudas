@@ -13,7 +13,27 @@
 
 ## [Unreleased]
 
-（ローカル開発ブランチ上で v0.3.27 を整備。審査完了まで未公開）
+（なし）
+
+---
+
+## [0.3.28] - 2026-12-02 (local checkpoint, unpublished)
+### Fixed
+- F-01: Algorithm / catalog に `conditional_problems` と `support_conditions` を追加し、
+  QAOA の Knapsack/TSP opt-in を無条件 Supported と混同しない
+- F-02: `required_dependencies_by_backend` と `dependencies_for_backend()` を追加。
+  PennyLane 実行時に Qiskit を必須依存として扱わない
+- F-03: `PipelineRuntimeError` が `ValueError` を多重継承し、`materialize()` / `run()` の
+  未登録 `type_id` 拒否を統一
+- sdist から生成済み HTML 履歴・Sphinx build 成果物を除外（6.9M→1.0M）
+
+### Added
+- `tests/test_v0328_catalog_deps_errors.py`（F-01/F-02/F-03 回帰）
+- Python / 依存監査 `docs/compatibility/python-support-audit-v0328.md`
+
+### Changed
+- VERSION / pyproject を 0.3.28 に更新
+- Release Readiness を READY（技術判定・公開操作は未実施）へ更新
 
 ---
 
@@ -28,11 +48,6 @@
 
 ### Security
 - Model Exchange 秘密キー検出を suffix 一致（`*_token` / `*_api_key` 等）へ拡張
-
-### Findings（v0.4 候補・未修正）
-- F-01: `qaoa.qiskit.compatible_problems` が opt-in 先（knapsack / tsp）を含まない
-- F-02: `required_dependencies` が Qiskit 中心（PennyLane 単独実行可でも qiskit 列挙）
-- F-03: 未登録 `type_id` 拒否の例外型が経路により不統一
 
 ---
 

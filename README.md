@@ -25,7 +25,7 @@ Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、
 ### 実装状況と既知の制限（要約）
 
 本ツリーは **v0.3.27（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。
-Python は `requires-python >=3.8` を維持しつつ、**フル検証済みは 3.10 / 3.11 / 3.12**（3.8 / 3.9 は構文互換 + 部分実行・未フル検証）。現状の正確な状態:
+Python は `requires-python >=3.8` を維持しつつ、**フル検証済み（Optional SDK 含む）は 3.10 / 3.11 / 3.12**。3.8 / 3.9 は Core Verified（Catalog / Problem / Pipeline / Exact 等。Gate SDK フル suite は未実施）。詳細は `docs/compatibility/python-support-audit-v0328.md`。現状の正確な状態:
 
 | 領域 | 状態 |
 |------|------|

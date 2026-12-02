@@ -1,62 +1,75 @@
-# Qudas v0.3 Release Readiness Review（Checkpoint C）
+# Qudas v0.3 Release Readiness Review（v0.3.28 Closure）
 
 Date: 2026-12-02  
-Technical candidate HEAD: feature/v0.3.27-integration-readiness（本レビュー時点）  
+Technical candidate HEAD: `feature/v0.3.28-release-readiness`  
 **READY は技術判定であり、公開許可ではない。Push / PR / Tag / PyPI は未実施。**
 
-## Verdict: CONDITIONAL
+## Verdict: READY
 
-高優先度の数学的誤保証・公開 API 破壊・Model Exchange 重大欠陥は解消。  
-ただし Python 3.8/3.9 のフル未検証、sdist 肥大、カタログメタデータ不整合（F-01/F-02）が残る。
+F-01 / F-02 / F-03 をコード・テスト・配布物で解消。  
+Python 3.10 / 3.11 / 3.12 は **同一最終 HEAD** でフル回帰 PASS。  
+sdist から生成 HTML 履歴を除外し、Wheel / sdist 再ビルド / クリーンインストールを確認。
 
-## Quality gates（記録）
+残る非ブロッカー: Amplify クラウド SKIP、n=0 回路レイアウト非対応（古典 API でカバー）、3.8/3.9 は Core Verified（フル suite 未実施）。
+
+## Quality gates（v0.3.28 最終コード）
 
 | Gate | Result |
 |------|--------|
-| pytest 3.10 (v0.3.27) | **850 passed / 3 skipped** |
-| pytest 3.11 (v0.3.26 code) | 749 passed / 3 skipped |
-| pytest 3.12 (v0.3.26 code) | 749 passed / 3 skipped |
-| Sphinx -W | PASS |
-| Wheel / sdist / Twine | PASS（qudas-0.3.27） |
-| packaging hygiene | 2 passed |
-| pip check | No broken requirements |
+| pytest 3.10 | **872 passed / 3 skipped** |
+| pytest 3.11 | **872 passed / 3 skipped** |
+| pytest 3.12 | **872 passed / 3 skipped** |
+| pytest 3.8 Core + F-01/02/03 | 20 passed / 1 skipped（pennylane 欠如） |
+| pytest 3.9 Core + F-01/02/03 | 20 passed / 1 skipped |
+| Sphinx -W | PASS（警告 0） |
+| Wheel / sdist / Twine | PASS（qudas-0.3.28） |
+| sdist → rebuild wheel → clean install | PASS |
+| packaging hygiene | PASS |
+| pip check (3.10–3.12, 3.8/3.9 core) | No broken requirements |
 | sandbox 15 | **15/15 OK** |
-| enterprise_28 sample | PASS |
+| examples v03x showcase | PASS |
+| enterprise_28 | PASS |
 
 ### Skips（共通）
 
 1. AMPLIFY_TOKEN 未設定（legacy amplify output）
-2. n=0 comparator layout ×2（classical API でカバー）
+2. n=0 comparator layout ×2（古典 Hamming API でカバー。0-qubit 回路レイアウトは Framework 非対応）
 
-## Resource reliability（A）
+## Catalog（90 pairs）
 
-- measured / derived_exact / proven_* / estimated / upper_bound(heuristic) / not_available / unsupported を区別
-- Budget: `budget_exceeded` vs `resource_unverified`
-- Bounded compile: soft memory only; native preempt 非保証を文書化
+| 分類 | ペア数 |
+|------|-------:|
+| Supported | 17 |
+| Supported with Conditions | 2 |
+| Partially Supported | 0 |
+| Unsupported | 71 |
 
-## 3-layer I/O（B）
+`catalog_gaps` = []（F-01 解消）。分類数は v0.3.27 から変化なし。
 
-- Acceptance tests + matrix + representative E2E-A/B/C PASS
-- Catalog Supported 17 / Conditional 2 / Unsupported 71（90 pairs）
+## Findings closure
 
-## Packaging / security
+| ID | Status | Fix |
+|----|--------|-----|
+| F-01 | **Resolved** | `conditional_problems` / `support_conditions` を Algorithm / catalog に追加 |
+| F-02 | **Resolved** | `required_dependencies_by_backend` + `dependencies_for_backend()` |
+| F-03 | **Resolved** | `PipelineRuntimeError(RuntimeError, ValueError)`、`materialize()` も同型 |
 
-- Wheel は qudas パッケージ中心
-- sdist は docs 履歴込みで肥大（CONDITIONAL）
-- 秘密キー suffix 検出を強化
-- sandbox / .cursor / venv は配布対象外（MANIFEST / find packages）
+## Packaging
 
-## Support declaration gap
+| Artifact | Before (0.3.27) | After (0.3.28) |
+|----------|----------------:|---------------:|
+| sdist size | 6.9M | 1.0M |
+| sdist files | 1852 | 413 |
+| wheel size | 472K | 472K |
 
-- `requires-python >=3.8` 維持（破壊的変更なし）
-- フル検証: 3.10–3.12
-- 3.8/3.9: 構文 + 部分実行のみ → 保証済みと記載しない
+## Support declaration
 
-## v0.4 candidates
+- `requires-python >=3.8` 維持（Core Verified on 3.8/3.9；フル保証は 3.10–3.12）
+- 詳細: `docs/compatibility/python-support-audit-v0328.md`
 
-- Python 下限を >=3.10 へ
-- Catalog metadata 整合（F-01/F-02）
-- 例外型統一（F-03）
-- sdist から過去 HTML / sphinx build を除外
-- Depth の proven upper bound（必要なら）
-- CI に 3.11/3.12 を追加
+## v0.4 candidates（構造変更・分離推奨）
+
+- Python 下限を >=3.10 へ（移行ガイド必須）
+- Depth の proven upper bound 強化
+- CI に 3.11/3.12 を常設
+- list_algorithms CSV vs catalog list 表現統一（F-04）

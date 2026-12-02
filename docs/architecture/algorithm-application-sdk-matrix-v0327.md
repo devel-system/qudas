@@ -1,7 +1,7 @@
-# Algorithm × Application × Framework(SDK) 対応マトリクス（v0.3.27 Checkpoint B）
+# Algorithm × Application × Framework(SDK) 対応マトリクス（v0.3.27 → v0.3.28）
 
-最終更新: 2026-12-02 / 対象: v0.3.26 + Checkpoint B テスト（バージョンは未更新）  
-検証: `tests/test_v0327_catalog_matrix.py`（マトリクス構築・実行検証）、`tests/test_v0327_three_layer_io_acceptance.py`、`tests/e2e/test_v0327_representative_e2e.py`  
+最終更新: 2026-12-02 / 対象: v0.3.28  
+検証: `tests/test_v0327_catalog_matrix.py`、`tests/test_v0328_catalog_deps_errors.py`、`tests/test_v0327_three_layer_io_acceptance.py`、`tests/e2e/test_v0327_representative_e2e.py`  
 関連: [`io-contract.md`](io-contract.md) / [`interoperability.md`](interoperability.md) / [`../guides/v0.3.27-user-guides.md`](../guides/v0.3.27-user-guides.md)
 
 > CURRENT（実装事実）のみを記す。TARGET ではない。新しい Algorithm / Application / SDK は追加していない。
@@ -12,7 +12,7 @@
 
 | 出典 | フィールド |
 |------|-----------|
-| Algorithm | `algorithm_id`, `compatible_problems`, `supported_backends` |
+| Algorithm | `algorithm_id`, `compatible_problems`, `conditional_problems`, `support_conditions`, `supported_backends`, `required_dependencies`, `required_dependencies_by_backend` |
 | Application | `adapter_id`, `problem_id`, `supported_algorithms`, `opt_in_algorithms`, `supported_backends` |
 
 マトリクスの行は **(Algorithm, Application, Framework)** である。Framework は
@@ -86,15 +86,15 @@ Optional SDK を要する行は SDK が無い環境では `Not Tested`（`import
 `classical.exact` × `probability.risk_estimation`、`aa.grover` × `knapsack.resource_allocation`、
 `vqe.qiskit` × `maxcut.network_partition`、Gate ↔ Annealing の任意変換など。
 
-## 4. Findings（Checkpoint B で検出。Production code は未変更）
+## 4. Findings
 
-| ID | 内容 | Impact | 推奨 | 互換性リスク | 提案 Phase |
-|----|------|--------|------|--------------|-----------|
-| F-01 | `qaoa.qiskit.compatible_problems=['maxcut']` が opt-in 先 `knapsack` / `tsp` を含まない（Application 側 `opt_in_algorithms` のみで宣言）。マトリクスは opt-in 宣言を優先して Conditions とし、`catalog_gaps` として記録 | catalog の `compatible_problems` を単独で読むと過小評価になる | `compatible_problems` に opt-in 先を注記する、または catalog に `conditional_problems` を追加 | 低（追加フィールド） | 次マイナー |
-| F-02 | `required_dependencies` が Qiskit 中心（例 `aa.grover=['qiskit','qiskit-aer']`）だが、PennyLane 単独でも実行可能（`supported_backends` に pennylane）。`check_environment_compatibility` 側で個別補正している | catalog 利用者が PennyLane のみの環境を非対応と誤判定しうる | backend 別の `required_dependencies_by_backend` を catalog に追加 | 低 | 次マイナー |
-| F-03 | 未登録 `type_id` の拒否が経路により例外型不統一（`materialize()` は `ValueError`、`run()` の Advanced Runtime は `PipelineRuntimeError(RuntimeError)`）。いずれも実行前に拒否される | 呼び出し側が両方を捕捉する必要 | 共通基底例外（例: `PipelineRuntimeError` を `ValueError` 多重継承）の検討 | 中（例外型変更は互換に注意） | 要 Architecture 判断 |
-| F-04 | `qudas.algorithm.registry.list_algorithms()` の `compatible_problems` は CSV 文字列、`catalog()` は list（表現不統一） | 利用者側の変換が必要 | catalog 側 list を正とし文書化 | 低 | ドキュメントのみ |
-| F-05 | Acceptance Criteria B1–B10 の正式定義文書がリポジトリ内に存在しない | テストの対応付けが作業定義に依存 | `.cursor/docs/` に正式定義を追加（PM） | なし | PM |
+| ID | Status (v0.3.28) | 内容 |
+|----|-----------------|------|
+| F-01 | **Resolved** | `conditional_problems` / `support_conditions` を Algorithm と catalog に追加。QAOA×Knapsack/TSP は無条件 Supported ではない。`catalog_gaps=[]` |
+| F-02 | **Resolved** | `required_dependencies_by_backend` と `dependencies_for_backend()` を追加。PennyLane 経路は Qiskit を必須としない |
+| F-03 | **Resolved** | `PipelineRuntimeError` が `ValueError` を多重継承。`materialize()` / `run()` とも同型で拒否 |
+| F-04 | Open（低） | `list_algorithms()` の CSV と catalog list の表現差（ドキュメントで catalog list を正とする） |
+| F-05 | Open（低） | Acceptance B1–B10 の正式定義を `.cursor/docs/` へ移すのは PM 作業 |
 
 ## 5. 再生成方法
 
