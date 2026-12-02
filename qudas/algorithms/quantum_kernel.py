@@ -501,6 +501,10 @@ class QuantumKernel(QdAlgorithm):
     category = "quantum_kernel"
     compatible_problems = ("quantum_kernel",)
     required_dependencies = ("qiskit", "numpy")
+    required_dependencies_by_backend = {
+        "qiskit": ("qiskit", "numpy"),
+        "pennylane": ("pennylane", "numpy"),
+    }
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("validate", "X_train", "train_sample_ids")
     problem_data_kind = "quantum_kernel_problem"

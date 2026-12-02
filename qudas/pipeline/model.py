@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import importlib.util
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, TYPE_CHECKING, Union
+from typing import Any, Dict, List, Optional, Sequence, TYPE_CHECKING, Tuple, Union
 
 from qudas.core.contract import ContractViolationError, DataContract, StepIOContract
 from qudas.model.envelope import QdModelEnvelope
@@ -498,44 +498,51 @@ class QdPipelineModel:
                                 or (n.parameters or {}).get("parameters")
                                 or (n.parameters or {})
                             )
-                            chosen_backend = str(node_alg_params.get("backend", "")).lower()
-                            if chosen_backend == "pennylane" and alg_id in (
-                                "vqe.qiskit",
-                                "qae.iterative",
-                                "aa.grover",
-                                "quantum_kernel.qiskit",
-                                "qaoa.qiskit",
-                            ):
-                                if alg_id == "aa.grover":
-                                    req_deps = ("pennylane",)
-                                elif alg_id == "quantum_kernel.qiskit":
-                                    req_deps = ("pennylane", "numpy", "scipy", "scikit-learn")
-                                elif alg_id == "qaoa.qiskit":
-                                    q_opt = str(node_alg_params.get("optimizer", "finite_diff")).lower()
-                                    req_deps = (
-                                        ("pennylane", "numpy", "scipy")
-                                        if q_opt in ("cobyla", "powell", "nelder-mead")
-                                        else ("pennylane", "numpy")
+                            chosen_backend = str(
+                                node_alg_params.get("backend")
+                                or node_alg_params.get("sampler")
+                                or ""
+                            ).lower()
+                            req_deps: Tuple[str, ...] = ()
+                            if alg_id in ALGORITHM_CLASS_REGISTRY:
+                                alg_cls = ALGORITHM_CLASS_REGISTRY[alg_id]
+                                if hasattr(alg_cls, "dependencies_for_backend"):
+                                    req_deps = alg_cls.dependencies_for_backend(
+                                        chosen_backend or None,
+                                        parameters=node_alg_params,
                                     )
                                 else:
-                                    req_deps = ("pennylane", "scipy")
-                            elif alg_id == "qaoa.qiskit":
-                                q_exp_mode = str(node_alg_params.get("expectation_mode", "shots")).lower()
-                                q_opt = str(node_alg_params.get("optimizer", "finite_diff")).lower()
-                                req_list = (
-                                    ["qiskit", "numpy"]
-                                    if q_exp_mode == "exact"
-                                    else ["qiskit", "qiskit-aer", "numpy"]
+                                    req_deps = tuple(
+                                        getattr(alg_cls, "required_dependencies", ()) or ()
+                                    )
+                                # QAOA: optimizer / expectation_mode による追加依存
+                                if alg_id == "qaoa.qiskit":
+                                    q_opt = str(
+                                        node_alg_params.get("optimizer", "finite_diff")
+                                    ).lower()
+                                    q_exp = str(
+                                        node_alg_params.get("expectation_mode", "shots")
+                                    ).lower()
+                                    dep_list = list(req_deps)
+                                    if (
+                                        chosen_backend != "pennylane"
+                                        and q_exp == "exact"
+                                        and "qiskit-aer" in dep_list
+                                    ):
+                                        dep_list = [d for d in dep_list if d != "qiskit-aer"]
+                                    if q_opt in ("cobyla", "powell", "nelder-mead"):
+                                        if "scipy" not in dep_list:
+                                            dep_list.append("scipy")
+                                    req_deps = tuple(dep_list)
+                            elif alg_id in ALGORITHM_REGISTRY:
+                                req_deps = tuple(
+                                    getattr(
+                                        ALGORITHM_REGISTRY[alg_id],
+                                        "required_dependencies",
+                                        (),
+                                    )
+                                    or ()
                                 )
-                                if q_opt in ("cobyla", "powell", "nelder-mead"):
-                                    req_list.append("scipy")
-                                req_deps = tuple(req_list)
-                            else:
-                                req_deps = ()
-                                if alg_id in ALGORITHM_CLASS_REGISTRY:
-                                    req_deps = getattr(ALGORITHM_CLASS_REGISTRY[alg_id], "required_dependencies", ())
-                                elif alg_id in ALGORITHM_REGISTRY:
-                                    req_deps = getattr(ALGORITHM_REGISTRY[alg_id], "required_dependencies", ())
                             for implied_dep in req_deps:
                                 mod_n = pkg_import_map.get(implied_dep, implied_dep.replace("-", "_"))
                                 if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
@@ -847,7 +854,10 @@ class QdPipelineModel:
             or "Sub-pipeline" in e
         ]
         if hard:
-            raise ValueError("Invalid pipeline model: " + "; ".join(hard))
+            from .runtime import PipelineRuntimeError
+
+            # F-03: materialize / run で同じ例外型（ValueError としても捕捉可能）
+            raise PipelineRuntimeError("Invalid pipeline model: " + "; ".join(hard))
 
         if self.needs_advanced_runtime():
             from .runtime import AdvancedPipelineRuntime

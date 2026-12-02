@@ -541,6 +541,10 @@ class VQE(QdAlgorithm):
     category = "variational_gate"
     compatible_problems = ("hamiltonian",)
     required_dependencies = ("qiskit", "scipy")
+    required_dependencies_by_backend = {
+        "qiskit": ("qiskit", "scipy"),
+        "pennylane": ("pennylane", "scipy"),
+    }
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("validate", "to_dict", "q0_left_terms")
     problem_data_kind = "hamiltonian_problem"

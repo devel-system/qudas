@@ -114,9 +114,11 @@ def build_matrix() -> List[Dict[str, Any]]:
     for aid, alg in sorted(algs.items()):
         for pid, app in sorted(apps.items()):
             compat = app["problem_id"] in alg["compatible_problems"]
+            conditional_compat = app["problem_id"] in alg.get("conditional_problems", [])
             declared = aid in app["supported_algorithms"]
             opt_in = any(str(e).split()[0] == aid for e in app["opt_in_algorithms"])
             backends = sorted(set(alg["supported_backends"]) & set(app["supported_backends"]))
+            cond_text = (alg.get("support_conditions") or {}).get(app["problem_id"])
 
             notes: List[str] = []
             if declared and compat:
@@ -126,10 +128,12 @@ def build_matrix() -> List[Dict[str, Any]]:
             elif opt_in:
                 declared_level = CONDITIONAL
                 notes.append("opt-in only (see Application.opt_in_algorithms)")
-                if not compat:
+                if cond_text:
+                    notes.append(f"condition: {cond_text}")
+                if not compat and not conditional_compat:
                     notes.append(
-                        f"Algorithm.compatible_problems omits {app['problem_id']!r} "
-                        "(catalog metadata gap)"
+                        f"Algorithm.compatible_problems/conditional_problems omit "
+                        f"{app['problem_id']!r} (catalog metadata gap)"
                     )
             elif declared != compat:
                 declared_level = PARTIAL
@@ -395,11 +399,37 @@ class TestCatalogHonesty:
             assert item["implementation_status"] in ("partial", "unimplemented")
             assert item["id"] not in algo_ids
 
-    def test_qaoa_opt_in_gap_is_recorded(self):
-        """Finding: qaoa.qiskit.compatible_problems は opt-in 先 (knapsack/tsp) を含まない。"""
-        gaps = {(a, p) for a, p, _ in matrix_summary({})["catalog_gaps"]}
-        assert ("qaoa.qiskit", "knapsack.resource_allocation") in gaps
-        assert ("qaoa.qiskit", "tsp.route_optimization") in gaps
+    def test_qaoa_conditional_problems_reconciled(self):
+        """F-01: opt-in 先は conditional_problems + support_conditions で明示され、gap ではない。"""
+        cat = catalog()
+        qaoa = next(a for a in cat["algorithm_catalog"] if a["algorithm_id"] == "qaoa.qiskit")
+        assert "maxcut" in qaoa["compatible_problems"]
+        assert "knapsack" not in qaoa["compatible_problems"]
+        assert "tsp" not in qaoa["compatible_problems"]
+        assert "knapsack" in qaoa["conditional_problems"]
+        assert "tsp" in qaoa["conditional_problems"]
+        assert "knapsack" in qaoa["support_conditions"]
+        assert "tsp" in qaoa["support_conditions"]
+        assert "problem_scope='general_qubo'" in qaoa["support_conditions"]["knapsack"]
+        gaps = matrix_summary({})["catalog_gaps"]
+        assert gaps == [], f"catalog gaps must be empty after F-01 fix, got {gaps}"
+
+    def test_opt_in_targets_are_in_conditional_problems(self):
+        """Application.opt_in の Problem は Algorithm.conditional_problems に含まれる。"""
+        cat = catalog()
+        algs = {a["algorithm_id"]: a for a in cat["algorithm_catalog"]}
+        for app in cat["application_catalog"]:
+            for entry in app["opt_in_algorithms"]:
+                aid = str(entry).split()[0]
+                assert aid in algs, f"unknown opt-in algorithm {aid}"
+                assert app["problem_id"] in algs[aid]["conditional_problems"], (
+                    f"{app['adapter_id']} opt-in {aid} for problem {app['problem_id']} "
+                    f"but conditional_problems={algs[aid]['conditional_problems']}"
+                )
+                assert app["problem_id"] not in algs[aid]["compatible_problems"], (
+                    f"opt-in problem {app['problem_id']} must not be unconditional "
+                    f"compatible_problems for {aid}"
+                )
 
 
 def _make_algorithm_probe(row: Dict[str, Any]) -> None:

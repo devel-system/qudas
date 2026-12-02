@@ -516,6 +516,11 @@ class FMQA(QdAlgorithm):
     category = "hybrid_annealing"
     compatible_problems = ("blackbox_binary",)
     required_dependencies = ("numpy", "scipy", "dimod", "neal")
+    required_dependencies_by_backend = {
+        "simulated_annealing": ("numpy", "scipy", "dimod", "neal"),
+        "dimod_exact": ("numpy", "scipy", "dimod"),
+        "random_search": ("numpy", "scipy"),
+    }
     backend_requirements = ("annealing", "classical")
     required_problem_attrs = ("validate", "evaluate_binary", "num_variables")
     problem_data_kind = "blackbox_binary_problem"
@@ -558,6 +563,9 @@ class FMQA(QdAlgorithm):
             sampler=sampler,
             num_reads=num_reads,
             seed=seed,
+        )
+        self.required_dependencies = self.dependencies_for_backend(
+            str(self._parameters.get("sampler", "simulated_annealing"))
         )
 
     @classmethod

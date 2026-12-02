@@ -120,7 +120,25 @@ class QAOA(QdAlgorithm):
         "QUBO->Ising Hamiltonian and QdAlgorithmIR circuit representation."
     )
     compatible_problems = ("maxcut",)
+    conditional_problems = ("knapsack", "tsp", "binary_optimization")
+    support_conditions = {
+        "knapsack": (
+            "problem_scope='general_qubo'; total qubits (items + capacity slack) "
+            "<= max_qubits (default 12)"
+        ),
+        "tsp": (
+            "problem_scope='general_qubo'; N <= 3 cities (9 qubits) and "
+            "<= max_qubits (default 12); N >= 4 is rejected"
+        ),
+        "binary_optimization": (
+            "problem_scope='general_qubo'; number of qubits <= max_qubits (default 12)"
+        ),
+    }
     required_dependencies = ("qiskit", "qiskit-aer", "numpy")
+    required_dependencies_by_backend = {
+        "qiskit": ("qiskit", "qiskit-aer", "numpy"),
+        "pennylane": ("pennylane", "numpy"),
+    }
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("evaluate", "nodes", "edges", "cut_value")
     io_semantics = {"bit_order": "little_endian"}

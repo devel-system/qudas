@@ -1001,6 +1001,10 @@ class AmplitudeAmplification(QdAlgorithm):
     category = "amplitude_amplification"
     compatible_problems = ("grover_search",)
     required_dependencies = ("qiskit", "qiskit-aer")
+    required_dependencies_by_backend = {
+        "qiskit": ("qiskit", "qiskit-aer"),
+        "pennylane": ("pennylane",),
+    }
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("validate", "build_state_preparation_circuit", "marked_states")
     problem_data_kind = "grover_search_problem"

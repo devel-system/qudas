@@ -551,10 +551,19 @@ def catalog() -> Dict[str, Any]:
                 "category": meta.get("category", getattr(cls, "category", "optimization")),
                 "description": cls.description,
                 "compatible_problems": list(cls.compatible_problems),
+                "conditional_problems": list(getattr(cls, "conditional_problems", ()) or ()),
+                "support_conditions": dict(getattr(cls, "support_conditions", {}) or {}),
                 "supported_frameworks": list(meta.get("supported_frameworks", cls.backend_requirements)),
                 "supported_backends": list(meta.get("supported_backends", cls.backend_requirements)),
                 "backend_requirements": list(cls.backend_requirements),
+                # 既定 backend 向け（後方互換）。backend 別は required_dependencies_by_backend。
                 "required_dependencies": list(cls.required_dependencies),
+                "required_dependencies_by_backend": {
+                    str(k): list(v)
+                    for k, v in dict(
+                        getattr(cls, "required_dependencies_by_backend", {}) or {}
+                    ).items()
+                },
                 "default_parameters": dict(spec.parameters),
                 "typed_parameters": _extract_typed_parameters(cls, dict(spec.parameters)),
                 "io_contract": {

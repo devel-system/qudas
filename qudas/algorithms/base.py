@@ -98,8 +98,16 @@ class QdAlgorithm:
     version: ClassVar[str] = "0.1.0"
     description: ClassVar[str] = ""
     category: ClassVar[str] = "optimization"
+    # 無条件 Supported の Problem ID（条件付き対応は conditional_problems へ）
     compatible_problems: ClassVar[Tuple[str, ...]] = ()
+    # Supported with Conditions の Problem ID（条件は support_conditions に明記）
+    conditional_problems: ClassVar[Tuple[str, ...]] = ()
+    # problem_id -> 実行に必要な条件・制限の説明
+    support_conditions: ClassVar[Dict[str, str]] = {}
+    # 既定 backend 向けの依存（後方互換。backend 別は required_dependencies_by_backend）
     required_dependencies: ClassVar[Tuple[str, ...]] = ()
+    # backend / sampler 名 -> 実際に必要なパッケージ名
+    required_dependencies_by_backend: ClassVar[Dict[str, Tuple[str, ...]]] = {}
     backend_requirements: ClassVar[Tuple[str, ...]] = ()
     required_problem_attrs: ClassVar[Tuple[str, ...]] = ("evaluate",)
     problem_data_kind: ClassVar[str] = "optimization_problem"
@@ -114,6 +122,51 @@ class QdAlgorithm:
         _check_no_secrets(parameters)
         validated = self.validate_parameters(dict(parameters))
         self._parameters: Dict[str, Any] = dict(validated)
+
+    @classmethod
+    def dependencies_for_backend(
+        cls,
+        backend: Optional[str] = None,
+        *,
+        parameters: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[str, ...]:
+        """実行 backend / sampler に応じた必須依存を返す。
+
+        ``required_dependencies_by_backend`` に該当キーがあればそれを優先し、
+        無ければクラス既定の ``required_dependencies`` を返す。
+        """
+        params = dict(parameters or {})
+        key = backend
+        if key is None:
+            key = params.get("backend") or params.get("sampler")
+        if key is not None:
+            key_s = str(key).lower()
+            by_backend = getattr(cls, "required_dependencies_by_backend", {}) or {}
+            if key_s in by_backend:
+                return tuple(by_backend[key_s])
+        return tuple(cls.required_dependencies)
+
+    @classmethod
+    def describe_problem_support(cls, problem_id: str) -> Dict[str, Any]:
+        """Problem に対する対応レベルと条件を返す（Catalog / 型付き API 用）。"""
+        pid = str(problem_id)
+        if pid in cls.compatible_problems:
+            return {
+                "problem_id": pid,
+                "support": "supported",
+                "conditions": None,
+            }
+        if pid in cls.conditional_problems:
+            return {
+                "problem_id": pid,
+                "support": "supported_with_conditions",
+                "conditions": cls.support_conditions.get(pid),
+            }
+        return {
+            "problem_id": pid,
+            "support": "unsupported",
+            "conditions": None,
+        }
 
     # ---- 設定管理（不変コピーを返す） -----------------------------------
     @classmethod

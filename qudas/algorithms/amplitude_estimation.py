@@ -1065,6 +1065,10 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     category = "amplitude_estimation"
     compatible_problems = ("amplitude_estimation",)
     required_dependencies = ("qiskit", "qiskit-aer", "scipy")
+    required_dependencies_by_backend = {
+        "qiskit": ("qiskit", "qiskit-aer", "scipy"),
+        "pennylane": ("pennylane", "scipy"),
+    }
     backend_requirements = ("gate", "qiskit")
     required_problem_attrs = ("validate", "build_state_preparation_circuit", "exact_probability")
     problem_data_kind = "amplitude_estimation_problem"
