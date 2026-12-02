@@ -20,8 +20,11 @@ $M\ge 1$ のとき、期待 Oracle クエリ数は $O(\sqrt{N/M})$（理想 Orac
 
 ## Qudas 実装上の前提と制限
 
-1. **Oracle 構築**: 現行の宣言的 Boolean Oracle は古典全列挙で marked states を構築する。
-   そのため $O(\sqrt{N/M})$ は **Oracle 構築コストを含まない理想クエリ複雑度** であり、
+1. **Oracle 構築**:
+   - `oracle_synthesis="truth_table"`（既定）: 古典全列挙で marked states を構築する。
+   - `oracle_synthesis="reversible_cnf"` (v0.3.18+): CNF から構造的に可逆 Oracle を合成し、
+     合成時の $2^n$ 列挙は行わない（詳細は `structural-reversible-oracle.md`）。
+   いずれの場合も $O(\sqrt{N/M})$ は **ideal query 複雑度** であり、1 回の Oracle のゲート複雑度・
    実行時間の保証として扱わない。`quantum_advantage_claimed=False`。
 2. **既知 M との違い**: `solution_count="known"`（既定）は $M$ から最適 $k$ を選ぶ。
    `solution_count="unknown"` は BBHT で $k$ をランダム化し、$M$ を反復選択に使わない。
