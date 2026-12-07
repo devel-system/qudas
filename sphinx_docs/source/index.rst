@@ -1,50 +1,116 @@
-.. Qudas documentation master file, created by
-   sphinx-quickstart on Thu Mar 14 05:33:12 2024.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+.. Qudas documentation master file
 
-Welcome to Qudas's documentation!
-=================================
+Qudas
+=====
 
-**Qudas** は、量子計算と古典最適化をまたいだワークフローを組み立てるための Python ライブラリです。役割は大きく次の三つに分かれます。
+Qudas は、量子・アニーリング・古典をまたぐハイブリッドアプリケーションを、
+Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
+保存・交換・比較・再利用するための Python ライブラリです。
+既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。Hub としてつなぎます。
 
-1. **パイプライン** （:class:`~qudas.pipeline.QdPipeline`）
-   名前付きステップと ``set_context`` によるランタイム注入で、前処理・古典モデル・後処理などの **古典ステップ列** を記述します。ステップが量子／アニーリング Executor へ問題を委譲し、結果を後段へ返す流れを想定しています。外側の反復（``IteratorMixin``）や最適化（``OptimizerMixin`` / ``OptimizerStep``）から準備段へ戻る経路も置けます。
-   **サポートする主な操作:** ``fit`` / ``optimize`` / ``predict`` / ``get_results`` / ``get_models`` / context 系。
-   **未サポート:** 公開メソッドとしての ``transform`` / ``fit_transform``、および ``set_params`` の step ネスト指定。
+できること
+----------
 
-2. **形式変換** （:class:`~qudas.qudata.QuData`）
-   最適化・QUBO まわりの表現を ``QuData.input()`` / ``QuData.output()`` で行き来させる **変換専用の Public 入口** です。実装の正は :class:`~qudas.annealing.QdAnnealingIR` / :class:`~qudas.annealing.QdAnnealingOutput` であり、Executor による実行は不要です。量子回路そのものの変換は行いません（回路はゲートスタック側）。
+- 同じ業務入力のまま Classical / Annealing / QAOA などの Algorithm を切り替える
+- SDK の切替を利用者コードの小さな差分（例: ``backend=``）で行う
+- 型・形状・意味・制約を Contract で検証し、不正入力や非互換な変換を拒否する
+- Pipeline を JSON として保存・復元し、再現性を検査する
+- 共通の Result / Metrics で実験を比較・可視化する
 
-3. **ゲート方式・アニーリング方式（オプション）**  
-   ``qudas[gate]`` ではゲート用 Input / Block・IR / Executor / Output（主に Qiskit）。``qudas[annealing]`` ではアニーリング実行用の同様の層に加え、QUBO 変換の canonical 実装（``QdAnnealingIR``）を提供します。変換 API と実行 API は別経路です。
+価値の中心は「最短の一行実行」ではなく、検証・再利用・交換・正規化です。
+単純な Exact ソルバの一発実行だけなら、各 SDK を直接使う方が向く場合があります。
 
-インストールの目安:
+3 階層の流れ
+------------
 
-* ``pip install qudas`` … コア（NumPy + matplotlib）。``import qudas`` はサブモジュールを eager load します（SDK は遅延 import）
-* ``pip install "qudas[annealing]"`` … データ変換 + アニーリング実行用ライブラリ一式
-* ``pip install "qudas[gate]"`` … Qiskit ベースのゲート実行
-* ``pip install "qudas[all]"`` … 上記をまとめて
+単一の中間形式へ無理に潰すのではなく、各階層の契約でつなぎます。
 
-詳しい手順とコード例は :doc:`quickstart` を参照してください。
+.. code-block:: text
 
-パイプラインの概念図
+   Application Input（業務データ・制約）
+       │  ApplicationAdapter / encode
+       ▼
+   Problem
+       │  QdAlgorithm / QdPipeline / TypedPipeline
+       ▼
+   Algorithm / Pipeline
+       │  ConversionGraph / Executor
+       ▼
+   Framework I/O（Gate / Annealing / 各 SDK）
+       │  normalize + reevaluate
+       ▼
+   QdExperimentResult → Application Output（SDK 非依存）
+
+.. figure:: ./img/three_layer_io.png
+   :align: center
+   :width: 90%
+
+   Application / Algorithm / Framework の 3 階層 I/O。
+
+読み方
+------
+
+- 実問題から始める: :doc:`user_guide` と :doc:`api/index`
+- インストールと最短例: :doc:`quickstart`
+- Pipeline の保存・実行: :doc:`pipeline/index`
+- QUBO などの形式変換だけ: :doc:`qudata/index` （:class:`~qudas.qudata.QuData`）
+- 低レベル実行スタック: :doc:`gate/index` と :doc:`annealing/index`
+
+カタログで対応範囲を確認する例:
+
+.. code-block:: python
+
+   from qudas.api import catalog
+
+   cat = catalog()
+   print([a["adapter_id"] for a in cat["application_catalog"]])
+   print([a["algorithm_id"] for a in cat["algorithm_catalog"]])
+
+インストール
+------------
+
+- ``pip install qudas`` … コア（NumPy + matplotlib）
+- ``pip install "qudas[annealing]"`` … データ変換 + アニーリング実行
+- ``pip install "qudas[gate]"`` … Qiskit ベースのゲート実行
+- ``pip install "qudas[pennylane]"`` … PennyLane 相互運用
+- ``pip install "qudas[all]"`` … 上記をまとめて（全 Python×SDK 組合せが無条件成立するとは限らない）
+
+境界（やらないこと）
 --------------------
+
+- 既存 SDK の置換や、論文アルゴリズムの完全自動移植
+- Gate と Annealing の任意相互変換（問題レベル翻訳以外は unsupported）
+- Prefect 級の分散 Scheduler（論理 Parallel まで）
+- 実クラウド QPU へのジョブ送信を前提にした価値証明
+
+下位レイヤ（実行と変換の土台）
+------------------------------
+
+3 階層の下では、次の実装が動きます。初見は上の「できること」から入り、必要になったらここを読んでください。
+
+1. パイプライン（:class:`~qudas.pipeline.QdPipeline`）
+   名前付きステップと ``set_context`` で古典ステップ列を記述し、量子／アニーリング Executor へ委譲します。
+   永続化の正は :class:`~qudas.pipeline.QdPipelineModel` です。
+
+2. 形式変換（:class:`~qudas.qudata.QuData`）
+   QUBO まわりの変換専用 Public 入口。実装の正は :class:`~qudas.annealing.QdAnnealingIR`。
+   Executor は不要です。回路変換はゲートスタック側です。
+
+3. ゲート／アニーリング実行（オプション）
+   ``qudas[gate]`` / ``qudas[annealing]`` の Input / IR / Executor / Output。
+   変換 API と実行 API は別経路です。
 
 .. figure:: ./img/fmqa_pipeline.png
    :align: center
    :width: 85%
 
-   **QdPipeline** のイメージ。左のランタイムコンテキスト（パラメータ、乱数、ロガー、共有成果物）を ``set_context`` で受け取り、古典ステップの列のなかで量子／アニーリング Executor への委譲や、最適化ループからのフィードバックを表現します。
-
-変換と実行の関係
-----------------
+   QdPipeline（下位レイヤ）。ランタイムコンテキスト、古典ステップ、Executor への委譲、最適化ループのイメージ。
 
 .. figure:: ./img/data_abstract.png
    :align: center
    :width: 95%
 
-   **変換と実行** （現行整理）。``QuData`` / ``QdAnnealingIR`` が QUBO 系の相互変換、青・紫はゲート／アニーリングの実行スタックです。変換のみの利用に Executor は不要です。
+   変換と実行（下位レイヤ）。QuData / QdAnnealingIR が QUBO 系の相互変換。青・紫はゲート／アニーリングの実行スタック。
 
 .. toctree::
    :maxdepth: 2
@@ -52,6 +118,18 @@ Welcome to Qudas's documentation!
 
    quickstart
    user_guide
+
+.. toctree::
+   :maxdepth: 2
+   :caption: アルゴリズム・アプリケーション・相互運用 API (v0.3.x)
+
+   api/index
+
+.. toctree::
+   :maxdepth: 2
+   :caption: パイプライン
+
+   pipeline/index
 
 .. toctree::
    :maxdepth: 2
@@ -71,18 +149,6 @@ Welcome to Qudas's documentation!
    :caption: アニーリング方式（オプション）
 
    annealing/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: パイプライン
-
-   pipeline/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: アルゴリズム・アプリケーション・相互運用 API (v0.3.x)
-
-   api/index
 
 .. toctree::
    :maxdepth: 2
