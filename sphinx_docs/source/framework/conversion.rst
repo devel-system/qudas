@@ -30,11 +30,33 @@ Conversion Graph と意味保存
    True lossless
    False
 
-実装済み経路一覧
-----------------
+領域の地図
+----------
 
-``list_capabilities()`` が返す経路です（source / target / kind 昇順、計 42）。
+``list_capabilities()`` の経路は、次の領域に分かれます（計 42）。
 ドキュメント上で対応範囲を確認するための一覧です。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 28 50
+
+   * - 領域
+     - 中心 IR
+     - 典型フォーマット
+   * - Annealing
+     - ``annealing_ir``
+     - qubo / ising / dimod_bqm / amplify / pulp / pyqubo / sympy / networkx
+   * - Gate
+     - ``qd_algorithm_ir``
+     - qiskit / openqasm2 / openqasm3 / pennylane_tape / gate_input / qir
+   * - 横断・境界
+     - （なし）
+     - ``gate`` ↔ ``annealing`` は unsupported。``problem`` → ``qubo`` は problem_level
+
+Annealing 系の経路
+------------------
+
+中心は ``annealing_ir`` です（kind 順 → source / target、計 24）。
 
 .. list-table::
    :header-rows: 1
@@ -52,10 +74,6 @@ Conversion Graph と意味保存
      - qubo
      - lossless
      -
-   * - annealing
-     - gate
-     - unsupported
-     - 任意相互変換は不可（問題レベル翻訳を使う）
    * - annealing_input
      - annealing_ir
      - lossless
@@ -77,10 +95,6 @@ Conversion Graph と意味保存
      - lossless
      -
    * - annealing_ir
-     - pulp
-     - problem_level
-     - 問題依存
-   * - annealing_ir
      - pyqubo
      - lossless
      -
@@ -100,14 +114,6 @@ Conversion Graph と意味保存
      - qubo
      - lossless
      -
-   * - gate
-     - annealing
-     - unsupported
-     - 任意回路→QUBO は不可
-   * - gate_input
-     - qd_algorithm_ir
-     - lossless
-     -
    * - ising
      - annealing_ir
      - lossless
@@ -116,34 +122,6 @@ Conversion Graph と意味保存
      - qubo
      - lossless
      -
-   * - networkx
-     - qubo
-     - problem_level
-     - 辺→二次項（問題依存）
-   * - openqasm2
-     - qd_algorithm_ir
-     - lossless
-     -
-   * - openqasm2
-     - qiskit
-     - lossless
-     -
-   * - openqasm3
-     - qd_algorithm_ir
-     - approximate
-     - サブセットのみ
-   * - openqasm3
-     - qiskit
-     - approximate
-     - サブセットのみ
-   * - pennylane_tape
-     - qd_algorithm_ir
-     - lossless
-     -
-   * - problem
-     - qubo
-     - problem_level
-     - 問題依存
    * - pulp
      - annealing_ir
      - lossless
@@ -156,42 +134,6 @@ Conversion Graph と意味保存
      - qubo
      - lossless
      -
-   * - qd_algorithm_ir
-     - gate_input
-     - lossless
-     -
-   * - qd_algorithm_ir
-     - openqasm2
-     - lossless
-     -
-   * - qd_algorithm_ir
-     - openqasm3
-     - approximate
-     - サブセットのみ
-   * - qd_algorithm_ir
-     - pennylane_tape
-     - lossless
-     -
-   * - qd_algorithm_ir
-     - qiskit
-     - lossless
-     - Gate IR からの書き出し
-   * - qir
-     - qd_algorithm_ir
-     - unsupported
-     -
-   * - qiskit
-     - openqasm2
-     - lossless
-     -
-   * - qiskit
-     - openqasm3
-     - approximate
-     - サブセットのみ
-   * - qiskit
-     - qd_algorithm_ir
-     - lossless
-     - Gate IR への取り込み
    * - qubo
      - amplify
      - lossless
@@ -212,6 +154,114 @@ Conversion Graph と意味保存
      - annealing_ir
      - lossless
      -
+   * - annealing_ir
+     - pulp
+     - problem_level
+     - 問題依存
+   * - networkx
+     - qubo
+     - problem_level
+     - 辺→二次項（問題依存）
+
+Gate 系の経路
+-------------
+
+中心は ``qd_algorithm_ir`` です（kind 順 → source / target、計 15）。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 24 16 36
+
+   * - source
+     - target
+     - kind
+     - メモ
+   * - gate_input
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - openqasm2
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - openqasm2
+     - qiskit
+     - lossless
+     -
+   * - pennylane_tape
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - gate_input
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - openqasm2
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - pennylane_tape
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - qiskit
+     - lossless
+     - Gate IR からの書き出し
+   * - qiskit
+     - openqasm2
+     - lossless
+     -
+   * - qiskit
+     - qd_algorithm_ir
+     - lossless
+     - Gate IR への取り込み
+   * - openqasm3
+     - qd_algorithm_ir
+     - approximate
+     - サブセットのみ
+   * - openqasm3
+     - qiskit
+     - approximate
+     - サブセットのみ
+   * - qd_algorithm_ir
+     - openqasm3
+     - approximate
+     - サブセットのみ
+   * - qiskit
+     - openqasm3
+     - approximate
+     - サブセットのみ
+   * - qir
+     - qd_algorithm_ir
+     - unsupported
+     -
+
+横断・境界の経路
+----------------
+
+領域をまたぐ、または境界そのものを示す経路です（計 3）。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 24 16 36
+
+   * - source
+     - target
+     - kind
+     - メモ
+   * - problem
+     - qubo
+     - problem_level
+     - 問題依存の翻訳
+   * - annealing
+     - gate
+     - unsupported
+     - 任意相互変換は不可（問題レベル翻訳を使う）
+   * - gate
+     - annealing
+     - unsupported
+     - 任意回路→QUBO は不可
 
 要点
 ----
