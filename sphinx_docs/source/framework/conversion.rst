@@ -30,51 +30,188 @@ Conversion Graph と意味保存
    True lossless
    False
 
-代表経路（抜粋）
+実装済み経路一覧
 ----------------
 
-``list_capabilities()`` が返す経路の一部です（全体は約 40 本）。
+``list_capabilities()`` が返す経路です（source / target / kind 昇順、計 42）。
+ドキュメント上で対応範囲を確認するための一覧です。
 
 .. list-table::
    :header-rows: 1
-   :widths: 22 22 16 40
+   :widths: 24 24 16 36
 
    * - source
      - target
      - kind
      - メモ
-   * - annealing_ir
-     - qubo / dimod_bqm / ising
+   * - amplify
+     - annealing_ir
      - lossless
-     - Annealing canonical 周辺
-   * - qubo
-     - annealing_ir / dimod_bqm / ising
-     - lossless
-     - 相互変換
-   * - qiskit
-     - qd_algorithm_ir
-     - lossless
-     - Gate IR への取り込み
-   * - qd_algorithm_ir
-     - qiskit
-     - lossless
-     - Gate IR からの書き出し
-   * - openqasm3
-     - qiskit / qd_algorithm_ir
-     - approximate
-     - サブセットのみ
-   * - networkx
+     -
+   * - amplify
      - qubo
+     - lossless
+     -
+   * - annealing
+     - gate
+     - unsupported
+     - 任意相互変換は不可（問題レベル翻訳を使う）
+   * - annealing_input
+     - annealing_ir
+     - lossless
+     -
+   * - annealing_ir
+     - amplify
+     - lossless
+     -
+   * - annealing_ir
+     - annealing_input
+     - lossless
+     -
+   * - annealing_ir
+     - dimod_bqm
+     - lossless
+     -
+   * - annealing_ir
+     - ising
+     - lossless
+     -
+   * - annealing_ir
+     - pulp
      - problem_level
-     - 辺→二次項（問題依存）
+     - 問題依存
+   * - annealing_ir
+     - pyqubo
+     - lossless
+     -
+   * - annealing_ir
+     - qubo
+     - lossless
+     - Annealing canonical
+   * - annealing_ir
+     - sympy
+     - lossless
+     -
+   * - dimod_bqm
+     - annealing_ir
+     - lossless
+     -
+   * - dimod_bqm
+     - qubo
+     - lossless
+     -
    * - gate
      - annealing
      - unsupported
      - 任意回路→QUBO は不可
-   * - annealing
-     - gate
+   * - gate_input
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - ising
+     - annealing_ir
+     - lossless
+     -
+   * - ising
+     - qubo
+     - lossless
+     -
+   * - networkx
+     - qubo
+     - problem_level
+     - 辺→二次項（問題依存）
+   * - openqasm2
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - openqasm2
+     - qiskit
+     - lossless
+     -
+   * - openqasm3
+     - qd_algorithm_ir
+     - approximate
+     - サブセットのみ
+   * - openqasm3
+     - qiskit
+     - approximate
+     - サブセットのみ
+   * - pennylane_tape
+     - qd_algorithm_ir
+     - lossless
+     -
+   * - problem
+     - qubo
+     - problem_level
+     - 問題依存
+   * - pulp
+     - annealing_ir
+     - lossless
+     -
+   * - pyqubo
+     - annealing_ir
+     - lossless
+     -
+   * - pyqubo
+     - qubo
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - gate_input
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - openqasm2
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - openqasm3
+     - approximate
+     - サブセットのみ
+   * - qd_algorithm_ir
+     - pennylane_tape
+     - lossless
+     -
+   * - qd_algorithm_ir
+     - qiskit
+     - lossless
+     - Gate IR からの書き出し
+   * - qir
+     - qd_algorithm_ir
      - unsupported
-     - 問題レベル翻訳（例: QAOA）を使う
+     -
+   * - qiskit
+     - openqasm2
+     - lossless
+     -
+   * - qiskit
+     - openqasm3
+     - approximate
+     - サブセットのみ
+   * - qiskit
+     - qd_algorithm_ir
+     - lossless
+     - Gate IR への取り込み
+   * - qubo
+     - amplify
+     - lossless
+     -
+   * - qubo
+     - annealing_ir
+     - lossless
+     -
+   * - qubo
+     - dimod_bqm
+     - lossless
+     -
+   * - qubo
+     - ising
+     - lossless
+     -
+   * - sympy
+     - annealing_ir
+     - lossless
+     -
 
 要点
 ----

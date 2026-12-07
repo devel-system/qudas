@@ -17,7 +17,7 @@ Application Catalog
      - problem_id
      - category
      - default_algorithm
-     - supported_algorithms（抜粋）
+     - supported_algorithms
    * - ``classification.quantum_kernel``
      - quantum_kernel
      - classification
