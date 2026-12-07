@@ -5,8 +5,8 @@ Typed Pipeline と Contract
 組み立てる入口です。生きたステップ列を回す ``QdPipeline`` とは役割が違います。
 全体の三分法は :doc:`index` の「概念の違い」を正とします。
 
-``QdPipeline`` との差（CURRENT）
---------------------------------
+``QdPipeline`` との違い（いまの実装）
+------------------------------------
 
 .. list-table::
    :header-rows: 1

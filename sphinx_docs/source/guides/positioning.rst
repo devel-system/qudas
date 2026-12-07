@@ -1,8 +1,8 @@
-位置づけ（Hub・非置換）
-========================
+位置づけ（既存 SDK を置き換えない）
+====================================
 
 Qudas は Qiskit・PennyLane・dimod・Amplify などを置き換えません。
-Gate / Annealing / Classical をまたぐ Hub として、
+Gate / Annealing / Classical をまたぐハブとして、
 Application / Algorithm / Framework の 3 階層と Pipeline でつなぎます。
 
 何を抽象化しているか
@@ -32,7 +32,7 @@ Algorithm 実行、Result 正規化、業務出力への復元、必要なら仕
      - アプリ側で設計
      - 共通 Result / Metrics
 
-やらないこと（意図的）
+意図的に対応しないこと
 ----------------------
 
 - Gate ↔ Annealing の任意相互変換（意味が異なる計算を無条件に変換しない）

@@ -40,8 +40,8 @@ Pipeline を保存・復元する
 2. ``save`` / ``load`` で JSON Envelope を交換する
 3. ``verify_reproducibility`` で exact / numerical / statistical などを判定する
 
-呼び出し契約の詳細は API 側（``QdPipelineModel.save`` / ``load`` /
-``verify_reproducibility``）を正本とします。
+詳しい引数の例は API 側（``QdPipelineModel.save`` / ``load`` /
+``verify_reproducibility``）の docstring（Examples）を見てください。
 
 安全上の拒否
 ------------

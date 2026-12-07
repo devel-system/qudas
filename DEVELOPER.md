@@ -2,18 +2,19 @@
 
 このドキュメントでは Qudas の開発手順、テスト、ドキュメント生成、コードスタイルなど、コントリビューションに必要な情報をまとめています。
 
-### ドキュメントの Source of Truth
+### ドキュメントの参照先（Source of Truth）
 
-| 利用者向け | 正本 |
-|------------|------|
-| How-to / 入口の物語 / 使う・使わない | **Sphinx**（`sphinx_docs/source/`、特に `guides/`） |
+| 利用者向け | いちばん詳しい説明 |
+|------------|--------------------|
+| How-to / 導入 / 使う・使わない | **Sphinx**（`sphinx_docs/source/`、特に `guides/`） |
 | API の短い呼び出し例 | **docstring Examples**（autodoc が表示） |
 | 版付き長文・相互運用の詳細 | `docs/guides/`・`docs/architecture/`（履歴・詳細） |
-| 価値評価の数値・実験 | `docs/evaluation/`（証拠。利用者入口には要約のみ） |
+| 価値評価の数値・実験 | `docs/evaluation/`（根拠。利用者向けには要約のみ） |
 
-入口の物語は評価と同じく「ハイブリッドアプリの開発・検証・移植・再利用」を正とし、
-「短い量子一発実行」を価値の中心にしない。v0.4 方針（再現 Contract・薄い入口等）は
-Sphinx `guides/roadmap_v04.rst` に TARGET として短記し、未実装 API を現行 Examples の正にしない。
+導入の説明は評価と同じく「ハイブリッドアプリの開発・検証・移植・再利用」を正とし、
+「短い量子一発実行」を目的にしない。v0.4 方針（再現 Contract・短い入り口の API 等）は
+Sphinx `guides/roadmap_v04.rst` に「今後の方針」として短記し、未実装 API を現行 Examples の説明に使わない。
+利用者向け文面では TARGET / CURRENT / Hub などの内部ラベルをそのまま出さない。
 
 ---
 
@@ -38,7 +39,7 @@ cp -R sphinx_docs/build/html docs/latest
 
 ### Public API の Examples（docstring）
 
-Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring を正本**にする。
+Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring を優先**する。
 
 - 形式: NumPy 風の ``Examples`` 節 + doctest（``>>>``）
 - クラス概要に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``load`` /

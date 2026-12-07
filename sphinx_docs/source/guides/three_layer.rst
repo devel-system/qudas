@@ -16,7 +16,7 @@ Qudas が何を統一し、何を統一しないかを把握します。
 2. **Algorithm / Pipeline** … Problem を解き、共通の ``QdExperimentResult`` を返す
 3. **Framework** … Gate / Annealing / 各 SDK の入出力と変換
 
-価値の中心は、検証・Algorithm 切替・SDK 切替・Pipeline の保存交換・Result の正規化です。
+主な利点は、検証・Algorithm 切替・SDK 切替・Pipeline の保存交換・Result の正規化です。
 「一行で最速に解く」こと自体は目標ではありません。
 
 やらないこと（境界）

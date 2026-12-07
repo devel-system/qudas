@@ -57,7 +57,7 @@ Algorithm を比較する
 4. 必要なら ``benchmark`` で seed・サイズを変えた統計比較へ進む
 
 詳細な呼び出し契約は ``qudas.api.compare_experiments`` と
-``QdComparisonResult`` の docstring を正本とします。
+``QdComparisonResult`` の docstring（Examples）を見てください。
 
 注意
 ----

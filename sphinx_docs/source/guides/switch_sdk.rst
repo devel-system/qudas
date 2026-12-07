@@ -5,10 +5,10 @@ SDK を切り替える
 ----
 
 Application Input や Algorithm の使い方を保ったまま、Gate 系の実行 SDK を
-``backend=`` で切り替えます。これが Qudas の中核価値の一つです。
+``backend=`` で切り替えます。よく使う使い方の一つです。
 
-代表例（記法）
---------------
+代表例（書き方）
+----------------
 
 .. code-block:: python
 
@@ -32,12 +32,12 @@ Application 側では、同じ業務入力に対して Algorithm オブジェク
 - 高レベル ``solve``: ``app.solve(backend="pennylane", ...)`` のように kwargs で渡す
 - Adapter ``execute``: ``adapter.execute(app_input, "qaoa.qiskit", backend="pennylane")``
 
-詳細な呼び出し契約は各 Application / Algorithm の docstring を正本とします。
+詳しい引数の例は、各 Application / Algorithm の docstring（Examples）を見てください。
 
-移植容易と数値一致は別
-----------------------
+移植のしやすさと数値の一致は別
+------------------------------
 
-記法上の SDK 切替（変更量の小ささ）は v0.3.x で確認されています。
+書き方をほとんど変えずに SDK を切り替えられることは、v0.3.x で確認されています。
 一方、有限 shots の変分最適化では、同一 seed でも最終の目的関数値が
 SDK 間で一致しないことがあります（評価例では Qiskit 側と PennyLane 側で異なる値）。
 

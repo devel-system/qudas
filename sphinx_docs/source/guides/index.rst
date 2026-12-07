@@ -1,22 +1,22 @@
 はじめに
 ========
 
-Qudas の学び方は、用途に合わせて短いガイドを選ぶ形にしています。
-**利用者向け How-to の正本はこの Sphinx ガイド群です。**
-リポジトリの ``docs/guides/v0.3.*`` や ``docs/evaluation/`` は詳細・履歴・価値評価の証拠です。
+Qudas の説明は、用途ごとの短いガイドに分かれています。
+**使い方の案内は、この Sphinx ガイド群を優先してください。**
+リポジトリの ``docs/guides/v0.3.*`` や ``docs/evaluation/`` は詳細・履歴・価値評価の根拠です。
 
-まず分岐
---------
+目的別の案内
+------------
 
 .. list-table::
    :header-rows: 1
    :widths: 36 64
 
    * - 知りたいこと
-     - 行く先
+     - 参照先
    * - Qudas を使うべきか
      - :doc:`when_to_use` / :doc:`when_direct_sdk` / :doc:`positioning`
-   * - 入れて動かしたい
+   * - インストールして動かしたい
      - :doc:`install` → :doc:`start_from_problem`
    * - Algorithm / SDK を切り替えたい
      - :doc:`switch_sdk` / :doc:`compare_algorithms`

@@ -1,15 +1,15 @@
 
 # Qudas
 
-Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッドアプリケーションを統一的に開発・検証・移植・再利用する** ための Python ライブラリです。既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。Hub としてつなぎます。
+Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッドアプリケーションを統一的に開発・検証・移植・再利用する** ための Python ライブラリです。既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。ハブとして各 SDK をつなぎます。
 
-価値の中心は「短いコードで量子計算を一回実行すること」ではありません。Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、入力検証・Algorithm 切替・共通 Result・必要なら仕様の保存までを扱います。QUBO や回路を一回だけ試すなら、各 SDK を直接使う方が向く場合があります。
+目的は「短いコードで量子計算を一回実行すること」ではありません。代わりに Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、入力検証・Algorithm 切替・共通 Result・必要なら仕様の保存までを扱います。QUBO や回路を一回だけ試すなら、各 SDK を直接使う方が向く場合があります。
 
-### ドキュメントの正本
+### ドキュメントの参照先
 
-| 用途 | 正本 |
-|------|------|
-| 利用者向け How-to・入口の物語 | **Sphinx**（[`sphinx_docs/source/`](sphinx_docs/source/)、ビルド後は [`docs/latest/`](docs/latest/)） |
+| 用途 | いちばん詳しい説明 |
+|------|--------------------|
+| 利用者向けの使い方・導入 | **Sphinx**（[`sphinx_docs/source/`](sphinx_docs/source/)、ビルド後は [`docs/latest/`](docs/latest/)） |
 | API の短い例 | docstring `Examples` |
 | 版付き詳細・相互運用 | [`docs/guides/`](docs/guides/)、[`docs/architecture/`](docs/architecture/) |
 | 価値評価の数値・実験 | [`docs/evaluation/`](docs/evaluation/) |
@@ -18,15 +18,15 @@ Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッ�
 
 ### いつ使うか（要約）
 
-| 場面 | 向き |
-|------|------|
+| 場面 | おすすめ |
+|------|----------|
 | QUBO / Exact を 1 回だけ | Direct SDK の方が自然 |
-| 同一業務入力で複数 Algorithm 比較 | Qudas 向き |
-| Qiskit ↔ PennyLane を `backend=` で切替 | Qudas 向き（記法）。有限ショットの数値一致は別問題 |
-| Pipeline を保存・再現したい | Qudas 向き |
-| 単一 SDK の短い実験ノート | Direct SDK 向き |
+| 同一業務入力で複数 Algorithm 比較 | Qudas を推奨 |
+| Qiskit ↔ PennyLane を `backend=` で切替 | Qudas を推奨（書き方）。有限ショットの数値一致は別問題 |
+| Pipeline を保存・再現したい | Qudas を推奨 |
+| 単一 SDK の短い実験ノート | Direct SDK の方が自然 |
 
-### 最短例（Application）
+### 最初に試す例（Application）
 
 ```python
 from qudas.application import MaxCutNetworkPartitionAdapter
@@ -45,20 +45,20 @@ print(adapter.execute(app_input, ClassicalExact())["cut_value"])
 print(adapter.execute(app_input, DimodExact())["cut_value"])  # needs qudas[annealing]
 ```
 
-### 実証の要約（条件付き）
+### 評価で確認できたこと（注意つき）
 
-v0.3.x 価値評価の実測例: 同等 App の利用者 LOC 約 31% 削減、2 Gate SDK 対応 LOC 約 61% 削減、SDK 切替の変更量約 1 行、異常系検出 6/6。**LOC 削減は人時削減と同義ではありません。** 企業 ROI は未実測です。
+v0.3.x 価値評価の実測例: 同等 App の利用者コード行数 約 31% 削減、2 Gate SDK 対応コード行数 約 61% 削減、SDK 切替の変更量約 1 行、異常系検出 6/6。**行数の削減は、実際の作業時間の削減と同義ではありません。** 企業 ROI は未実測です。
 
 ### v0.4 で優先すること（方針）
 
-新機能の大量追加より、(1) SDK 横断の意味・統計・実行再現 Contract、(2) より薄い入口 API、に加え Pipeline 記法の簡素化や algorithm_id / backend の責務整理を検討します。詳細は Sphinx `guides/roadmap_v04`。
+新機能の大量追加より、(1) SDK 横断の意味・統計・実行再現 Contract、(2) もっと短い入り口の API、に加え Pipeline 記法の簡素化や algorithm_id / backend の責務整理を検討します。詳細は Sphinx `guides/roadmap_v04`。
 
 ### 実装状況と既知の制限（要約）
 
 本ツリーは **v0.3.28（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。
 Python は `requires-python >=3.8` を維持しつつ、**フル検証済み（Optional SDK 含む）は 3.10 / 3.11 / 3.12**。3.8 / 3.9 は Core Verified。詳細は `docs/compatibility/python-support-audit-v0328.md` と Sphinx / `docs/architecture/interoperability.md` を参照してください。
 
-下位レイヤの柱（必要になったら）: `QdPipeline` / `QdPipelineModel`、`QuData` / `QdAnnealingIR`、Gate・Annealing Executor、Conversion Graph、Problem / Algorithm Library、Advanced Pipeline Runtime（分散 Scheduler は非目標）。
+下位レイヤの構成要素（必要になったら）: `QdPipeline` / `QdPipelineModel`、`QuData` / `QdAnnealingIR`、Gate・Annealing Executor、Conversion Graph、Problem / Algorithm Library、Advanced Pipeline Runtime（分散 Scheduler は非目標）。
 
 ---
 

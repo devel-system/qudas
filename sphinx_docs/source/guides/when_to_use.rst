@@ -47,6 +47,6 @@ Qudas の価値は「短いコードで量子計算を一回実行すること�
 ----
 
 - Direct SDK が向く場合の詳細: :doc:`when_direct_sdk`
-- 位置づけ（Hub・非置換）: :doc:`positioning`
+- 位置づけ（既存 SDK を置き換えない）: :doc:`positioning`
 - 実問題から: :doc:`start_from_problem`
 - SDK 切替: :doc:`switch_sdk`

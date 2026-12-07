@@ -42,7 +42,7 @@ Amplify 1.7.2 以降は、同一プロセスで Qiskit と併用するとネイ�
    ok 2.0 {'x0': 1, 'x1': 0, 'x2': 0}
 
 業務入力の検証や Application 層は、次のガイドへ進んでください。
-引数パターンの詳細は API docstring（``Examples``）を正本とします。
+引数パターンの詳細は API docstring（``Examples``）を見てください。
 
 次のステップ
 ------------

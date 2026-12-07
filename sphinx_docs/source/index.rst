@@ -6,16 +6,17 @@ Qudas
 Qudas は、量子・アニーリング・古典をまたぐ
 **ハイブリッドアプリケーションを統一的に開発・検証・移植・再利用する**
 ための Python ライブラリです。
-既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。Hub としてつなぎます。
+既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。
+ハブとして各 SDK をつなぎます。
 
-価値の中心は「短いコードで量子計算を一回実行すること」ではありません。
+目的は「短いコードで量子計算を一回実行すること」ではありません。
 Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、
 入力検証・Algorithm 切替・共通 Result・必要なら仕様の保存までを扱います。
 単純な Exact ソルバの一発実行だけなら、各 SDK を直接使う方が向く場合があります
 （:doc:`guides/when_to_use` / :doc:`guides/when_direct_sdk`）。
 
-最短の成功体験（Application）
-------------------------------
+最初に試す例（Application）
+----------------------------
 
 同じ業務入力のまま Algorithm だけを切り替えます。
 
@@ -53,14 +54,14 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、
 - 共通の Result / Metrics で実験を比較・可視化する
 - Pipeline を組み立てて実行し、必要なら JSON として保存・再現性を検査する
 
-実証の要約（条件付き）
-----------------------
+評価で確認できたこと（注意つき）
+--------------------------------
 
-v0.3.x の価値評価（別実験の実測）から、例えば次が報告されています。
+v0.3.x の価値評価（別実験の実測）では、例えば次が報告されています。
 
-- 同等 App 機能の利用者コード: 約 31% 削減（LOC。人時削減と同義ではない）
-- 2 Gate SDK 対応コード: 約 61% 削減（LOC）
-- SDK 切替の変更量: 約 1 行（記法）。有限ショット最適化の数値一致は別問題
+- 同等 App 機能の利用者コード: 約 31% 削減（行数。実際の作業時間の削減と同義ではない）
+- 2 Gate SDK 対応コード: 約 61% 削減（行数）
+- SDK 切替の変更量: 約 1 行（書き方）。有限ショット最適化の数値一致は別問題
 - 用意した異常系の検出: 6/6
 
 詳細と限界は評価資料（リポジトリ ``docs/evaluation/``）と
@@ -97,14 +98,14 @@ v0.3.x の価値評価（別実験の実測）から、例えば次が報告さ�
 ------
 
 - いつ使うか / Direct SDK: :doc:`guides/when_to_use` / :doc:`guides/when_direct_sdk`
-- 位置づけ（Hub）: :doc:`guides/positioning`
+- 位置づけ（既存 SDK を置き換えない）: :doc:`guides/positioning`
 - インストール: :doc:`guides/install`
 - 実問題から / SDK 切替 / 比較: :doc:`guides/start_from_problem` /
   :doc:`guides/switch_sdk` / :doc:`guides/compare_algorithms`
 - Application / Algorithm / Framework / Pipeline / Result:
   :doc:`application/index` / :doc:`algorithm/index` / :doc:`framework/index` /
   :doc:`pipeline/index` / :doc:`result/index`
-- v0.4 の方針（TARGET）: :doc:`guides/roadmap_v04`
+- v0.4 の方針（今後）: :doc:`guides/roadmap_v04`
 
 カタログで対応範囲を確認する例:
 
@@ -136,7 +137,7 @@ v0.3.x の価値評価（別実験の実測）から、例えば次が報告さ�
 下位レイヤ（実行と変換の土台）
 ------------------------------
 
-3 階層の下では、次の実装が動きます。初見は上の「最短の成功体験」から入り、
+3 階層の下では、次の実装が動きます。まずは上の「最初に試す例」から入り、
 必要になったらここを読んでください。
 
 1. パイプライン（:class:`~qudas.pipeline.QdPipeline`）
@@ -164,8 +165,8 @@ v0.3.x の価値評価（別実験の実測）から、例えば次が報告さ�
 
    変換と実行（下位レイヤ）。QuData / QdAnnealingIR が QUBO 系の相互変換。青・紫はゲート／アニーリングの実行スタック。
 
-まずは :doc:`guides/when_to_use` で向き不向きを確認し、:doc:`guides/install` で導入してください。
-各ページへの導線は左のサイドバーにまとめています。
+まずは :doc:`guides/when_to_use` で使うべきか判断し、:doc:`guides/install` で導入してください。
+各ページへの案内は左のサイドバーにまとめています。
 
 .. toctree::
    :maxdepth: 2

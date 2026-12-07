@@ -52,7 +52,7 @@
   - 例: ``app.solve(backend="pennylane", seed=0)``
 
 詳細な呼び出し契約は各 Application クラス / ``execute`` / ``solve`` の docstring
-（``Examples``）を正本とします。
+（``Examples``）を見てください。
 
 用途別の入口
 ------------
