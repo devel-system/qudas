@@ -13,6 +13,7 @@ Qudas の学び方は、用途に合わせて短いガイドを選ぶ形にし�
    start_from_problem
    compare_algorithms
    switch_sdk
+   build_pipeline
    save_pipeline
    extend
    when_direct_sdk

@@ -1,8 +1,11 @@
 Pipeline Model Exchange
 =======================
 
-実行時の ``QdPipeline`` とは別に、永続化・交換の正は ``QdPipelineModel`` です。
-物語付きの手順はガイド :doc:`../guides/save_pipeline` を正とします。
+作成・実行の次のステップです。実行時の ``QdPipeline`` とは別に、
+永続化・交換の正は ``QdPipelineModel`` です。
+
+先に組んで走らせる手順は :doc:`index` とガイド :doc:`../guides/build_pipeline` を正とします。
+物語付きの保存手順は :doc:`../guides/save_pipeline` です。
 
 要点
 ----
@@ -13,6 +16,8 @@ Pipeline Model Exchange
 
 代表例（保存・再現）
 --------------------
+
+すでに ``build_pipeline_model`` で作った仕様を、保存して読み戻します。
 
 .. code-block:: python
 

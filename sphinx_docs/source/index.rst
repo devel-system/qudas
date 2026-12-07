@@ -5,7 +5,7 @@ Qudas
 
 Qudas は、量子・アニーリング・古典をまたぐハイブリッドアプリケーションを、
 Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
-保存・交換・比較・再利用するための Python ライブラリです。
+組み立て・実行し、必要に応じて保存・交換・比較・再利用するための Python ライブラリです。
 既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。Hub としてつなぎます。
 
 できること
@@ -13,11 +13,12 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 
 - 同じ業務入力のまま Classical / Annealing / QAOA などの Algorithm を切り替える
 - SDK の切替を利用者コードの小さな差分（例: ``backend=``）で行う
+- Pipeline（``QdPipeline`` / ``build_pipeline_model``）を組み立てて実行する
 - 型・形状・意味・制約を Contract で検証し、不正入力や非互換な変換を拒否する
-- Pipeline を JSON として保存・復元し、再現性を検査する
+- 必要なら Pipeline を JSON として保存・復元し、再現性を検査する
 - 共通の Result / Metrics で実験を比較・可視化する
 
-価値の中心は「最短の一行実行」ではなく、検証・再利用・交換・正規化です。
+価値の中心は「最短の一行実行」だけではなく、組み立て・検証・再利用・交換・正規化です。
 単純な Exact ソルバの一発実行だけなら、各 SDK を直接使う方が向く場合があります。
 
 3 階層の流れ
@@ -54,7 +55,7 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 - インストールと最短実行: :doc:`guides/install`
 - 実問題から始める: :doc:`guides/start_from_problem`
 - Application / Algorithm / Framework: :doc:`application/index` / :doc:`algorithm/index` / :doc:`framework/index`
-- Pipeline の保存・実行: :doc:`pipeline/index`
+- Pipeline の組み立て・実行（保存は任意）: :doc:`pipeline/index`
 - Result / Metrics: :doc:`result/index`
 
 カタログで対応範囲を確認する例:
@@ -91,7 +92,7 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 
 1. パイプライン（:class:`~qudas.pipeline.QdPipeline`）
    名前付きステップと ``set_context`` で古典ステップ列を記述し、量子／アニーリング Executor へ委譲します。
-   永続化の正は :class:`~qudas.pipeline.QdPipelineModel` です。
+   3 階層仕様の組み立ては ``build_pipeline_model``、永続化の正は :class:`~qudas.pipeline.QdPipelineModel` です。
 
 2. 形式変換（:class:`~qudas.qudata.QuData`）
    QUBO まわりの変換専用 Public 入口。実装の正は :class:`~qudas.annealing.QdAnnealingIR`。

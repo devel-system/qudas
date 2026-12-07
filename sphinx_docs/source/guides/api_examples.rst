@@ -23,6 +23,7 @@ Sphinx は autodoc 経由でそれを表示します。
 - :doc:`install`
 - :doc:`start_from_problem`
 - :doc:`compare_algorithms`
+- :doc:`build_pipeline`
 - :doc:`save_pipeline`
 - :doc:`switch_sdk`
 - :doc:`../application/index`
