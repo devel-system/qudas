@@ -87,4 +87,7 @@ JSON 保存や再現性検査は次のステップ（:doc:`save_pipeline`）で�
 - Algorithm + context / ``to_model``: ``QdPipeline``
 - 別環境へ渡す・再現を見る: :doc:`save_pipeline`
 
+``QdPipeline`` / ``TypedPipeline`` / ``QdPipelineModel`` の違い（なぜ分かれているか）は
+:doc:`../pipeline/index` の「概念の違い」を参照してください。
+
 関連: :doc:`../pipeline/index` / :doc:`../pipeline/typed_contract` / :doc:`../pipeline/model_exchange` / :doc:`api_examples`

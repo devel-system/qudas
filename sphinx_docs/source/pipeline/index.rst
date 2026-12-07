@@ -37,6 +37,41 @@
      - Parallel / Sub-Pipeline（例: multi_threshold）
      - ``QdPipelineModel`` + Advanced Runtime
 
+概念の違い（なぜ分かれているか）
+--------------------------------
+
+名前に Pipeline が付くものが複数あります。現状コードでは次の三分法で読んでください
+（クラス統合は将来検討。ここでは CURRENT のみ）。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 28 50
+
+   * - 名前
+     - 正体
+     - 役割
+   * - ``QdPipeline``
+     - 実行時オーケストレータ
+     - 生きたステップ列。fit / optimize / predict、context / results。
+       データの受け渡しは主に transform / next_params
+   * - ``TypedPipeline``
+     - Model の組み立てファサード
+     - 中身は ``QdPipelineModel``。add_step / connect でノードと Contract を明示し、
+       実行は model.run（必要なら Advanced Runtime）
+   * - ``QdPipelineModel``
+     - 永続可能な計算仕様
+     - JSON Envelope の正。保存・復元・再現性・Parallel などはここが中心
+
+使い分け（現状）:
+
+- 3 階層を手で組む（型の違う段をつなぐ）→ ``TypedPipeline`` または ``build_pipeline_model``
+- Algorithm を載せて context / results / to_model → ``QdPipeline``
+- 保存・交換・再現 → ``QdPipelineModel`` （:doc:`model_exchange`）
+
+encode / solve / decode を ``QdPipeline`` のリストだけで組む経路は、
+現状の Contract 検証と optimize のデータフローでは想定していません。
+詳細は :doc:`typed_contract` も参照してください。
+
 代表例 1: 3 階層を手で組む（``TypedPipeline``）
 ------------------------------------------------
 

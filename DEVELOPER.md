@@ -47,7 +47,8 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   energy など実行結果まで示す（全 Input/IR メソッドは対象外）
 - Pipeline も入口は **作成→実行**を主とし、3 階層の手組みは ``TypedPipeline``（または
   ``build_pipeline_model``）。``QdPipeline`` は context / results / ``to_model`` の機能面。
-  保存・``verify_reproducibility`` は第二幕。全 Step API は対象外
+  Sphinx に Runtime / Typed Builder / Model の三分法（CURRENT）を短く書く。
+  保存・``verify_reproducibility`` は第二幕。全 Step API・クラス統合は対象外（後者は v0.4 以降）
 
 検証:
 
