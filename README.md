@@ -1,41 +1,64 @@
 
-# Qudas (Quantum Data Transformation Library)
+# Qudas
 
-Qudasは、**量子・アニーリング・古典計算を横断して、実問題・アルゴリズム・Pipeline を保存・交換・実行・再利用する**ための Python ライブラリです。
+Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッドアプリケーションを統一的に開発・検証・移植・再利用する** ための Python ライブラリです。既存の SDK（Qiskit、PennyLane、dimod、Amplify など）を置き換えません。Hub としてつなぎます。
 
-主な柱:
+価値の中心は「短いコードで量子計算を一回実行すること」ではありません。Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、入力検証・Algorithm 切替・共通 Result・必要なら仕様の保存までを扱います。QUBO や回路を一回だけ試すなら、各 SDK を直接使う方が向く場合があります。
 
-1. **パイプライン（`QdPipeline`）** — 実行時オーケストレータ（`fit` / `optimize` / `predict`、`models` / `results` 共有）。詳細は 1-6。
-2. **Pipeline Model（`QdPipelineModel`）** — Pipeline 全体を永続化・交換可能な **計算モデル仕様**（Node/Edge/Parameters）。`QdPipeline.models`（学習格納）とは別概念です。
-3. **形式変換（`QuData`）** — QUBO まわりの変換専用 Public 入口。実装の正は `QdAnnealingIR`。回路はゲート用スタックで扱います。
-4. **ゲート／アニーリング実行（オプション）** — `qudas[gate]` / `qudas[annealing]` の Input / IR / Executor / Output。
-5. **Problem / Algorithm Library** — MaxCut / Knapsack / TSP 等の実問題と、Classical / Annealing / QAOA などの Algorithm Package。
-6. **Conversion Graph / Model Exchange** — SDK 間の変換経路・意味保存検証・JSON Envelope。
-7. **Advanced Pipeline Runtime** — Branch / Join / Sub-Pipeline / 論理 Parallel（分散 Scheduler は非目標）。
+### ドキュメントの正本
 
-Sphinx API ドキュメントは [`sphinx_docs/source/`](sphinx_docs/source/)、ガイドは [`docs/guides/`](docs/guides/)、相互運用・位置づけは [`docs/architecture/interoperability.md`](docs/architecture/interoperability.md) および [`docs/competitive-comparison.md`](docs/competitive-comparison.md) を参照してください。
+| 用途 | 正本 |
+|------|------|
+| 利用者向け How-to・入口の物語 | **Sphinx**（[`sphinx_docs/source/`](sphinx_docs/source/)、ビルド後は [`docs/latest/`](docs/latest/)） |
+| API の短い例 | docstring `Examples` |
+| 版付き詳細・相互運用 | [`docs/guides/`](docs/guides/)、[`docs/architecture/`](docs/architecture/) |
+| 価値評価の数値・実験 | [`docs/evaluation/`](docs/evaluation/) |
 
-本 README は
+本 README は GitHub 向けの要約です。使い方の詳細は Sphinx の「はじめに」を優先してください。
 
-1. ライブラリ利用者向けドキュメント (Install / 全体像 / How-to)
-2. 開発者向けドキュメント (開発フロー / コントリビュート手順)
+### いつ使うか（要約）
 
-の 2 つのセクションで構成されています。
+| 場面 | 向き |
+|------|------|
+| QUBO / Exact を 1 回だけ | Direct SDK の方が自然 |
+| 同一業務入力で複数 Algorithm 比較 | Qudas 向き |
+| Qiskit ↔ PennyLane を `backend=` で切替 | Qudas 向き（記法）。有限ショットの数値一致は別問題 |
+| Pipeline を保存・再現したい | Qudas 向き |
+| 単一 SDK の短い実験ノート | Direct SDK 向き |
+
+### 最短例（Application）
+
+```python
+from qudas.application import MaxCutNetworkPartitionAdapter
+from qudas.algorithms import ClassicalExact, DimodExact
+
+app_input = {
+    "nodes": ["a", "b", "c"],
+    "edges": [
+        {"u": "a", "v": "b"},
+        {"u": "b", "v": "c"},
+        {"u": "c", "v": "a"},
+    ],
+}
+adapter = MaxCutNetworkPartitionAdapter()
+print(adapter.execute(app_input, ClassicalExact())["cut_value"])
+print(adapter.execute(app_input, DimodExact())["cut_value"])  # needs qudas[annealing]
+```
+
+### 実証の要約（条件付き）
+
+v0.3.x 価値評価の実測例: 同等 App の利用者 LOC 約 31% 削減、2 Gate SDK 対応 LOC 約 61% 削減、SDK 切替の変更量約 1 行、異常系検出 6/6。**LOC 削減は人時削減と同義ではありません。** 企業 ROI は未実測です。
+
+### v0.4 で優先すること（方針）
+
+新機能の大量追加より、(1) SDK 横断の意味・統計・実行再現 Contract、(2) より薄い入口 API、に加え Pipeline 記法の簡素化や algorithm_id / backend の責務整理を検討します。詳細は Sphinx `guides/roadmap_v04`。
 
 ### 実装状況と既知の制限（要約）
 
-本ツリーは **v0.3.27（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。
-Python は `requires-python >=3.8` を維持しつつ、**フル検証済み（Optional SDK 含む）は 3.10 / 3.11 / 3.12**。3.8 / 3.9 は Core Verified（Catalog / Problem / Pipeline / Exact 等。Gate SDK フル suite は未実施）。詳細は `docs/compatibility/python-support-audit-v0328.md`。現状の正確な状態:
+本ツリーは **v0.3.28（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。
+Python は `requires-python >=3.8` を維持しつつ、**フル検証済み（Optional SDK 含む）は 3.10 / 3.11 / 3.12**。3.8 / 3.9 は Core Verified。詳細は `docs/compatibility/python-support-audit-v0328.md` と Sphinx / `docs/architecture/interoperability.md` を参照してください。
 
-| 領域 | 状態 |
-|------|------|
-| Unified API / Algorithm クラス / Metrics / Visualization | `qudas.algorithms`（`ClassicalExact` / `DimodExact` / `SimulatedAnnealing` / `QAOA` / `VQE` / `IterativeAmplitudeEstimation` / `QuantumKernel` / `FMQA`）、`qudas.metrics`（型付き `MetricSpec` + timing/resource/gate/classification/FMQA 指標 + `compute_optimality_gap` + 異定義比較禁止検査）、`qudas.result.provider`（`ProviderJobMetadata` ローカル正規化）、`compare_experiments`（`QdComparisonResult`）、`benchmark`（`QdBenchmarkResult` 複数試行・スケーリング統計）、`visualize_experiment_result()` / `visualize_benchmark_distribution()` / `visualize_algorithm_comparison()` / `visualize_scaling()`、`qudas.api.catalog()`（実装済み／部分対応／未実装を明示分離）を実装。ガイドは [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md), [`docs/guides/v0.3.3-semantic-benchmark.md`](docs/guides/v0.3.3-semantic-benchmark.md), [`sphinx_docs/source/user_guide.rst`](sphinx_docs/source/user_guide.rst) |
-| 3階層統一 I/O Contract & Typed Pipeline | `qudas.core.contract`（`NaN`/`Inf`・型・単位・変数/ビット順・`QdExperimentResult` 検査）、`qudas.pipeline.typed`（`TypedPipeline`・DAG/Branch/Join/Parallel/Sub-Pipeline/Loop 状態隔離と安全変換）、`qudas.application` / `qudas.applications`（`MaxCutNetworkPartitionAdapter`, `KnapsackResourceAllocationAdapter`, `TSPRouteOptimizationAdapter`, `ProbabilityEstimation`, `QuantumKernelClustering`, `QuantumKernelClassification`, `VQEGroundState`, `FeatureSelection`, `BinaryDesignOptimization`）、`qudas.exchange`（意味保存独立検証）を実装。仕様は [`docs/architecture/io-contract.md`](docs/architecture/io-contract.md)、ガイドは [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md) |
-| 異種 SDK 間の互換性 | Gate SDK 相互運用として `VQE` / `IterativeAmplitudeEstimation` / `QuantumKernel` の **Qiskit / PennyLane 両対応**（1 引数 `backend` 切替）、`qudas.exchange.pennylane_io`（`QdAlgorithmIR` ↔ PennyLane `QuantumTape`）、`QdGateExecutor(provider="pennylane")` を実装。OpenQASM2 / OpenQASM3 静的サブセット（動的制御・`reset` は `UNSUPPORTED` 拒否）、Annealing 双方向経路（`dimod_bqm`, `amplify`, `pyqubo`, `sympy`, `pulp`）を実装。CUDA-Q / 実クラウド QPU は未対応 |
-| Pipeline Model の保存・再現性・再実行 | `QdPipelineModel` / `QdModelEnvelope` の JSON Round-trip・契約/環境互換/Backend Capability/登録済み評価関数検証・`verify_reproducibility()` を実装。秘密情報保存・未登録評価関数 ID・任意 Python Callable（`pickle`/`eval`/`exec`）・学習済み SVM 重み pickle 保存は拒否（再実行時に安全再学習） |
-| Problem Library | MaxCut / Knapsack / TSP / Hamiltonian / AmplitudeEstimation / QuantumKernel / BlackBoxBinary を実装。VaR / CVaR・Graph Coloring 等は未実装 |
-
-詳細は [`docs/guides/`](docs/guides/) と [`docs/architecture/interoperability.md`](docs/architecture/interoperability.md) を参照してください。
+下位レイヤの柱（必要になったら）: `QdPipeline` / `QdPipelineModel`、`QuData` / `QdAnnealingIR`、Gate・Annealing Executor、Conversion Graph、Problem / Algorithm Library、Advanced Pipeline Runtime（分散 Scheduler は非目標）。
 
 ---
 
@@ -80,20 +103,23 @@ Amplify 形式やアニーリング実行が不要なら、上記の変換用パ
 
 ### 1-2. ライブラリの全体像（構成図）
 
-v0.3.0 時点の概念図です（GitHub 上の README では下記パスの画像が表示されます）。
+3 階層 I/O と下位レイヤの概念図です（詳細な読み方は Sphinx トップページ）。
 
-**QdPipeline** … ランタイムコンテキスト、古典ステップ列、Executor への委譲、最適化ループのフィードバックなどの関係。
+![Application / Algorithm / Framework の 3 階層 I/O](sphinx_docs/source/img/three_layer_io.png)
 
-![QdPipeline の概念（ランタイム・古典ステップ・量子／アニーリング Executor・最適化ループ）](sphinx_docs/source/img/fmqa_pipeline.png)
+**QdPipeline（下位）** … ランタイムコンテキスト、古典ステップ列、Executor への委譲、最適化ループのフィードバックなどの関係。
 
-**変換と実行** … `QuData` / `QdAnnealingIR` が QUBO 系の相互変換、左がゲート実行スタック、右がアニーリング実行。変換のみの利用に Executor は不要です。
+![QdPipeline の概念](sphinx_docs/source/img/fmqa_pipeline.png)
+
+**変換と実行（下位）** … `QuData` / `QdAnnealingIR` が QUBO 系の相互変換。変換のみに Executor は不要です。
 
 ![QuData を中心としたゲート・アニーリングとデータの流れ](sphinx_docs/source/img/data_abstract.png)
 
-### 1-3. クイックスタート
-以下では代表的なユースケースを抜粋します。詳細は [examples/](examples/) および [docs/guides/](docs/guides/) も参照してください。
+### 1-3. クイックスタート（追加例）
 
-#### 1-3-0. Problem → Algorithm → 比較・Pipeline・可視化（v0.3.1 Unified API）
+先頭の Application 例が最短です。以下は Problem / 比較 / Pipeline の追加パターンです。詳細は Sphinx ガイドと [examples/](examples/) を参照してください。
+
+#### 1-3-0. Problem → Algorithm → 比較・Pipeline・可視化
 ```python
 from qudas import QdPipeline, metrics
 from qudas.algorithms import ClassicalExact, DimodExact, QAOA

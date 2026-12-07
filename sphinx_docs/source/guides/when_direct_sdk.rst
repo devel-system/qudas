@@ -23,4 +23,5 @@ Qudas が向く場面
 - Pipeline を JSON で渡して再実行したい
 - 共通 Result / Metrics で比較したい
 
-迷ったら :doc:`three_layer` と :doc:`../result/index` を見て、必要な境界があるか判断してください。
+場面別の表は :doc:`when_to_use`、Hub としての位置づけは :doc:`positioning` を参照してください。
+迷ったら :doc:`three_layer` と :doc:`../result/index` も確認してください。
