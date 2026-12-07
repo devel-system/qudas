@@ -598,7 +598,20 @@ class FeatureSelectionAdapter(ApplicationAdapter):
 
 
 class FeatureSelection:
-    """実問題の特徴量選択から開始し、内部で ``FMQA`` と共通 3 階層 Pipeline を再利用するクラス。"""
+    """実問題の特徴量選択から開始し、内部で ``FMQA`` と共通 3 階層 Pipeline を再利用するクラス。
+
+    Examples
+    --------
+    >>> import numpy as np  # doctest: +SKIP
+    >>> from qudas.applications import FeatureSelection  # doctest: +SKIP
+    >>> X = np.random.RandomState(0).randn(20, 4)  # doctest: +SKIP
+    >>> y = X[:, 0] - 0.5 * X[:, 1]  # doctest: +SKIP
+    >>> out = FeatureSelection(  # doctest: +SKIP
+    ...     features=X, targets=y, constraints={"max_features": 2}
+    ... ).solve(sampler="random_search", max_iterations=3, seed=0)
+    >>> "selected_features" in out or "assignment" in out  # doctest: +SKIP
+    True
+    """
 
     def __init__(
         self,
@@ -909,7 +922,21 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
 
 
 class BinaryDesignOptimization:
-    """二値設計変数最適化を ``FMQA`` と共通 3 階層 Pipeline 上で実行する高レベルクラス。"""
+    """二値設計変数最適化を ``FMQA`` と共通 3 階層 Pipeline 上で実行する高レベルクラス。
+
+    Examples
+    --------
+    >>> from qudas.applications import BinaryDesignOptimization  # doctest: +SKIP
+    >>> out = BinaryDesignOptimization(  # doctest: +SKIP
+    ...     variables=["m0", "m1", "m2"],
+    ...     evaluator_spec={
+    ...         "kind": "quadratic_binary",
+    ...         "params": {"linear": [-2.0, 1.0, -1.5]},
+    ...     },
+    ... ).solve(sampler="random_search", max_iterations=3, seed=0)
+    >>> "assignment" in out  # doctest: +SKIP
+    True
+    """
 
     def __init__(
         self,

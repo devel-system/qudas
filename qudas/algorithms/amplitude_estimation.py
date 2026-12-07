@@ -1049,10 +1049,16 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     信頼列と distinct-k エポック Bonferroni 配分により、同一 k の適応的プーリングや
     早期停止を含めて有限標本での全体同時被覆率 ``>= confidence`` を保証する。
 
-    Example
-    -------
-    >>> from qudas.algorithms import IterativeAmplitudeEstimation
-    >>> estimator = IterativeAmplitudeEstimation(epsilon=0.02, confidence=0.95, backend="pennylane")
+    Examples
+    --------
+    >>> from qudas.algorithms import IterativeAmplitudeEstimation  # doctest: +SKIP
+    >>> from qudas.problem import AmplitudeEstimationProblem  # doctest: +SKIP
+    >>> problem = AmplitudeEstimationProblem.from_bernoulli(probability=0.25)  # doctest: +SKIP
+    >>> result = IterativeAmplitudeEstimation(  # doctest: +SKIP
+    ...     epsilon=0.05, confidence=0.95, backend="pennylane", seed=0
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "qae.iterative"

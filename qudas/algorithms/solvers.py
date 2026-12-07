@@ -60,7 +60,17 @@ class ClassicalExact(QdAlgorithm):
 
 @register_algorithm_class
 class DimodExact(QdAlgorithm):
-    """dimod ExactSolver を用いた QUBO 厳密アニーリングアルゴリズム（`annealing.dimod_exact`）。"""
+    """dimod ExactSolver を用いた QUBO 厳密アニーリングアルゴリズム（`annealing.dimod_exact`）。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import DimodExact  # doctest: +SKIP
+    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])  # doctest: +SKIP
+    >>> result = DimodExact().run(problem)  # doctest: +SKIP
+    >>> result.status  # doctest: +SKIP
+    'ok'
+    """
 
     algorithm_id = "annealing.dimod_exact"
     name = "Annealing via dimod ExactSolver"
@@ -356,6 +366,15 @@ class SimulatedAnnealing(QdAlgorithm):
         逆温度範囲 ``(beta_min, beta_max)``。未指定時は neal の自動スケジュールを使用。
     seed : int | None, default=None
         乱数シード（0 以上の整数または None）。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import SimulatedAnnealing  # doctest: +SKIP
+    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])  # doctest: +SKIP
+    >>> result = SimulatedAnnealing(num_reads=50, seed=0).run(problem)  # doctest: +SKIP
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "annealing.simulated_annealing"

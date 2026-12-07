@@ -144,6 +144,18 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
 
         - ``"post_hoc"``: 解取得後に追加業務制約を評価・報告する。
         - ``"constrained"``: 追加業務制約を問題モデル・探索へ組み込む。
+
+    Examples
+    --------
+    >>> from qudas.application import TSPRouteOptimizationAdapter
+    >>> adapter = TSPRouteOptimizationAdapter()
+    >>> app_input = {
+    ...     "cities": ["A", "B", "C"],
+    ...     "distances": [[0, 1, 2], [1, 0, 1], [2, 1, 0]],
+    ... }
+    >>> out = adapter.execute(app_input, "classical.exact")
+    >>> out["is_valid_tour"], out["total_distance"]
+    (True, 4.0)
     """
 
     adapter_id = "tsp.route_optimization"

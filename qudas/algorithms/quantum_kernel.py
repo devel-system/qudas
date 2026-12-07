@@ -489,7 +489,21 @@ def run_quantum_kernel(
 
 @register_algorithm_class
 class QuantumKernel(QdAlgorithm):
-    """Fidelity 量子カーネル計算アルゴリズム（``quantum_kernel.qiskit``）。"""
+    """Fidelity 量子カーネル計算アルゴリズム（``quantum_kernel.qiskit``）。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import QuantumKernel  # doctest: +SKIP
+    >>> from qudas.problem import QuantumKernelProblem  # doctest: +SKIP
+    >>> problem = QuantumKernelProblem(  # doctest: +SKIP
+    ...     X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+    ... )
+    >>> result = QuantumKernel(  # doctest: +SKIP
+    ...     feature_map="zz_feature_map", reps=1, execution_mode="exact", backend="pennylane"
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
+    """
 
     algorithm_id = "quantum_kernel.qiskit"
     name = "Quantum Fidelity Kernel"

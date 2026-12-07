@@ -42,6 +42,22 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
 
         - ``"post_hoc"``: 解取得後に追加業務制約を検査・報告する。
         - ``"constrained"``: 追加業務制約を問題モデル・探索へ組み込む。
+
+    Examples
+    --------
+    >>> from qudas.application import KnapsackResourceAllocationAdapter
+    >>> adapter = KnapsackResourceAllocationAdapter()
+    >>> app_input = {
+    ...     "items": [
+    ...         {"id": "i1", "weight": 2, "value": 3},
+    ...         {"id": "i2", "weight": 3, "value": 4},
+    ...         {"id": "i3", "weight": 4, "value": 5},
+    ...     ],
+    ...     "capacity": 5,
+    ... }
+    >>> out = adapter.execute(app_input, "classical.exact")
+    >>> sorted(out["selected_items"]), out["total_value"]
+    (['i1', 'i2'], 7.0)
     """
 
     adapter_id = "knapsack.resource_allocation"

@@ -17,8 +17,7 @@ StepTuple = Tuple[str, QdBaseStep]
 
 
 class QdPipeline(QdBaseEstimator):
-    """
-    名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。
+    """名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。
 
     公式にサポートする操作:
 
@@ -31,6 +30,17 @@ class QdPipeline(QdBaseEstimator):
 
     - 公開メソッドとしての transform / fit_transform
     - set_params(step__param=...) 形式のネスト解決
+
+    Examples
+    --------
+    >>> from qudas import QdPipeline
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> pipeline = QdPipeline([("solver", ClassicalExact())])
+    >>> result = pipeline.optimize(problem)["solver"]
+    >>> result.problem_objective
+    2.0
     """
 
     def __init__(

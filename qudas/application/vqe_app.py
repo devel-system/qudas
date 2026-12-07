@@ -154,7 +154,18 @@ class VQEGroundStateAdapter(ApplicationAdapter):
 
 
 class VQEGroundState:
-    """Hamiltonian 定義から VQE 基底状態エネルギー推定を実行する高レベル Application クラス。"""
+    """Hamiltonian 定義から VQE 基底状態エネルギー推定を実行する高レベル Application クラス。
+
+    Examples
+    --------
+    >>> from qudas.applications import VQEGroundState  # doctest: +SKIP
+    >>> app = VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8})  # doctest: +SKIP
+    >>> out = app.solve(  # doctest: +SKIP
+    ...     backend="pennylane", expectation_mode="exact", max_iter=20, seed=0
+    ... )
+    >>> "estimated_ground_energy" in out  # doctest: +SKIP
+    True
+    """
 
     def __init__(
         self,

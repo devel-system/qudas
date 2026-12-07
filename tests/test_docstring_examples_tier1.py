@@ -11,8 +11,11 @@ import doctest
 import qudas.algorithms.solvers as solvers
 import qudas.api as api
 import qudas.application.boolean_search as boolean_search
+import qudas.application.knapsack as knapsack
 import qudas.application.maxcut as maxcut
+import qudas.application.tsp as tsp
 import qudas.pipeline.model as pipeline_model
+import qudas.pipeline.pipeline as pipeline
 import qudas.qudata.qudata as qudata
 
 
@@ -38,12 +41,24 @@ def test_maxcut_adapter_docstring_examples() -> None:
     _assert_doctest(maxcut)
 
 
+def test_knapsack_adapter_docstring_examples() -> None:
+    _assert_doctest(knapsack)
+
+
+def test_tsp_adapter_docstring_examples() -> None:
+    _assert_doctest(tsp)
+
+
 def test_boolean_feasibility_docstring_examples() -> None:
     _assert_doctest(boolean_search)
 
 
 def test_pipeline_model_docstring_examples() -> None:
     _assert_doctest(pipeline_model)
+
+
+def test_qd_pipeline_docstring_examples() -> None:
+    _assert_doctest(pipeline)
 
 
 def test_qudata_docstring_examples() -> None:

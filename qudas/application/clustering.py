@@ -343,6 +343,17 @@ class QuantumKernelClustering:
 
     内部では ``QuantumKernelClusteringAdapter`` と共通 ``QuantumKernel`` /
     ``QdPipelineModel`` を再利用する。
+
+    Examples
+    --------
+    >>> from qudas.applications import QuantumKernelClustering  # doctest: +SKIP
+    >>> app = QuantumKernelClustering(  # doctest: +SKIP
+    ...     features=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+    ...     n_clusters=2,
+    ... )
+    >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
+    >>> len(out["cluster_labels"])  # doctest: +SKIP
+    4
     """
 
     def __init__(

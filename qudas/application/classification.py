@@ -803,6 +803,19 @@ class QuantumKernelClassification:
 
     内部では ``QuantumKernelClassificationAdapter`` と既存の ``QuantumKernelProblem`` /
     ``QuantumKernel`` / ``QdPipelineModel`` を再利用し、カーネル実装を重複させない。
+
+    Examples
+    --------
+    >>> from qudas.applications import QuantumKernelClassification  # doctest: +SKIP
+    >>> app = QuantumKernelClassification(  # doctest: +SKIP
+    ...     X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+    ...     y_train=[0, 0, 1, 1],
+    ...     X_test=[[0.15, 0.15], [2.45, 2.4]],
+    ...     y_test=[0, 1],
+    ... )
+    >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
+    >>> "predicted_labels" in out  # doctest: +SKIP
+    True
     """
 
     def __init__(
