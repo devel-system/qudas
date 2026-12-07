@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.27
-==========================
+Qudas 0.3.27 の変更点
+================================
 
 Unified I/O / Integration Readiness（ローカルチェックポイント・未公開）。
 

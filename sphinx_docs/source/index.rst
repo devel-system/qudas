@@ -88,19 +88,19 @@ Welcome to Qudas's documentation!
    :maxdepth: 2
    :caption: リリースノート
 
-   whatsnew_0_3_13
-   whatsnew_0_3_14
-   whatsnew_0_3_15
-   whatsnew_0_3_16
-   whatsnew_0_3_17
-   whatsnew_0_3_18
-   whatsnew_0_3_19
-   whatsnew_0_3_20
-   whatsnew_0_3_21
-   whatsnew_0_3_24
-   whatsnew_0_3_25
-   whatsnew_0_3_26
    whatsnew_0_3_27
+   whatsnew_0_3_26
+   whatsnew_0_3_25
+   whatsnew_0_3_24
+   whatsnew_0_3_21
+   whatsnew_0_3_20
+   whatsnew_0_3_19
+   whatsnew_0_3_18
+   whatsnew_0_3_17
+   whatsnew_0_3_16
+   whatsnew_0_3_15
+   whatsnew_0_3_14
+   whatsnew_0_3_13
    whatsnew_0_3_12
    whatsnew_0_3_11
    whatsnew_0_3_10

@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.5
-=========================
+Qudas 0.3.5 の変更点
+================================
 
 **Qudas 0.3.5** （ローカル開発チェックポイント・審査完了まで未公開）は、第三の Application Adapter（TSP）・ ``SimulatedAnnealing`` アルゴリズム・OpenQASM 3 静的サブセット／アニーリング相互運用・実 Provider メタデータ境界を追加したリリースです。
 

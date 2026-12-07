@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.16
-==========================
+Qudas 0.3.16 の変更点
+================================
 
 **Qudas 0.3.16** （ローカル開発チェックポイント・審査完了まで未公開）は、
 複数閾値リスク評価の Pipeline / Model Exchange 統合と Optional Dependencies 整備です。

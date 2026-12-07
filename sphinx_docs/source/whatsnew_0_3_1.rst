@@ -1,5 +1,5 @@
-What's New in 0.3.1
-===================
+Qudas 0.3.1 の変更点
+================================
 
 Qudas 0.3.1 は、0.3.0 の構造（``AlgorithmSpec`` / ``AlgorithmPackage`` / ``QdPipeline`` / ``QdPipelineModel`` / ``QdExperimentResult`` / Gate・Annealing Output）を活かしつつ、Algorithm・Pipeline・Metrics・Visualization を一貫した API で扱えるようにする後方互換（Additive）アップデートです。
 

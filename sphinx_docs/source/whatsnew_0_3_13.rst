@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.13
-==========================
+Qudas 0.3.13 の変更点
+================================
 
 **Qudas 0.3.13** （ローカル開発チェックポイント・審査完了まで未公開）は、QAOA（``qaoa.qiskit`` / ``qudas.algorithms.QAOA``）の PennyLane バックエンド移植と Qiskit / PennyLane 間の数学的同値性・Application 再利用・3 階層 Pipeline 保存復元を検証した Gate SDK 可搬性リリースです。
 

@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.20
-==========================
+Qudas 0.3.20 の変更点
+================================
 
 Resource-Aware Reversible Oracle (local checkpoint, unpublished)
 ----------------------------------------------------------------

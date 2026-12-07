@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.25
-==========================
+Qudas 0.3.25 の変更点
+================================
 
 Bounded Compilation / Resource Reliability (local checkpoint, unpublished)
 --------------------------------------------------------------------------

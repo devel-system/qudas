@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.26
-==========================
+Qudas 0.3.26 の変更点
+================================
 
 Resource Reliability Hardening（ローカルチェックポイント・未公開）。
 

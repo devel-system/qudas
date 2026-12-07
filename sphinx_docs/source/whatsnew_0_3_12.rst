@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.12
-==========================
+Qudas 0.3.12 の変更点
+================================
 
 **Qudas 0.3.12** （ローカル開発チェックポイント・審査完了まで未公開）は、統計的正当性（IQAE Confidence Sequence）、数値的整合性（QuantumKernel / SVM）、Catalog / Schema 厳密化、Sphinx 警告ゼロ化、Python 3.11 / 3.12 互換性実証を実施した品質強化リリースです。
 

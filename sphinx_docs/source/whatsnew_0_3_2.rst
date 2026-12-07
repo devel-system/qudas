@@ -1,5 +1,5 @@
-What's New in 0.3.2
-===================
+Qudas 0.3.2 の変更点
+================================
 
 Qudas 0.3.2 は、0.3.1 で整備した ``QdAlgorithm``・``QdPipeline``・``QdPipelineModel``・``Metrics``・``Visualization`` を維持しながら、**Application / Algorithm / Framework の 3階層を型付き Pipeline で接続** するアップデートです。
 

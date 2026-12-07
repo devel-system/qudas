@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.24
-==========================
+Qudas 0.3.24 の変更点
+================================
 
 Reversible Constant Comparator (local checkpoint, unpublished)
 --------------------------------------------------------------

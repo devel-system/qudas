@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.11
-==========================
+Qudas 0.3.11 の変更点
+================================
 
 **Qudas 0.3.11** （ローカル開発チェックポイント・審査完了まで未公開）は、Gate Application 再利用、IQAE の PennyLane 対応、FMQA Application 化、Model Exchange / Catalog / Sphinx の統合仕上げを実施したリリースです。
 

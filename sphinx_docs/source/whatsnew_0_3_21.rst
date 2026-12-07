@@ -1,5 +1,5 @@
-What's New in Qudas 0.3.21
-==========================
+Qudas 0.3.21 の変更点
+================================
 
 Business Constraint DSL / Application (local checkpoint, unpublished)
 ---------------------------------------------------------------------
