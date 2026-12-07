@@ -988,15 +988,12 @@ class AmplitudeAmplification(QdAlgorithm):
     --------
     >>> from qudas.algorithms import AmplitudeAmplification  # doctest: +SKIP
     >>> from qudas.problem import GroverSearchProblem  # doctest: +SKIP
-    >>> problem = GroverSearchProblem(  # doctest: +SKIP
-    ...     num_variables=2,
-    ...     marked_states=["01", "11"],
-    ... )
+    >>> problem = GroverSearchProblem(2, [1, 3])  # doctest: +SKIP
     >>> result = AmplitudeAmplification(  # doctest: +SKIP
-    ...     execution_mode="exact", backend="pennylane", seed=0
+    ...     execution_mode="exact", backend="qiskit", seed=0
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.solution["found"], result.solution["candidate_bitstring"]  # doctest: +SKIP
+    (True, '01')
     """
 
     algorithm_id = "aa.grover"

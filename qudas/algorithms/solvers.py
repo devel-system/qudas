@@ -30,8 +30,8 @@ class ClassicalExact(QdAlgorithm):
     >>> from qudas.problem import MaxCutProblem
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
     >>> result = ClassicalExact().run(problem)
-    >>> result.status, result.problem_objective
-    ('ok', 2.0)
+    >>> result.status, result.problem_objective, result.solution
+    ('ok', 2.0, {'x0': 1, 'x1': 0, 'x2': 0})
     """
 
     algorithm_id = "classical.exact"
@@ -68,8 +68,8 @@ class DimodExact(QdAlgorithm):
     >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])  # doctest: +SKIP
     >>> result = DimodExact().run(problem)  # doctest: +SKIP
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.status, result.problem_objective, result.solution  # doctest: +SKIP
+    ('ok', 2.0, {'x0': 1, 'x1': 0, 'x2': 0})
     """
 
     algorithm_id = "annealing.dimod_exact"
@@ -139,8 +139,8 @@ class QAOA(QdAlgorithm):
     >>> result = QAOA(  # doctest: +SKIP
     ...     p=1, shots=256, opt_steps=5, seed=42, backend="qiskit", expectation_mode="exact"
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.status, result.problem_objective, result.solution  # doctest: +SKIP
+    ('ok', 2.0, {'x0': 1, 'x1': 0, 'x2': 0})
     """
 
     algorithm_id = "qaoa.qiskit"
@@ -373,8 +373,8 @@ class SimulatedAnnealing(QdAlgorithm):
     >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])  # doctest: +SKIP
     >>> result = SimulatedAnnealing(num_reads=50, seed=0).run(problem)  # doctest: +SKIP
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.status, result.problem_objective, result.solution  # doctest: +SKIP
+    ('ok', 2.0, {'x0': 0, 'x1': 0, 'x2': 1})
     """
 
     algorithm_id = "annealing.simulated_annealing"

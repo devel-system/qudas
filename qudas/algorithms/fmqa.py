@@ -518,8 +518,8 @@ class FMQA(QdAlgorithm):
     >>> result = FMQA(
     ...     latent_dim=2, max_iterations=3, sampler="random_search", seed=0
     ... ).run(problem)
-    >>> result.status
-    'ok'
+    >>> result.status, result.problem_objective, result.solution["best_binary"]
+    ('ok', -4.0, [1, 1, 1, 1])
     """
 
     algorithm_id = "fmqa.hybrid"

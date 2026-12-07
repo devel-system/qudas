@@ -1053,12 +1053,12 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     --------
     >>> from qudas.algorithms import IterativeAmplitudeEstimation  # doctest: +SKIP
     >>> from qudas.problem import AmplitudeEstimationProblem  # doctest: +SKIP
-    >>> problem = AmplitudeEstimationProblem.from_bernoulli(probability=0.25)  # doctest: +SKIP
+    >>> problem = AmplitudeEstimationProblem([0.75, 0.25], good_states=[1])  # doctest: +SKIP
     >>> result = IterativeAmplitudeEstimation(  # doctest: +SKIP
-    ...     epsilon=0.05, confidence=0.95, backend="pennylane", seed=0
+    ...     epsilon=0.05, confidence=0.95, backend="qiskit", seed=0
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.solution["exact_probability"], result.solution["target_epsilon_achieved"]  # doctest: +SKIP
+    (0.25, True)
     """
 
     algorithm_id = "qae.iterative"

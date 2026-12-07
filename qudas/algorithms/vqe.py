@@ -534,13 +534,13 @@ class VQE(QdAlgorithm):
     --------
     >>> from qudas.algorithms import VQE  # doctest: +SKIP
     >>> from qudas.problem import HamiltonianProblem  # doctest: +SKIP
-    >>> problem = HamiltonianProblem.from_pauli_dict({"Z": 1.0, "X": 0.5})  # doctest: +SKIP
+    >>> problem = HamiltonianProblem({"Z": 1.0, "X": 0.5})  # doctest: +SKIP
     >>> result = VQE(  # doctest: +SKIP
     ...     ansatz="two_local", reps=1, expectation_mode="exact",
-    ...     max_iter=20, seed=0, backend="pennylane",
+    ...     max_iter=20, seed=0, backend="qiskit",
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.status, round(result.problem_objective, 2)  # doctest: +SKIP
+    ('ok', -1.12)
     """
 
     algorithm_id = "vqe.qiskit"

@@ -12,6 +12,27 @@ Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）
 - 有限ショット最適化の数値は、SDK 間で一致するとは限りません
 - QAOA の規模や mixer 種別には上限・未実装範囲があります（Catalog を確認）
 
+代表例（QAOA・Gate SDK が必要）
+--------------------------------
+
+.. code-block:: python
+
+   from qudas.algorithms import QAOA
+   from qudas.problem import MaxCutProblem
+
+   result = QAOA(
+       p=1, shots=256, opt_steps=5, seed=42,
+       backend="qiskit", expectation_mode="exact",
+   ).run(MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]))
+   print(result.status, result.problem_objective, result.solution)
+
+実行結果の例::
+
+   ok 2.0 {'x0': 1, 'x1': 0, 'x2': 0}
+
+VQE / IQAE / QuantumKernel も ``QdExperimentResult`` を返し、目的値や
+``solution`` 内の推定値・カーネル診断を確認できます（各クラス ``Examples`` 参照）。
+
 API
 ---
 

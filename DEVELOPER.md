@@ -41,6 +41,8 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   を置き、詳細バリエーションは API docstring へ誘導する（二重の長文レシピは避ける）
 - Application Output の例は ``"key" in out → True`` のような存在確認にせず、
   ``cut_value`` / ``selected_features`` / ``assignment`` など **実値** を示す
+- Algorithm の例も ``status → 'ok'`` だけで止めず、``problem_objective`` /
+  ``solution`` など Result の実値を示す
 
 検証:
 

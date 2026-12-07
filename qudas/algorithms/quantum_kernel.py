@@ -499,10 +499,10 @@ class QuantumKernel(QdAlgorithm):
     ...     X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
     ... )
     >>> result = QuantumKernel(  # doctest: +SKIP
-    ...     feature_map="zz_feature_map", reps=1, execution_mode="exact", backend="pennylane"
+    ...     feature_map="zz_feature_map", reps=1, execution_mode="exact", backend="qiskit"
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
-    'ok'
+    >>> result.solution["diagnostics"]["shape"], result.solution["diagnostics"]["is_psd"]  # doctest: +SKIP
+    ([4, 4], True)
     """
 
     algorithm_id = "quantum_kernel.qiskit"

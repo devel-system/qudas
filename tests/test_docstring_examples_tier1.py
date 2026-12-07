@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import doctest
 
+import qudas.algorithms as algorithms_pkg
 import qudas.algorithms.fmqa as fmqa
 import qudas.algorithms.solvers as solvers
 import qudas.annealing.ir as annealing_ir
@@ -40,6 +41,10 @@ def _assert_doctest(module) -> None:
 
 def test_api_docstring_examples() -> None:
     _assert_doctest(api)
+
+
+def test_algorithms_package_docstring_examples() -> None:
+    _assert_doctest(algorithms_pkg)
 
 
 def test_classical_exact_docstring_examples() -> None:

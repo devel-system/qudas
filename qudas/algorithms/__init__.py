@@ -1,13 +1,12 @@
 """利用者向け Algorithm クラス API。
 
-Example
--------
->>> from qudas.algorithms import ClassicalExact, DimodExact, QAOA
->>> algorithms = [
-...     ClassicalExact(),
-...     DimodExact(),
-...     QAOA(p=2, shots=1024, opt_steps=50, seed=42),
-... ]
+Examples
+--------
+>>> from qudas.algorithms import ClassicalExact
+>>> from qudas.problem import MaxCutProblem
+>>> result = ClassicalExact().run(MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]))
+>>> result.status, result.problem_objective
+('ok', 2.0)
 """
 
 from .base import (
