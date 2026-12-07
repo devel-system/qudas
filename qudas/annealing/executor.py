@@ -30,6 +30,8 @@ class QdAnnealingExecutor(QdExecutorBase):
     >>> out = QdAnnealingExecutor(provider="dimod").run(  # doctest: +SKIP
     ...     QdAnnealingInput(blocks=[QdAnnealingBlock(ir, label="block0")])
     ... )
+    >>> out.get_block_solution("block0"), out.results["block0"]["energy"]  # doctest: +SKIP
+    ({'q0': 0, 'q1': 0}, 0.0)
     """
 
     # --------------------------------------------------------------

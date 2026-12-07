@@ -397,6 +397,17 @@ def ensure_graph_initialized(graph: Optional[ConversionGraph] = None) -> Convers
 
 
 def list_capabilities() -> List[Dict]:
+    """登録済み変換経路の一覧（source / target / kind / notes）を返す。
+
+    Examples
+    --------
+    >>> from qudas.exchange import list_capabilities
+    >>> caps = list_capabilities()
+    >>> any(c["source"] == "annealing_ir" and c["target"] == "qubo" for c in caps)
+    True
+    >>> {c["kind"] for c in caps} >= {"lossless", "unsupported"}
+    True
+    """
     ensure_graph_initialized()
     return [c.to_dict() for c in _CAPABILITY_SPECS]
 
@@ -412,8 +423,8 @@ def check_conversion(source: str, target: str) -> ConversionReport:
     --------
     >>> from qudas.exchange import check_conversion
     >>> report = check_conversion("annealing_ir", "qubo")
-    >>> report.success and report.kind.value
-    'lossless'
+    >>> report.success, report.kind.value
+    (True, 'lossless')
     >>> check_conversion("qiskit", "dimod_bqm").success
     False
     """

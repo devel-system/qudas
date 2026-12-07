@@ -20,8 +20,13 @@ class QdGateExecutor(QdExecutorBase):
     Examples
     --------
     >>> from qudas.gate import QdGateIR, QdGateBlock, QdGateInput, QdGateExecutor  # doctest: +SKIP
-    >>> block = QdGateBlock([QdGateIR("h", targets=[0])], label="block0")  # doctest: +SKIP
+    >>> block = QdGateBlock(  # doctest: +SKIP
+    ...     [QdGateIR("h", targets=[0]), QdGateIR("measure", targets=[0], clbits=[0])],
+    ...     label="block0",
+    ... )
     >>> out = QdGateExecutor(provider="qiskit").run(QdGateInput([block]))  # doctest: +SKIP
+    >>> sorted(out.results["block0"]["counts"]), out.results["block0"]["shots"]  # doctest: +SKIP
+    (['0', '1'], 1024)
     """
 
     # --------------------------------------------------------------

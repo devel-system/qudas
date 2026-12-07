@@ -20,6 +20,8 @@ Examples
 >>> from qudas.gate.ir import QdAlgorithmIR  # doctest: +SKIP
 >>> ir = QdAlgorithmIR(gates=[QdGateIR("h", targets=[0])])  # doctest: +SKIP
 >>> tape = ir_to_pennylane_tape(ir)  # doctest: +SKIP
+>>> type(tape).__name__, len(tape.operations)  # doctest: +SKIP
+('QuantumTape', 1)
 """
 
 from __future__ import annotations
