@@ -1,20 +1,23 @@
 パイプライン
-=================================
+============
 
-量子・古典をまたぐ処理の骨格は :class:`~qudas.pipeline.QdPipeline`（エイリアス名 ``Pipeline``）です。
+実行オーケストレータ（``QdPipeline``）と、永続仕様（``QdPipelineModel``）を分けて扱います。
+3 階層 I/O の Algorithm 境界を、ステップ列や保存可能なモデルとして組み立てる層です。
 
-**サポートする主な操作**
+ガイド: :doc:`../guides/save_pipeline`
 
-* ``fit`` / ``optimize`` / ``predict``
-* ``get_results`` / ``get_models``
-* ``set_context`` / ``get_context`` （および互換の global_params 系）
+サポートする主な操作
+--------------------
 
-**未サポート**
+- ``fit`` / ``optimize`` / ``predict``
+- ``get_results`` / ``get_models``
+- ``set_context`` / ``get_context``
 
-* 公開メソッドとしての ``transform`` / ``fit_transform``
-* ``set_params`` の step ネスト指定（例: step 名とパラメータ名の結合形式）
+未サポート
+----------
 
-ステップ実装のベースや反復・最適化用のミキサンは下記 toctree を参照してください。
+- 公開メソッドとしての ``transform`` / ``fit_transform``
+- ``set_params`` の step ネスト指定
 
 .. autoclass:: qudas.pipeline.QdPipeline
    :members:
@@ -22,9 +25,10 @@
    :show-inheritance:
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+   :maxdepth: 1
 
+   model_exchange
+   typed_contract
    steps/base
    steps/iterator_mixin
    steps/optimizer_mixin

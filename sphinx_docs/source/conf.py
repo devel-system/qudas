@@ -47,7 +47,13 @@ autodoc_mock_imports = [
 ]
 
 templates_path = ['_templates']
-exclude_patterns = []
+# 旧 api/ 袋と旧入口ページは再編済みのためビルド対象外（内容は guides / 各層へ移動）
+exclude_patterns = [
+    "api",
+    "api/*",
+    "quickstart.rst",
+    "user_guide.rst",
+]
 
 language = 'en'
 

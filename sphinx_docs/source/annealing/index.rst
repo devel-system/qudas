@@ -1,12 +1,13 @@
 Annealing
-=============================
+=========
 
-量子アニーリング（QUBO）を扱うモジュールです。役割は次の二つに分かれます。
+Framework 層のアニーリング（QUBO）スタックです。役割は次の二つに分かれます。
 
-1. **変換（canonical）** — :class:`~qudas.annealing.QdAnnealingIR` が QUBO 正規形と ``from_*`` / ``to_*`` の実装本体です。Public 入口としては :class:`~qudas.qudata.QuData` も使えます（Executor 不要）。
-2. **実行** — :class:`~qudas.annealing.QdAnnealingBlock` / :class:`~qudas.annealing.QdAnnealingInput` / :class:`~qudas.annealing.QdAnnealingExecutor` / :class:`~qudas.annealing.QdAnnealingOutput`。
+1. 変換（canonical） — :class:`~qudas.annealing.QdAnnealingIR` が実装本体。Public 入口は :class:`~qudas.qudata.QuData` も可（Executor 不要）
+2. 実行 — Block / Input / Executor / Output
 
-全体配置は :doc:`../index` の「変換と実行の関係」図を参照してください。
+上位の Algorithm 比較では :doc:`../algorithm/classical_annealing` も参照してください。
+全体配置は :doc:`../index` の下位レイヤ図を参照してください。
 
 .. toctree::
    :maxdepth: 1

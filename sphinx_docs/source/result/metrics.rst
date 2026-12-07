@@ -1,8 +1,7 @@
-Metrics と 3 階層 I/O Contract
-==============================
+Metrics と Contract
+===================
 
-組み込み Metrics & 比較仕様
----------------------------
+型付き指標と、3 階層 I/O の Contract です。意味の違う指標の比較は拒否します。
 
 .. automodule:: qudas.metrics.spec
    :members:
@@ -11,9 +10,6 @@ Metrics と 3 階層 I/O Contract
 .. automodule:: qudas.metrics.builtins
    :members:
    :undoc-members:
-
-3 階層 I/O Contract & Application Adapter 基底
-----------------------------------------------
 
 .. autoclass:: qudas.core.contract.DataContract
    :members:

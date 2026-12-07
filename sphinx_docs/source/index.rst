@@ -50,11 +50,12 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 読み方
 ------
 
-- 実問題から始める: :doc:`user_guide` と :doc:`api/index`
-- インストールと最短例: :doc:`quickstart`
+- 用途別ガイド: :doc:`guides/index`
+- インストールと最短実行: :doc:`guides/install`
+- 実問題から始める: :doc:`guides/start_from_problem`
+- Application / Algorithm / Framework: :doc:`application/index` / :doc:`algorithm/index` / :doc:`framework/index`
 - Pipeline の保存・実行: :doc:`pipeline/index`
-- QUBO などの形式変換だけ: :doc:`qudata/index` （:class:`~qudas.qudata.QuData`）
-- 低レベル実行スタック: :doc:`gate/index` と :doc:`annealing/index`
+- Result / Metrics: :doc:`result/index`
 
 カタログで対応範囲を確認する例:
 
@@ -112,7 +113,7 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 
    変換と実行（下位レイヤ）。QuData / QdAnnealingIR が QUBO 系の相互変換。青・紫はゲート／アニーリングの実行スタック。
 
-まずは :doc:`user_guide` から始めるか、:doc:`quickstart` でインストールと最短例を確認してください。
+まずは :doc:`guides/index` から用途を選ぶか、:doc:`guides/install` で最短実行を確認してください。
 各ページへの導線は左のサイドバーにまとめています。
 
 .. toctree::
@@ -120,44 +121,42 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
    :caption: はじめに
    :hidden:
 
-   quickstart
-   user_guide
+   guides/index
 
 .. toctree::
    :maxdepth: 2
-   :caption: アルゴリズム・アプリケーション・相互運用 API (v0.3.x)
+   :caption: Application
    :hidden:
 
-   api/index
+   application/index
 
 .. toctree::
    :maxdepth: 2
-   :caption: パイプライン
+   :caption: Algorithm
+   :hidden:
+
+   algorithm/index
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Framework・相互運用
+   :hidden:
+
+   framework/index
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Pipeline・Model Exchange
    :hidden:
 
    pipeline/index
 
 .. toctree::
    :maxdepth: 2
-   :caption: コアとデータ変換
+   :caption: Result・Metrics・可視化
    :hidden:
 
-   core/index
-   qudata/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: ゲート方式（オプション）
-   :hidden:
-
-   gate/index
-
-.. toctree::
-   :maxdepth: 2
-   :caption: アニーリング方式（オプション）
-   :hidden:
-
-   annealing/index
+   result/index
 
 .. toctree::
    :maxdepth: 2
