@@ -10,6 +10,16 @@ Qudas の SDK 非依存中間表現 ``QdAlgorithmIR`` と PennyLane の ``Quantu
 - PennyLane (big-endian: ``|q_0 q_1 ... q_{n-1}>``) と Qudas / Qiskit 標準
   (little-endian: ``|q_{n-1} ... q_1 q_0>``) のビット順規約の差を明示的に変換し、
   状態ベクトル・測定カウントともに Qiskit と同一の規約へ正規化する。
+
+高レベル利用では Algorithm / Application の ``backend="pennylane"`` を優先する。
+
+Examples
+--------
+>>> from qudas.exchange.pennylane_io import ir_to_pennylane_tape  # doctest: +SKIP
+>>> from qudas.gate import QdGateIR  # doctest: +SKIP
+>>> from qudas.gate.ir import QdAlgorithmIR  # doctest: +SKIP
+>>> ir = QdAlgorithmIR(gates=[QdGateIR("h", targets=[0])])  # doctest: +SKIP
+>>> tape = ir_to_pennylane_tape(ir)  # doctest: +SKIP
 """
 
 from __future__ import annotations

@@ -67,7 +67,33 @@ class ResourceInfo:
 
 @dataclass
 class QdExperimentResult:
-    """共通 Result 仕様。"""
+    """共通 Result 仕様。
+
+    通常は ``qudas.api.solve`` / ``compare_experiments`` 経由で得る。
+    Metrics 評価は ``evaluate_metrics``、永続化は ``save`` / ``load``。
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from qudas import metrics
+    >>> from qudas.api import solve
+    >>> from qudas.problem import MaxCutProblem
+    >>> from qudas.result.common import QdExperimentResult
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> result = solve(problem, "classical.exact")
+    >>> result.status
+    'ok'
+    >>> vals = result.evaluate_metrics([metrics.problem_objective, metrics.feasibility])
+    >>> vals["problem_objective"] == 2.0 and vals["feasibility"] is True
+    True
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = Path(tmp) / "result.json"
+    ...     result.save(path)
+    ...     loaded = QdExperimentResult.load(path)
+    >>> loaded.algorithm == result.algorithm
+    True
+    """
 
     solution: Any = None
     objective_value: Optional[float] = None
@@ -143,10 +169,42 @@ class QdExperimentResult:
         )
 
     def save(self, path: Union[str, Path]) -> None:
+        """Result を JSON Envelope として保存する。
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas.api import solve
+        >>> from qudas.problem import MaxCutProblem
+        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "result.json"
+        ...     result.save(path)
+        ...     path.is_file()
+        True
+        """
         self.to_envelope().save(path)
 
     @classmethod
     def load(cls, path: Union[str, Path]) -> "QdExperimentResult":
+        """JSON Envelope から ``QdExperimentResult`` を復元する。
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas.api import solve
+        >>> from qudas.problem import MaxCutProblem
+        >>> from qudas.result.common import QdExperimentResult
+        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "result.json"
+        ...     result.save(path)
+        ...     loaded = QdExperimentResult.load(path)
+        >>> loaded.problem_objective == result.problem_objective
+        True
+        """
         env = QdModelEnvelope.load(path)
         if env.model_type != ModelType.RESULT:
             raise ValueError(f"Expected result envelope, got {env.model_type}")
@@ -158,7 +216,17 @@ class QdExperimentResult:
         return cls(**kwargs)
 
     def evaluate_metrics(self, selected_metrics: Any) -> Dict[str, Any]:
-        """指定された Metric 群を本 Result から評価する。"""
+        """指定された Metric 群を本 Result から評価する。
+
+        Examples
+        --------
+        >>> from qudas import metrics
+        >>> from qudas.api import solve
+        >>> from qudas.problem import MaxCutProblem
+        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2)]), "classical.exact")
+        >>> result.evaluate_metrics([metrics.problem_objective])["problem_objective"] is not None
+        True
+        """
         from qudas.metrics import evaluate_metrics as _eval_metrics
 
         return _eval_metrics(self, selected_metrics)
@@ -169,7 +237,15 @@ class QdExperimentResult:
         show: bool = True,
         save_path: Optional[Union[str, Path]] = None,
     ) -> Any:
-        """結果データに応じた可視化を行う（既存 Gate / Annealing visualize へ優先委譲）。"""
+        """結果データに応じた可視化を行う（既存 Gate / Annealing visualize へ優先委譲）。
+
+        Examples
+        --------
+        >>> from qudas.api import solve  # doctest: +SKIP
+        >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")  # doctest: +SKIP
+        >>> fig = result.visualize(show=False)  # doctest: +SKIP
+        """
         from .visualize import visualize_experiment_result
 
         return visualize_experiment_result(self, show=show, save_path=save_path)

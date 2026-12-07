@@ -56,6 +56,14 @@ def visualize_experiment_result(
     3. `sampling_distribution` あり → `QdGateOutput` へ包んで `QdGateOutput.visualize()` へ委譲
     4. `raw["annealing_output"]` にエネルギー情報あり → `QdAnnealingOutput.visualize()` へ委譲
     5. それ以外（古典解などスカラーのみ）→ 実在するスカラー指標のみを共通サマリー描画
+
+    Examples
+    --------
+    >>> from qudas.api import solve  # doctest: +SKIP
+    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+    >>> from qudas.result.visualize import visualize_experiment_result  # doctest: +SKIP
+    >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")  # doctest: +SKIP
+    >>> fig = visualize_experiment_result(result, show=False)  # doctest: +SKIP
     """
     import matplotlib.pyplot as plt
 
@@ -335,6 +343,17 @@ def visualize_comparison(
 
     - 欠損値（None）やエラー（status != "ok"）は 0 として描かず、注記（N/A / ERROR）で示す。
     - 数値 Metric は棒グラフ、真偽 Metric は Feasible / Infeasible ステータスバーで描画する。
+
+    Examples
+    --------
+    >>> from qudas.api import compare_experiments  # doctest: +SKIP
+    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+    >>> from qudas.result.visualize import visualize_comparison  # doctest: +SKIP
+    >>> comparison = compare_experiments(  # doctest: +SKIP
+    ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2)]),
+    ...     algorithms=["classical.exact"],
+    ... )
+    >>> fig = visualize_comparison(comparison, show=False)  # doctest: +SKIP
     """
     import matplotlib.pyplot as plt
     from qudas.metrics import builtins as builtin_metrics

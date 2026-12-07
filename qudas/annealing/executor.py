@@ -13,7 +13,24 @@ from .output import QdAnnealingOutput
 
 
 class QdAnnealingExecutor(QdExecutorBase):
-    """複数デバイスへの並列実行をサポートするアニーリング用 Executor。"""
+    """複数デバイスへの並列実行をサポートするアニーリング用 Executor。
+
+    変換だけの場合は :class:`~qudas.annealing.QdAnnealingIR` /
+    :class:`~qudas.qudata.QuData` を使い、比較実験は Algorithm 層を優先する。
+
+    Examples
+    --------
+    >>> from qudas.annealing import (  # doctest: +SKIP
+    ...     QdAnnealingIR,
+    ...     QdAnnealingBlock,
+    ...     QdAnnealingInput,
+    ...     QdAnnealingExecutor,
+    ... )
+    >>> ir = QdAnnealingIR({("q0", "q0"): 1.0, ("q0", "q1"): -1.0})  # doctest: +SKIP
+    >>> out = QdAnnealingExecutor(provider="dimod").run(  # doctest: +SKIP
+    ...     QdAnnealingInput(blocks=[QdAnnealingBlock(ir, label="block0")])
+    ... )
+    """
 
     # --------------------------------------------------------------
     # コンストラクタ / パラメータ

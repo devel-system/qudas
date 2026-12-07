@@ -29,8 +29,13 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
 
 - 形式: NumPy 風の ``Examples`` 節 + doctest（``>>>``）
 - クラス概要に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``load`` /
-  ``verify_reproducibility`` / ``best`` / ``summary_table`` など）にも引数パターンを書く
-- 優先対象: `qudas.api`、代表 Application / Algorithm、`QdPipelineModel`、`QdComparisonResult`、`QuData`
+  ``verify_reproducibility`` / ``best`` / ``summary_table`` / ``evaluate_metrics`` /
+  ``scaling_summary`` など）にも引数パターンを書く
+- 優先対象: `qudas.api`、代表 Application / Algorithm、`QdPipelineModel`、
+  `QdExperimentResult` / `QdComparisonResult` / Metrics、`QuData` /
+  `QdAnnealingIR`、`qudas.exchange.check_conversion`
+- Framework 実行スタック（Gate / Annealing Executor）と PennyLane IO は最小 1 例＋
+  Algorithm の ``backend=`` への誘導で十分（全メソッドは対象外）
 - コアだけで動く例を最優先。Gate / Annealing SDK が必要な例は ``# doctest: +SKIP``
 - ガイド（`sphinx_docs/source/guides/`）は用途横断の説明に留め、詳細例は API docstring へ誘導
 

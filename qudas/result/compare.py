@@ -386,7 +386,18 @@ class QdComparisonResult:
         save_path: Optional[Union[str, Path]] = None,
         figsize: Optional[Tuple[float, float]] = None,
     ) -> Any:
-        """比較結果を Metric ごとに可視化する（Matplotlib Figure を返却）。"""
+        """比較結果を Metric ごとに可視化する（Matplotlib Figure を返却）。
+
+        Examples
+        --------
+        >>> from qudas.api import compare_experiments  # doctest: +SKIP
+        >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+        >>> comparison = compare_experiments(  # doctest: +SKIP
+        ...     MaxCutProblem.from_edge_list([(0, 1)]),
+        ...     algorithms=["classical.exact"],
+        ... )
+        >>> fig = comparison.visualize(show=False)  # doctest: +SKIP
+        """
         from .visualize import visualize_comparison
 
         return visualize_comparison(

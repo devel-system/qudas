@@ -13,10 +13,17 @@ class QuData:
 
     Examples
     --------
+    >>> import numpy as np
     >>> from qudas import QuData
     >>> ir = QuData.input({"q0": 1.0, ("q0", "q1"): -1.0})
     >>> ir.qubo[("q0", "q1")]
     -1.0
+    >>> ir2 = QuData.input().from_array(np.array([[1.0, 0.5], [0.0, -1.0]]))
+    >>> ir2.qubo[("q_0", "q_1")]
+    0.5
+    >>> ir2.to_array().shape
+    (2, 2)
+    >>> bqm = ir2.to_dimod_bqm()  # doctest: +SKIP
     >>> amplify_poly = ir.to_amplify()  # doctest: +SKIP
     """
 
@@ -32,6 +39,13 @@ class QuData:
             初期 QUBO dict（省略可）。
         mode :
             ``\"annealing\"`` のみサポート。ゲート回路は ``qudas.gate`` を使用すること。
+
+        Examples
+        --------
+        >>> from qudas import QuData
+        >>> ir = QuData.input({("x0", "x0"): 1.0, ("x0", "x1"): -2.0})
+        >>> sorted(ir.qubo)[0]
+        ('x0', 'x0')
         """
         if mode == "annealing":
             return QdAnnealingIR(prob if prob else {})

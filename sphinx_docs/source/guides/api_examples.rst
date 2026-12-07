@@ -11,8 +11,10 @@ Sphinx は autodoc 経由でそれを表示します。
 - コア依存だけで動く例を優先する
 - optional SDK（Qiskit / PennyLane など）が必要な例は明示し、doctest では SKIP する場合がある
 - 用途横断の説明は :doc:`index` 配下のガイド、呼び出し方は Application / Algorithm などの API ページ
-- クラス概要の例に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``best`` など）にも
-  引数パターン付きの例を置く
+- クラス概要の例に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``best`` /
+  ``evaluate_metrics`` など）にも引数パターン付きの例を置く
+- Result / Metrics / QuData / Conversion も同じ方針。Gate・Annealing Executor は
+  最小例＋ Algorithm 誘導に留める
 
 関連
 ----
@@ -21,6 +23,9 @@ Sphinx は autodoc 経由でそれを表示します。
 - :doc:`start_from_problem`
 - :doc:`compare_algorithms`
 - :doc:`save_pipeline`
+- :doc:`switch_sdk`
 - :doc:`../application/index`
 - :doc:`../algorithm/index`
+- :doc:`../framework/index`
+- :doc:`../result/index`
 - :doc:`../result/compare_visualize`

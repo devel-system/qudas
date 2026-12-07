@@ -1,13 +1,28 @@
 """Qudas 共通 Metrics モジュール。
 
-Example
--------
+意味の違う指標の比較は拒否する。欠損値は 0 埋めしない。
+
+Examples
+--------
 >>> from qudas import metrics
->>> selected = [
+>>> from qudas.api import solve
+>>> from qudas.problem import MaxCutProblem
+>>> from qudas.metrics.spec import validate_metric_comparison
+>>> from qudas.result.common import QdExperimentResult
+>>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2)]), "classical.exact")
+>>> metrics.evaluate_metrics(result, [metrics.problem_objective])["problem_objective"] is not None
+True
+>>> metrics.get_metric("problem_objective").metric_id
+'problem_objective'
+>>> mixed = validate_metric_comparison(
+...     [
+...         QdExperimentResult(problem_objective=1.0, sense="maximize", status="ok"),
+...         QdExperimentResult(problem_objective=2.0, sense="minimize", status="ok"),
+...     ],
 ...     metrics.problem_objective,
-...     metrics.total_time,
-...     metrics.feasibility,
-... ]
+... )
+>>> mixed["valid"]
+False
 """
 
 from .spec import (

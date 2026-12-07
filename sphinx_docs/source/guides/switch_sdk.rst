@@ -22,4 +22,7 @@ Application Input を保ったまま、Gate 系 Algorithm の ``backend=`` だ�
 - 未導入の SDK を指定した場合は、曖昧に成功せず明示エラーになります
 - 移植が容易であることと、有限ショット最適化の数値一致は別問題です
 
+形式変換だけなら ``qudas.exchange.check_conversion`` /
+:doc:`../framework/conversion` と :doc:`../qudata/index` を参照してください。
+
 関連: :doc:`../framework/index` / :doc:`../algorithm/gate` / :doc:`api_examples`

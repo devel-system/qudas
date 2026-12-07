@@ -406,6 +406,17 @@ def list_openqasm3_features() -> Dict[str, Dict[str, object]]:
 
 
 def check_conversion(source: str, target: str) -> ConversionReport:
+    """形式間の変換可否と保証レベルを問い合わせる。
+
+    Examples
+    --------
+    >>> from qudas.exchange import check_conversion
+    >>> report = check_conversion("annealing_ir", "qubo")
+    >>> report.success and report.kind.value
+    'lossless'
+    >>> check_conversion("qiskit", "dimod_bqm").success
+    False
+    """
     graph = ensure_graph_initialized()
     return graph.can_convert(source, target)
 

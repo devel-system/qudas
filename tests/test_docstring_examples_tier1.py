@@ -1,4 +1,4 @@
-"""Tier-1 Public API docstring Examples の実行検証。
+"""Public API docstring Examples の実行検証。
 
 optional SDK が必要な例は docstring 側で ``doctest: +SKIP`` としている。
 ここではコア依存で動く例だけを対象にする。
@@ -10,15 +10,21 @@ import doctest
 
 import qudas.algorithms.fmqa as fmqa
 import qudas.algorithms.solvers as solvers
+import qudas.annealing.ir as annealing_ir
 import qudas.api as api
 import qudas.application.boolean_search as boolean_search
 import qudas.application.fmqa_app as fmqa_app
 import qudas.application.knapsack as knapsack
 import qudas.application.maxcut as maxcut
 import qudas.application.tsp as tsp
+import qudas.exchange.capabilities as exchange_capabilities
+import qudas.gate.block as gate_block
+import qudas.metrics as metrics_mod
 import qudas.pipeline.model as pipeline_model
 import qudas.pipeline.pipeline as pipeline
 import qudas.qudata.qudata as qudata
+import qudas.result.benchmark as benchmark_mod
+import qudas.result.common as result_common
 import qudas.result.compare as compare_mod
 
 
@@ -78,3 +84,27 @@ def test_qudata_docstring_examples() -> None:
 
 def test_comparison_result_docstring_examples() -> None:
     _assert_doctest(compare_mod)
+
+
+def test_experiment_result_docstring_examples() -> None:
+    _assert_doctest(result_common)
+
+
+def test_benchmark_result_docstring_examples() -> None:
+    _assert_doctest(benchmark_mod)
+
+
+def test_metrics_docstring_examples() -> None:
+    _assert_doctest(metrics_mod)
+
+
+def test_annealing_ir_docstring_examples() -> None:
+    _assert_doctest(annealing_ir)
+
+
+def test_gate_block_docstring_examples() -> None:
+    _assert_doctest(gate_block)
+
+
+def test_conversion_check_docstring_examples() -> None:
+    _assert_doctest(exchange_capabilities)

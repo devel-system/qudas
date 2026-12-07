@@ -19,6 +19,7 @@ class QdAnnealingIR(Mapping):
 
     旧 `QuDataInput` で担っていた QUBO 変換・演算機能を移植した。
     `qubo` は dict で保持し、キーは変数名のタプル、値は係数。
+    Public facade は :class:`~qudas.qudata.QuData` も利用できる。
 
     QUBO 規約::
 
@@ -26,6 +27,16 @@ class QdAnnealingIR(Mapping):
         - 対角項 (i, i) は x_i^2 = x_i より線形項 Q_{(i,i)} x_i として扱う。
         - 非対角項で (i, j) と (j, i) (i != j) が両方存在する場合は、
           x^T Q x の定義に従い係数の和 (Q_{(i,j)} + Q_{(j,i)}) x_i x_j として扱う。
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from qudas.annealing import QdAnnealingIR
+    >>> ir = QdAnnealingIR({("q0", "q0"): 1.0, ("q0", "q1"): -1.0})
+    >>> ir.offset
+    0.0
+    >>> QdAnnealingIR().from_array(np.eye(2)).to_array().shape
+    (2, 2)
     """
 
     # ------------------------------

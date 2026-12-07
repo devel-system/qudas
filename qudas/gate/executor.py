@@ -15,6 +15,13 @@ class QdGateExecutor(QdExecutorBase):
 
     * デフォルトでは ``qiskit_simulator`` を用いて実行します。
     * :py:meth:`run_split` によりブロック毎に backend を切り替えた並列実行も可能です。
+    * 上位の Algorithm 比較では ``backend=`` 付きの Gate Algorithm を優先してください。
+
+    Examples
+    --------
+    >>> from qudas.gate import QdGateIR, QdGateBlock, QdGateInput, QdGateExecutor  # doctest: +SKIP
+    >>> block = QdGateBlock([QdGateIR("h", targets=[0])], label="block0")  # doctest: +SKIP
+    >>> out = QdGateExecutor(provider="qiskit").run(QdGateInput([block]))  # doctest: +SKIP
     """
 
     # --------------------------------------------------------------

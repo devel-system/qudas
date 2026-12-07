@@ -71,6 +71,22 @@ class QdBenchmarkResult:
 
     `comparisons` に `QdComparisonResult` への参照を保持し、
     `QdExperimentResult` データを重複コピー・二重管理しない。
+    通常は ``qudas.api.benchmark`` 経由で得る。
+
+    Examples
+    --------
+    >>> from qudas.api import benchmark
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> bench = benchmark(
+    ...     problem,
+    ...     algorithms=["classical.exact"],
+    ...     seeds=(0,),
+    ...     exact_single_trial=True,
+    ... )
+    >>> summary = bench.scaling_summary("problem_objective")
+    >>> "sizes" in summary and len(bench.comparisons) >= 1
+    True
     """
 
     comparisons: List[QdComparisonResult] = field(default_factory=list)
@@ -112,7 +128,22 @@ class QdBenchmarkResult:
         small_sample_threshold: int = 5,
         strict: bool = True,
     ) -> Dict[str, Any]:
-        """問題サイズごとの Algorithm 統計（解品質・最適値差・実行時間・計算資源）を返す。"""
+        """問題サイズごとの Algorithm 統計（解品質・最適値差・実行時間・計算資源）を返す。
+
+        Examples
+        --------
+        >>> from qudas.api import benchmark
+        >>> from qudas.problem import MaxCutProblem
+        >>> bench = benchmark(
+        ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2)]),
+        ...     algorithms=["classical.exact"],
+        ...     seeds=(0,),
+        ...     exact_single_trial=True,
+        ... )
+        >>> summary = bench.scaling_summary("problem_objective")
+        >>> summary["metric"]["metric_id"]
+        'problem_objective'
+        """
         spec = resolve_metric(metric)
         if strict:
             pids = {c.problem_id for c in self.comparisons if c.problem_id is not None}
