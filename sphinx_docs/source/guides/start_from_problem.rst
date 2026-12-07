@@ -16,6 +16,32 @@
 
 入力を変えずに Algorithm だけ差し替えられることが、Qudas の主な利点です。
 
+代表例（MaxCut）
+----------------
+
+.. code-block:: python
+
+   from qudas.application import MaxCutNetworkPartitionAdapter
+
+   adapter = MaxCutNetworkPartitionAdapter()
+   app_input = {
+       "nodes": ["web", "api", "db", "cache"],
+       "edges": [
+           {"u": "web", "v": "api", "weight": 3.0},
+           {"u": "api", "v": "db", "weight": 2.0},
+           {"u": "db", "v": "cache", "weight": 1.0},
+           {"u": "cache", "v": "web", "weight": 2.0},
+       ],
+   }
+   out = adapter.execute(app_input, "classical.exact")
+   print(out["groups"], out["cut_value"])
+
+実行結果の例::
+
+   {'group_a': ['api', 'cache'], 'group_b': ['web', 'db']} 8.0
+
+同じ ``app_input`` のまま Algorithm ID やインスタンスだけ差し替えられます。
+
 引数パターン
 ------------
 
@@ -25,7 +51,7 @@
   - ``algorithm is None`` のとき ``**params`` が対応 Algorithm コンストラクタへ渡る
   - 例: ``app.solve(backend="pennylane", seed=0)``
 
-具体的な呼び出し例は各 Application クラス / ``execute`` / ``solve`` の docstring
+詳細な呼び出し契約は各 Application クラス / ``execute`` / ``solve`` の docstring
 （``Examples``）を正本とします。
 
 用途別の入口

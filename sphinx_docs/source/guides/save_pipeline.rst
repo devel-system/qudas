@@ -7,6 +7,32 @@ Pipeline を保存・復元する
 Application → Algorithm → Application の流れを ``QdPipelineModel`` として JSON 保存し、
 別環境で読み戻して再現性を検査します。
 
+代表例
+------
+
+.. code-block:: python
+
+   from qudas.application import MaxCutNetworkPartitionAdapter
+   from qudas.pipeline.model import QdPipelineModel
+
+   app_input = {
+       "nodes": ["a", "b", "c"],
+       "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+   }
+   model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+   reference = model.run(app_input)
+   model.save("pipeline_model.json")
+
+   loaded = QdPipelineModel.load("pipeline_model.json")
+   report = loaded.verify_reproducibility(app_input, reference_result=reference)
+   print(report["reproducibility"], report["reproduced"])
+
+実行結果の例::
+
+   exact True
+
+``report`` には ``reason`` / ``differences`` / ``environment_compatibility`` なども入ります。
+
 流れ
 ----
 
@@ -14,7 +40,7 @@ Application → Algorithm → Application の流れを ``QdPipelineModel`` と�
 2. ``save`` / ``load`` で JSON Envelope を交換する
 3. ``verify_reproducibility`` で exact / numerical / statistical などを判定する
 
-呼び出し契約と短い実行例は API 側（``QdPipelineModel.save`` / ``load`` /
+呼び出し契約の詳細は API 側（``QdPipelineModel.save`` / ``load`` /
 ``verify_reproducibility``）を正本とします。
 
 安全上の拒否

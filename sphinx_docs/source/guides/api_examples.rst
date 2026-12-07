@@ -10,11 +10,12 @@ Sphinx は autodoc 経由でそれを表示します。
 - 短い実行可能例を docstring に置く（Qiskit に近いスタイル）
 - コア依存だけで動く例を優先する
 - optional SDK（Qiskit / PennyLane など）が必要な例は明示し、doctest では SKIP する場合がある
-- 用途横断の説明は :doc:`index` 配下のガイド、呼び出し方は Application / Algorithm などの API ページ
+- 用途横断の説明は :doc:`index` 配下のガイド（短い見本＋期待出力）、呼び出し契約は API ページ
 - クラス概要の例に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``best`` /
   ``evaluate_metrics`` など）にも引数パターン付きの例を置く
 - Result / Metrics / QuData / Conversion も同じ方針。Gate・Annealing Executor は
   最小例＋ Algorithm 誘導に留める
+- ガイドと docstring に長い同一コードを二重メンテしない
 
 関連
 ----
