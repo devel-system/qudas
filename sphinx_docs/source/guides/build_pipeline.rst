@@ -4,29 +4,44 @@ Pipeline を組み立てて実行する
 目的
 ----
 
-``QdPipeline`` または ``build_pipeline_model`` でステップ列／3 階層仕様を作り、
-すぐ実行します。JSON 保存や再現性検査は次のステップ
-（:doc:`save_pipeline`）です。
+3 階層（encode → solve → decode）をステップとして組み立てて実行します。
+JSON 保存や再現性検査は次のステップ（:doc:`save_pipeline`）です。
 
-代表例 1: Algorithm をステップにする
-------------------------------------
+代表例 1: 3 階層を手で組む
+--------------------------
 
 .. code-block:: python
 
-   from qudas import QdPipeline
    from qudas.algorithms import ClassicalExact
-   from qudas.problem import MaxCutProblem
+   from qudas.pipeline.typed import TypedPipeline
 
-   problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
-   result = QdPipeline([("solver", ClassicalExact())]).optimize(problem)["solver"]
-   print(result.problem_objective)
+   app_input = {
+       "nodes": ["a", "b", "c"],
+       "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+   }
+   tp = TypedPipeline(name="maxcut_3layer")
+   tp.add_step(
+       "encode",
+       "qudas.application.encode",
+       parameters={"adapter_id": "maxcut.network_partition"},
+   )
+   tp.add_step("solve", ClassicalExact())
+   tp.add_step(
+       "decode",
+       "qudas.application.decode",
+       parameters={"adapter_id": "maxcut.network_partition"},
+   )
+   tp.connect("encode", "solve")
+   tp.connect("solve", "decode")
+   out = tp.model.run(app_input)
+   print([n.id for n in tp.model.nodes], out["cut_value"])
 
 実行結果の例::
 
-   2.0
+   ['encode', 'solve', 'decode'] 2.0
 
-代表例 2: Application から 3 階層 Model を作る
-----------------------------------------------
+代表例 2: Adapter に組ませる
+----------------------------
 
 .. code-block:: python
 
@@ -44,12 +59,32 @@ Pipeline を組み立てて実行する
 
    ['encode', 'solve', 'decode'] 2.0
 
+``QdPipeline`` で context / results を使う
+------------------------------------------
+
+.. code-block:: python
+
+   from qudas import QdPipeline
+   from qudas.algorithms import ClassicalExact
+   from qudas.problem import MaxCutProblem
+
+   problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+   pipe = QdPipeline([("solver", ClassicalExact())])
+   pipe.set_context({"run_id": "demo"})
+   result = pipe.optimize(problem)["solver"]
+   print(result.problem_objective, pipe.get_context()["run_id"], list(pipe.get_results()))
+
+実行結果の例::
+
+   2.0 demo ['solver']
+
 使い分け
 --------
 
 - 業務入力だけ: Adapter の ``execute`` （:doc:`start_from_problem`）
-- Algorithm を手でつなぐ: ``QdPipeline`` にステップ列を渡す
-- 仕様オブジェクトとして持ち回る: ``build_pipeline_model`` のあと ``run``
+- 3 階層を手で見せる: ``TypedPipeline`` （上の代表例 1）
+- 同じ 3 階層を短く: ``build_pipeline_model``
+- Algorithm + context / ``to_model``: ``QdPipeline``
 - 別環境へ渡す・再現を見る: :doc:`save_pipeline`
 
-関連: :doc:`../pipeline/index` / :doc:`../pipeline/model_exchange` / :doc:`api_examples`
+関連: :doc:`../pipeline/index` / :doc:`../pipeline/typed_contract` / :doc:`../pipeline/model_exchange` / :doc:`api_examples`

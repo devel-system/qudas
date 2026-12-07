@@ -38,9 +38,13 @@ class QdPipeline(QdBaseEstimator):
     >>> from qudas.problem import MaxCutProblem
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
     >>> pipeline = QdPipeline([("solver", ClassicalExact())])
+    >>> pipeline.set_context({"run_id": "demo"})
     >>> result = pipeline.optimize(problem)["solver"]
-    >>> result.problem_objective
-    2.0
+    >>> result.problem_objective, pipeline.get_context()["run_id"], list(pipeline.get_results())
+    (2.0, 'demo', ['solver'])
+
+    3 階層（encode / solve / decode）の手組みは ``TypedPipeline`` または
+    ``build_pipeline_model`` を使う（Sphinx Pipeline ガイド参照）。
     """
 
     def __init__(

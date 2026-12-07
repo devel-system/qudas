@@ -45,8 +45,9 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   ``solution`` など Result の実値を示す
 - Framework も入口に地図・変換一覧と期待出力を置き、Executor 例は counts /
   energy など実行結果まで示す（全 Input/IR メソッドは対象外）
-- Pipeline も入口は **作成→実行**（``QdPipeline`` / ``build_pipeline_model``）を主とし、
-  保存・``verify_reproducibility`` は第二幕（具体値 ``exact`` など）。全 Step API は対象外
+- Pipeline も入口は **作成→実行**を主とし、3 階層の手組みは ``TypedPipeline``（または
+  ``build_pipeline_model``）。``QdPipeline`` は context / results / ``to_model`` の機能面。
+  保存・``verify_reproducibility`` は第二幕。全 Step API は対象外
 
 検証:
 

@@ -1,15 +1,15 @@
 パイプライン
 ============
 
-まず **組み立てて実行する** 層です。実行オーケストレータ（``QdPipeline``）と、
-3 階層仕様（``QdPipelineModel``）の作り方を先に掴み、保存・再現は必要になったら後段へ進みます。
+まず **組み立てて実行する** 層です。3 階層（Application → Algorithm → Application）を
+ステップとして見える形にするのが主目的で、保存・再現は必要になったら後段へ進みます。
 
 読み方
 ------
 
 1. 作って走らせる（このページ）
 2. 保存・復元・再現性（任意）: :doc:`model_exchange` / :doc:`../guides/save_pipeline`
-3. Branch / Join など Typed 経路（任意）: :doc:`typed_contract`
+3. Typed / Contract の詳細: :doc:`typed_contract`
 
 層の地図
 --------
@@ -21,43 +21,66 @@
    * - 領域
      - 役割
      - 主な入口
-   * - 作成・実行（Runtime）
-     - 名前付きステップ列を組んで fit / optimize / predict
-     - ``QdPipeline``
-   * - 作成・実行（3階層 Model）
-     - encode → solve → decode の仕様を作って ``run``
+   * - 作成・実行（3階層・手組み）
+     - encode → solve → decode を明示接続して実行
+     - ``TypedPipeline`` （:doc:`typed_contract`）
+   * - 作成・実行（3階層・近道）
+     - Adapter が同じ 3 ノード仕様を生成
      - ``build_pipeline_model`` / ``QdPipelineModel``
+   * - 作成・実行（Runtime）
+     - 名前付きステップ列・context / results / ``to_model``
+     - ``QdPipeline``
    * - 保存・交換（任意）
      - JSON Envelope と再現性検査
      - :doc:`model_exchange`
-   * - Typed / Steps（拡張）
-     - Contract 検証・Mixin
-     - :doc:`typed_contract` / :doc:`steps/base`
+   * - 上級（段数が多い）
+     - Parallel / Sub-Pipeline（例: multi_threshold）
+     - ``QdPipelineModel`` + Advanced Runtime
 
-代表例 1: ``QdPipeline`` で組む
---------------------------------
+代表例 1: 3 階層を手で組む（``TypedPipeline``）
+------------------------------------------------
 
-Algorithm を名前付きステップとして渡します。
+単一の solver ラップでは Pipeline の意義が見えません。encode / solve / decode を接続します。
 
 .. code-block:: python
 
-   from qudas import QdPipeline
    from qudas.algorithms import ClassicalExact
-   from qudas.problem import MaxCutProblem
+   from qudas.pipeline.typed import TypedPipeline
 
-   problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
-   result = QdPipeline([("solver", ClassicalExact())]).optimize(problem)["solver"]
-   print(result.problem_objective)
+   app_input = {
+       "nodes": ["a", "b", "c"],
+       "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+   }
+   tp = TypedPipeline(name="maxcut_3layer")
+   tp.add_step(
+       "encode",
+       "qudas.application.encode",
+       parameters={"adapter_id": "maxcut.network_partition"},
+   )
+   tp.add_step("solve", ClassicalExact())
+   tp.add_step(
+       "decode",
+       "qudas.application.decode",
+       parameters={"adapter_id": "maxcut.network_partition"},
+   )
+   tp.connect("encode", "solve")
+   tp.connect("solve", "decode")
+   out = tp.model.run(app_input)
+   print([n.id for n in tp.model.nodes], out["cut_value"])
 
 実行結果の例::
 
-   2.0
+   ['encode', 'solve', 'decode'] 2.0
 
-代表例 2: ``build_pipeline_model`` で 3 階層を組む
---------------------------------------------------
+.. note::
 
-Application Adapter から encode / solve / decode ノードを持つ仕様を作り、そのまま実行します
-（ここではまだ保存しません）。
+   同じ 3 段を ``QdPipeline([encode, solve, decode])`` のリストだけで組む経路は、
+   現状の Contract 検証と ``optimize`` のデータ受け渡し（``transform`` /
+   ``next_params`` 中心）では想定していません。3 階層の手組みは
+   ``TypedPipeline`` か次の ``build_pipeline_model`` を使います。
+
+代表例 2: Adapter に 3 階層を組ませる
+--------------------------------------
 
 .. code-block:: python
 
@@ -75,9 +98,42 @@ Application Adapter から encode / solve / decode ノードを持つ仕様を�
 
    ['encode', 'solve', 'decode'] 2.0
 
-業務入力だけなら ``adapter.execute(...)`` でも同等の結果を得られます
-（:doc:`../guides/start_from_problem`）。Pipeline 層は「ステップとして見える形」で
-同じ流れを組むときに使います。
+業務入力だけなら ``adapter.execute(...)`` でも同等です
+（:doc:`../guides/start_from_problem`）。
+
+``QdPipeline`` の機能ツアー（context / results / to_model）
+------------------------------------------------------------
+
+Algorithm をステップとして載せ、共有 context・結果辞書・永続仕様化を使います。
+
+.. code-block:: python
+
+   from qudas import QdPipeline
+   from qudas.algorithms import ClassicalExact
+   from qudas.problem import MaxCutProblem
+
+   problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+   pipe = QdPipeline([("solver", ClassicalExact())])
+   pipe.set_context({"run_id": "demo"})
+   result = pipe.optimize(problem)["solver"]
+   print(
+       result.problem_objective,
+       pipe.get_context()["run_id"],
+       list(pipe.get_results()),
+       [n.id for n in pipe.to_model(name="one").nodes],
+   )
+
+実行結果の例::
+
+   2.0 demo ['solver'] ['solver']
+
+上級: 段数が多い Model（multi_threshold）
+------------------------------------------
+
+複数閾値リスクでは、閾値ごとに project → encode → solve → decode の Sub-Pipeline を並べ、
+aggregate で束ねます（Parallel）。入口は ``ProbabilityEstimation(...).build_pipeline_model(..., app_input=...)``
+です。実行には振幅推定系の依存が必要なことが多いので、まずはノード構造の理解用とし、
+コアの 3 段手組み（上の代表例）を先に使ってください。
 
 サポートする主な操作（``QdPipeline``）
 --------------------------------------
@@ -85,6 +141,7 @@ Application Adapter から encode / solve / decode ノードを持つ仕様を�
 - ``fit`` / ``optimize`` / ``predict``
 - ``get_results`` / ``get_models``
 - ``set_context`` / ``get_context``
+- ``to_model`` / ``validate_contracts``
 
 未サポート
 ----------
