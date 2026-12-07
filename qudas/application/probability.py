@@ -589,6 +589,20 @@ class ProbabilityEstimation:
 
     内部では ``ProbabilityEstimationAdapter`` と共通 ``IterativeAmplitudeEstimation`` /
     ``QdPipelineModel`` を再利用し、独立した実行基盤を持たない。
+
+    Examples
+    --------
+    >>> from qudas.applications import ProbabilityEstimation  # doctest: +SKIP
+    >>> app = ProbabilityEstimation(  # doctest: +SKIP
+    ...     outcomes=[
+    ...         {"label": "ok", "probability": 0.8, "is_event": False},
+    ...         {"label": "fault", "probability": 0.2, "is_event": True},
+    ...     ],
+    ...     domain="failure_probability",
+    ... )
+    >>> out = app.solve(backend="pennylane", epsilon=0.05, shots=100, seed=42)  # doctest: +SKIP
+    >>> "estimated_probability" in out  # doctest: +SKIP
+    True
     """
 
     def __init__(

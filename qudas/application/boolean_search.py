@@ -461,6 +461,25 @@ class BooleanFeasibilitySearch:
 
     内部では ``BooleanFeasibilitySearchAdapter`` と共通 ``AmplitudeAmplification`` /
     ``QdPipelineModel`` を再利用し、独立した実行基盤を持たない。
+
+    Examples
+    --------
+    古典 Baseline のみ（コア依存で実行可能）:
+
+    >>> from qudas.applications import BooleanFeasibilitySearch
+    >>> app = BooleanFeasibilitySearch(
+    ...     num_variables=3,
+    ...     oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
+    ... )
+    >>> classical = app.solve_classical(method="brute_force")
+    >>> classical["found"]
+    True
+
+    量子経路（Gate SDK が必要）:
+
+    >>> out = app.solve(backend="pennylane", execution_mode="exact", seed=42)  # doctest: +SKIP
+    >>> out["found"]  # doctest: +SKIP
+    True
     """
 
     def __init__(

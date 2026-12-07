@@ -51,6 +51,18 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         - ``"constrained"``: 業務制約を `MaxCutProblem` に組み込み
           （構造制約の QUBO ペナルティ化、厳密探索の実行可能領域制限、
           サンプルからの実行可能解選択）、制約充足解を探索する。
+
+    Examples
+    --------
+    >>> from qudas.application import MaxCutNetworkPartitionAdapter
+    >>> adapter = MaxCutNetworkPartitionAdapter()
+    >>> app_input = {
+    ...     "nodes": ["a", "b", "c"],
+    ...     "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}, {"u": "c", "v": "a"}],
+    ... }
+    >>> out = adapter.execute(app_input, "classical.exact")
+    >>> out["cut_value"]
+    2.0
     """
 
     adapter_id = "maxcut.network_partition"

@@ -22,7 +22,17 @@ from .base import (
 
 @register_algorithm_class
 class ClassicalExact(QdAlgorithm):
-    """小規模バイナリ問題向けの古典全探索アルゴリズム（`classical.exact`）。"""
+    """小規模バイナリ問題向けの古典全探索アルゴリズム（`classical.exact`）。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> result = ClassicalExact().run(problem)
+    >>> result.status, result.problem_objective
+    ('ok', 2.0)
+    """
 
     algorithm_id = "classical.exact"
     name = "Classical Exact Enumeration"
@@ -110,6 +120,17 @@ class QAOA(QdAlgorithm):
         小規模 Knapsack / TSP / BinaryOptimization も許可）。
     max_qubits : int, default=12
         シミュレーションを許可する最大量子ビット数（既定 12）。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import QAOA  # doctest: +SKIP
+    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])  # doctest: +SKIP
+    >>> result = QAOA(  # doctest: +SKIP
+    ...     p=1, shots=256, opt_steps=5, seed=42, backend="qiskit", expectation_mode="exact"
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "qaoa.qiskit"

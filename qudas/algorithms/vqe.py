@@ -529,6 +529,18 @@ class VQE(QdAlgorithm):
 
     ``HamiltonianProblem`` を受け取り、Ansatz 回路と古典最適化器による
     量子・古典ハイブリッド反復で基底状態エネルギーを推定する。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import VQE  # doctest: +SKIP
+    >>> from qudas.problem import HamiltonianProblem  # doctest: +SKIP
+    >>> problem = HamiltonianProblem.from_pauli_dict({"Z": 1.0, "X": 0.5})  # doctest: +SKIP
+    >>> result = VQE(  # doctest: +SKIP
+    ...     ansatz="two_local", reps=1, expectation_mode="exact",
+    ...     max_iter=20, seed=0, backend="pennylane",
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "vqe.qiskit"

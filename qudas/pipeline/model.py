@@ -170,7 +170,30 @@ class ControlFlowSpec:
 
 @dataclass
 class QdPipelineModel:
-    """再利用・保存可能な Pipeline 計算モデル。"""
+    """再利用・保存可能な Pipeline 計算モデル。
+
+    実行時の ``QdPipeline`` とは別に、JSON として保存・復元・再現性検査できます。
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from qudas.application import MaxCutNetworkPartitionAdapter
+    >>> from qudas.pipeline.model import QdPipelineModel
+    >>> app_input = {
+    ...     "nodes": ["a", "b", "c"],
+    ...     "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+    ... }
+    >>> model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+    >>> reference = model.run(app_input)
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = Path(tmp) / "pipeline.json"
+    ...     model.save(path)
+    ...     loaded = QdPipelineModel.load(path)
+    ...     report = loaded.verify_reproducibility(app_input, reference_result=reference)
+    >>> report["reproducibility"] in {"exact", "numerical", "statistical"}
+    True
+    """
 
     nodes: List[QdPipelineNode] = field(default_factory=list)
     edges: List[QdPipelineEdge] = field(default_factory=list)

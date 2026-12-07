@@ -504,6 +504,20 @@ class FMQA(QdAlgorithm):
 
     初期データセット → FM 学習 → QUBO (定数項保存) 構築 → アニーリング/サンプリング →
     ブラックボックス評価 → データセット更新 を反復実行する。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import FMQA  # doctest: +SKIP
+    >>> from qudas.problem import BlackBoxBinaryProblem  # doctest: +SKIP
+    >>> problem = BlackBoxBinaryProblem(  # doctest: +SKIP
+    ...     num_variables=4,
+    ...     evaluator=lambda x: -sum(x),
+    ... )
+    >>> result = FMQA(  # doctest: +SKIP
+    ...     latent_dim=2, max_iterations=3, sampler="random_search", seed=0
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "fmqa.hybrid"

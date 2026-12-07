@@ -16,3 +16,4 @@ Qudas の学び方は、用途に合わせて短いガイドを選ぶ形にし�
    save_pipeline
    extend
    when_direct_sdk
+   api_examples

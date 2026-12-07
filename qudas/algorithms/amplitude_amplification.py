@@ -984,10 +984,19 @@ class AmplitudeAmplification(QdAlgorithm):
     ``P_k = sin^2((2k + 1) * theta)`` で解の存在確率を増幅する。
     ``iterations=None`` では解数 M が既知であることを利用して最適 k を自動選択する。
 
-    Example
-    -------
-    >>> from qudas.algorithms import AmplitudeAmplification
-    >>> alg = AmplitudeAmplification(execution_mode="exact", backend="qiskit")
+    Examples
+    --------
+    >>> from qudas.algorithms import AmplitudeAmplification  # doctest: +SKIP
+    >>> from qudas.problem import GroverSearchProblem  # doctest: +SKIP
+    >>> problem = GroverSearchProblem(  # doctest: +SKIP
+    ...     num_variables=2,
+    ...     marked_states=["01", "11"],
+    ... )
+    >>> result = AmplitudeAmplification(  # doctest: +SKIP
+    ...     execution_mode="exact", backend="pennylane", seed=0
+    ... ).run(problem)
+    >>> result.status  # doctest: +SKIP
+    'ok'
     """
 
     algorithm_id = "aa.grover"

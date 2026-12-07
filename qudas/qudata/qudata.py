@@ -10,6 +10,14 @@ class QuData:
     実装の正は annealing 側（``QdAnnealingIR`` / ``QdAnnealingOutput``）。
     本クラスはそれらへの facade であり、Executor による実行は行わない。
     回路・実行は ``qudas.gate`` / ``qudas.annealing`` の各 API を使う。
+
+    Examples
+    --------
+    >>> from qudas import QuData
+    >>> ir = QuData.input({"q0": 1.0, ("q0", "q1"): -1.0})
+    >>> ir.qubo[("q0", "q1")]
+    -1.0
+    >>> amplify_poly = ir.to_amplify()  # doctest: +SKIP
     """
 
     @classmethod

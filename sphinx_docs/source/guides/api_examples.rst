@@ -1,0 +1,20 @@
+API 使用例の読み方
+==================
+
+クラスや関数の詳しい呼び出し例は、各 API ページの docstring（``Examples``）にあります。
+Sphinx は autodoc 経由でそれを表示します。
+
+書き方の方針
+------------
+
+- 短い実行可能例を docstring に置く（Qiskit に近いスタイル）
+- コア依存だけで動く例を優先する
+- optional SDK（Qiskit / PennyLane など）が必要な例は明示し、doctest では SKIP する場合がある
+- 用途横断の説明は :doc:`index` 配下のガイド、呼び出し方は Application / Algorithm などの API ページ
+
+関連
+----
+
+- :doc:`install`
+- :doc:`../application/index`
+- :doc:`../algorithm/index`

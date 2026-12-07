@@ -23,6 +23,20 @@ cp -R sphinx_docs/build/html docs/latest
 # docs/index.html の版リンクを更新（正式は 0.3.0）
 ```
 
+### Public API の Examples（docstring）
+
+Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring を正本**にする。
+
+- 形式: NumPy 風の ``Examples`` 節 + doctest（``>>>``）
+- 優先対象: `qudas.api`、代表 Application / Algorithm、`QdPipelineModel`、`QuData`
+- コアだけで動く例を最優先。Gate / Annealing SDK が必要な例は ``# doctest: +SKIP``
+- ガイド（`sphinx_docs/source/guides/`）は用途横断の説明、API 例は呼び出し契約
+
+検証:
+
+```bash
+pytest tests/test_docstring_examples_tier1.py -q
+```
 
 ---
 

@@ -32,7 +32,17 @@ def solve(
     algorithm: AlgorithmLike = "classical.exact",
     **params: Any,
 ) -> QdExperimentResult:
-    """問題を指定 Algorithm（クラスインスタンスまたは文字列 ID）で解く。"""
+    """問題を指定 Algorithm（クラスインスタンスまたは文字列 ID）で解く。
+
+    Examples
+    --------
+    >>> from qudas.api import solve
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> result = solve(problem, "classical.exact")
+    >>> result.status, result.problem_objective
+    ('ok', 2.0)
+    """
     if isinstance(algorithm, QdAlgorithm):
         return algorithm.run(problem, **params)
     if isinstance(algorithm, str):
@@ -101,7 +111,21 @@ def compare_experiments(
     metrics: Optional[Sequence[Union[str, MetricSpec]]] = None,
     **common_params: Any,
 ) -> QdComparisonResult:
-    """複数 Algorithm を同一 Problem 上で実行し、型付き `QdComparisonResult` を返す。"""
+    """複数 Algorithm を同一 Problem 上で実行し、型付き `QdComparisonResult` を返す。
+
+    Examples
+    --------
+    >>> from qudas import metrics
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.api import compare_experiments
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
+    >>> comparison.best("problem_objective").algorithm
+    'classical.exact'
+    >>> comparison.summary_table([metrics.problem_objective])[0]["problem_objective"]
+    2.0
+    """
     results = solve_many(problem, algorithms=algorithms, **common_params)
     default_metrics = (
         [resolve_metric(m) for m in metrics]
@@ -142,7 +166,22 @@ def benchmark(
     exact_single_trial: bool = False,
     **common_params: Any,
 ) -> QdBenchmarkResult:
-    """複数 Problem / サイズ・複数 Algorithm・複数 seed で統計ベンチマークを実行する。"""
+    """複数 Problem / サイズ・複数 Algorithm・複数 seed で統計ベンチマークを実行する。
+
+    Examples
+    --------
+    >>> from qudas.api import benchmark
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> bench = benchmark(
+    ...     problem,
+    ...     algorithms=["classical.exact"],
+    ...     seeds=(0,),
+    ...     exact_single_trial=True,
+    ... )
+    >>> len(bench.comparisons) >= 1
+    True
+    """
     algs = (
         list(algorithms)
         if algorithms is not None
@@ -527,6 +566,15 @@ def catalog() -> Dict[str, Any]:
     """登録済みの実装済み Problem / Algorithm / Application / Metrics の詳細カタログを返す。
 
     実 Runner が登録されていない未実装 Algorithm は利用可能として表示しない。
+
+    Examples
+    --------
+    >>> from qudas.api import catalog
+    >>> cat = catalog()
+    >>> "algorithm_catalog" in cat and "application_catalog" in cat
+    True
+    >>> any(a["algorithm_id"] == "classical.exact" for a in cat["algorithm_catalog"])
+    True
     """
     from qudas.algorithm.runners import has_runner
     from qudas.algorithms import ALGORITHM_CLASS_REGISTRY
