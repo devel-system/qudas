@@ -49,6 +49,10 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   ``build_pipeline_model``）。``QdPipeline`` は context / results / ``to_model`` の機能面。
   Sphinx に Runtime / Typed Builder / Model の三分法（CURRENT）を短く書く。
   保存・``verify_reproducibility`` は第二幕。全 Step API・クラス統合は対象外（後者は v0.4 以降）
+- Result / Metrics / 可視化は数値デモに加え、比較図を
+  ``sphinx_docs/source/img/result_*.png`` に静的配置する（ビルド時描画はしない）。
+  再生成: ``python scripts/generate_sphinx_result_figures.py``（``visualize(save_path=...)``）。
+  入口図はコア＋利用可能な annealing extra で再現できる比較を優先
 
 検証:
 

@@ -390,13 +390,18 @@ class QdComparisonResult:
 
         Examples
         --------
+        >>> from qudas import metrics  # doctest: +SKIP
         >>> from qudas.api import compare_experiments  # doctest: +SKIP
         >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
         >>> comparison = compare_experiments(  # doctest: +SKIP
-        ...     MaxCutProblem.from_edge_list([(0, 1)]),
-        ...     algorithms=["classical.exact"],
+        ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0), (0, 2)]),
+        ...     algorithms=["classical.exact", "annealing.dimod_exact"],
         ... )
-        >>> fig = comparison.visualize(show=False)  # doctest: +SKIP
+        >>> fig = comparison.visualize(  # doctest: +SKIP
+        ...     metrics=[metrics.problem_objective],
+        ...     show=False,
+        ...     save_path="result_compare_objective.png",
+        ... )
         """
         from .visualize import visualize_comparison
 

@@ -56,7 +56,7 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 - 実問題から始める: :doc:`guides/start_from_problem`
 - Application / Algorithm / Framework: :doc:`application/index` / :doc:`algorithm/index` / :doc:`framework/index`
 - Pipeline の組み立て・実行（保存は任意）: :doc:`pipeline/index`
-- Result / Metrics: :doc:`result/index`
+- Result / Metrics / 可視化（数値と図）: :doc:`result/index`
 
 カタログで対応範囲を確認する例:
 
