@@ -28,14 +28,22 @@ cp -R sphinx_docs/build/html docs/latest
 Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring を正本**にする。
 
 - 形式: NumPy 風の ``Examples`` 節 + doctest（``>>>``）
-- 優先対象: `qudas.api`、代表 Application / Algorithm、`QdPipelineModel`、`QuData`
+- クラス概要に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``load`` /
+  ``verify_reproducibility`` / ``best`` / ``summary_table`` など）にも引数パターンを書く
+- 優先対象: `qudas.api`、代表 Application / Algorithm、`QdPipelineModel`、`QdComparisonResult`、`QuData`
 - コアだけで動く例を最優先。Gate / Annealing SDK が必要な例は ``# doctest: +SKIP``
-- ガイド（`sphinx_docs/source/guides/`）は用途横断の説明、API 例は呼び出し契約
+- ガイド（`sphinx_docs/source/guides/`）は用途横断の説明に留め、詳細例は API docstring へ誘導
 
 検証:
 
 ```bash
 pytest tests/test_docstring_examples_tier1.py -q
+```
+
+Sphinx 表示確認（警告をエラー扱い）:
+
+```bash
+cd sphinx_docs && make clean && SPHINXOPTS="-W --keep-going" make html
 ```
 
 ---

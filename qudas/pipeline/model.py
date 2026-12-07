@@ -800,10 +800,40 @@ class QdPipelineModel:
         return cls.from_envelope(QdModelEnvelope.from_json(text))
 
     def save(self, path: Union[str, Path]) -> None:
+        """Pipeline 仕様を JSON Envelope として保存する（秘密情報は書き出さない）。
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas.application import MaxCutNetworkPartitionAdapter
+        >>> model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "pipeline.json"
+        ...     model.save(path)
+        ...     path.is_file()
+        True
+        """
         self.to_envelope().save(path)
 
     @classmethod
     def load(cls, path: Union[str, Path]) -> "QdPipelineModel":
+        """JSON Envelope から ``QdPipelineModel`` を復元する。
+
+        Examples
+        --------
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas.application import MaxCutNetworkPartitionAdapter
+        >>> from qudas.pipeline.model import QdPipelineModel
+        >>> model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "pipeline.json"
+        ...     model.save(path)
+        ...     loaded = QdPipelineModel.load(path)
+        >>> isinstance(loaded, QdPipelineModel) and len(loaded.nodes) == len(model.nodes)
+        True
+        """
         return cls.from_envelope(QdModelEnvelope.load(path))
 
     # ---- 実行接続 -----------------------------------------------------
@@ -1030,6 +1060,32 @@ class QdPipelineModel:
         1. ``check_environment_compatibility()`` で環境・依存・Capability 互換性を確認する。
         2. 互換であればモデルを ``trials`` 回実行し、``reference_result`` または試行間比較で
            ``exact`` / ``numerical`` / ``statistical`` / ``unreproducible`` / ``unverified`` を判定する。
+
+        Parameters
+        ----------
+        input_data :
+            ``run(..., mode="optimize")`` に渡す Application Input（または同等の入力）。
+        reference_result :
+            比較基準。省略時は試行間比較のみ。
+        trials :
+            再実行回数（1 以上）。
+
+        Examples
+        --------
+        >>> from qudas.application import MaxCutNetworkPartitionAdapter
+        >>> app_input = {
+        ...     "nodes": ["a", "b", "c"],
+        ...     "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+        ... }
+        >>> model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+        >>> reference = model.run(app_input)
+        >>> report = model.verify_reproducibility(
+        ...     app_input, reference_result=reference, trials=1
+        ... )
+        >>> report["reproduced"] and report["reproducibility"] in {
+        ...     "exact", "numerical", "statistical"
+        ... }
+        True
         """
         env_compat = self.check_environment_compatibility(
             registry=registry,

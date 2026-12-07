@@ -82,6 +82,25 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         constraint_mode: Optional[str] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """アイテムと容量から資源割当を解く。
+
+        ``constraint_mode`` は呼び出し単位で上書きでき、残り ``**params`` は Algorithm へ転送する。
+
+        Examples
+        --------
+        >>> from qudas.application import KnapsackResourceAllocationAdapter
+        >>> adapter = KnapsackResourceAllocationAdapter()
+        >>> app_input = {
+        ...     "items": [
+        ...         {"id": "i1", "weight": 2, "value": 3},
+        ...         {"id": "i2", "weight": 3, "value": 4},
+        ...     ],
+        ...     "capacity": 5,
+        ... }
+        >>> out = adapter.execute(app_input, "classical.exact")
+        >>> out["total_value"], sorted(out["selected_items"])
+        (7.0, ['i1', 'i2'])
+        """
         if constraint_mode is not None and constraint_mode != self.constraint_mode:
             tmp = KnapsackResourceAllocationAdapter(constraint_mode=constraint_mode)
             return tmp.execute(app_input, algorithm, **params)

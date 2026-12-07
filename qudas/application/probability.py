@@ -750,7 +750,27 @@ class ProbabilityEstimation:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
-        """共通 3 階層 Pipeline (Application -> Problem -> Algorithm -> Application Output) で実行する。"""
+        """共通 3 階層 Pipeline (Application -> Problem -> Algorithm -> Application Output) で実行する。
+
+        ``algorithm is None`` のとき ``**params`` は ``IterativeAmplitudeEstimation(**params)``
+        に渡る（例: ``backend`` / ``epsilon`` / ``shots`` / ``seed``）。
+
+        Examples
+        --------
+        >>> from qudas.applications import ProbabilityEstimation  # doctest: +SKIP
+        >>> app = ProbabilityEstimation(  # doctest: +SKIP
+        ...     outcomes=[
+        ...         {"label": "ok", "probability": 0.8, "is_event": False},
+        ...         {"label": "fault", "probability": 0.2, "is_event": True},
+        ...     ],
+        ...     domain="failure_probability",
+        ... )
+        >>> out = app.solve(  # doctest: +SKIP
+        ...     backend="pennylane", epsilon=0.05, shots=100, seed=42
+        ... )
+        >>> "estimated_probability" in out  # doctest: +SKIP
+        True
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = (
                 IterativeAmplitudeEstimation(**params) if params else IterativeAmplitudeEstimation()

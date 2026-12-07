@@ -16,25 +16,17 @@
 
 入力を変えずに Algorithm だけ差し替えられることが、Qudas の主な利点です。
 
-代表例（組合せ最適化）
-----------------------
+引数パターン
+------------
 
-.. code-block:: python
+- Adapter 系（MaxCut / Knapsack / TSP）: ``execute(app_input, algorithm, **params)``
+  - ``constraint_mode`` は Adapter 側で消費、残りは Algorithm へ転送
+- 高レベル ``solve`` 系（Boolean / Probability / VQE / Kernel / FMQA）:
+  - ``algorithm is None`` のとき ``**params`` が対応 Algorithm コンストラクタへ渡る
+  - 例: ``app.solve(backend="pennylane", seed=0)``
 
-   from qudas.application import MaxCutNetworkPartitionAdapter
-
-   adapter = MaxCutNetworkPartitionAdapter()
-   app_input = {
-       "nodes": ["web", "api", "db", "cache"],
-       "edges": [
-           {"u": "web", "v": "api", "weight": 3.0},
-           {"u": "api", "v": "db", "weight": 2.0},
-           {"u": "db", "v": "cache", "weight": 1.0},
-           {"u": "cache", "v": "web", "weight": 2.0},
-       ],
-   }
-   out = adapter.execute(app_input, "classical.exact")
-   print(out["groups"], out["cut_value"])
+具体的な呼び出し例は各 Application クラス / ``execute`` / ``solve`` の docstring
+（``Examples``）を正本とします。
 
 用途別の入口
 ------------
@@ -45,3 +37,4 @@
 - VQE: :doc:`../application/vqe`
 - FMQA: :doc:`../application/fmqa`
 - Boolean / 業務制約探索: :doc:`../application/boolean`
+- 例の読み方: :doc:`api_examples`

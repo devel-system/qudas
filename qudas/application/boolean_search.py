@@ -628,6 +628,34 @@ class BooleanFeasibilitySearch:
 
         ``algorithm`` に業務制約 dict（``items`` / ``constraints``）を渡した場合は、
         一時的に Business DSL 入力へ切り替えて解く。
+
+        Parameters
+        ----------
+        algorithm :
+            ``AmplitudeAmplification`` / 文字列 ID / Business DSL dict / ``None``。
+        **params :
+            ``algorithm is None`` のとき ``AmplitudeAmplification(**params)`` に渡る
+            （例: ``backend`` / ``execution_mode`` / ``seed`` / ``solution_count``）。
+            Algorithm を明示した場合は ``adapter.execute(..., **params)`` へ転送する。
+
+        Examples
+        --------
+        >>> from qudas.applications import BooleanFeasibilitySearch
+        >>> app = BooleanFeasibilitySearch(
+        ...     num_variables=3,
+        ...     oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
+        ... )
+        >>> classical = app.solve_classical(method="brute_force")
+        >>> classical["found"]
+        True
+
+        Gate SDK 経路（kwargs が Algorithm 構築に使われる）:
+
+        >>> out = app.solve(  # doctest: +SKIP
+        ...     backend="pennylane", execution_mode="exact", seed=42
+        ... )
+        >>> out["found"]  # doctest: +SKIP
+        True
         """
         if isinstance(algorithm, dict) and (
             "items" in algorithm

@@ -87,6 +87,39 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         constraint_mode: Optional[str] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """業務グラフ入力を解き、分割グループとカット値を返す。
+
+        Parameters
+        ----------
+        app_input :
+            ``nodes`` / ``edges``（任意で ``constraints``）を含む dict。
+        algorithm :
+            文字列 ID または ``QdAlgorithm``。既定は ``"classical.exact"``。
+        constraint_mode :
+            呼び出し時だけ ``post_hoc`` / ``constrained`` を上書きする。
+        **params :
+            Algorithm へ転送（例: QAOA の ``backend`` / ``p`` / ``seed``）。
+
+        Examples
+        --------
+        >>> from qudas.application import MaxCutNetworkPartitionAdapter
+        >>> adapter = MaxCutNetworkPartitionAdapter()
+        >>> app_input = {
+        ...     "nodes": ["a", "b", "c"],
+        ...     "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+        ... }
+        >>> out = adapter.execute(
+        ...     app_input, "classical.exact", constraint_mode="post_hoc"
+        ... )
+        >>> out["feasibility"] and "groups" in out
+        True
+
+        Gate SDK が必要な QAOA 例:
+
+        >>> out_qaoa = adapter.execute(  # doctest: +SKIP
+        ...     app_input, "qaoa.qiskit", backend="pennylane", p=1, seed=0
+        ... )
+        """
         if constraint_mode is not None and constraint_mode != self.constraint_mode:
             tmp = MaxCutNetworkPartitionAdapter(constraint_mode=constraint_mode)
             return tmp.execute(app_input, algorithm, **params)

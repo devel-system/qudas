@@ -338,7 +338,23 @@ class ApplicationAdapter(ABC):
         algorithm: Union[str, Any, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
-        """Application Input → Problem → Algorithm 実行 → Application Output を一気通貫で実行する。"""
+        """Application Input → Problem → Algorithm 実行 → Application Output を一気通貫で実行する。
+
+        Parameters
+        ----------
+        app_input :
+            業務入力 dict（各 Adapter の ``input_schema`` に従う）。
+        algorithm :
+            文字列 ID（例: ``"classical.exact"``）または ``QdAlgorithm`` インスタンス。
+            ``None`` のときは ``default_algorithm``。
+        **params :
+            Algorithm 実行へ転送するキーワード（``seed`` / ``backend`` / ``shots`` など）。
+            具象 Adapter が予約するキーワード（例: ``constraint_mode``）は転送前に消費される。
+
+        Notes
+        -----
+        具象 Adapter / 高レベル Application の呼び出し例は各クラス docstring を参照。
+        """
         from qudas.api import solve
 
         eff_alg = self.default_algorithm if algorithm is None else algorithm

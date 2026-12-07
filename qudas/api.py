@@ -60,7 +60,22 @@ def solve_many(
     algorithms: Optional[Sequence[AlgorithmLike]] = None,
     **common_params: Any,
 ) -> List[QdExperimentResult]:
-    """複数 Algorithm（クラスインスタンスまたは文字列 ID）で解き、Result リストを返す。"""
+    """複数 Algorithm（クラスインスタンスまたは文字列 ID）で解き、Result リストを返す。
+
+    個別失敗は例外にせず ``status="error"`` の Result として残す。
+
+    Examples
+    --------
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.api import solve_many
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> results = solve_many(
+    ...     problem, algorithms=[ClassicalExact(), "classical.exact"]
+    ... )
+    >>> [r.status for r in results]
+    ['ok', 'ok']
+    """
     if algorithms is None:
         algorithms = ["classical.exact", "annealing.dimod_exact"]
         # qaoa は MaxCut かつ qiskit があるときのみ
@@ -113,6 +128,10 @@ def compare_experiments(
 ) -> QdComparisonResult:
     """複数 Algorithm を同一 Problem 上で実行し、型付き `QdComparisonResult` を返す。
 
+    ``algorithms`` にはクラスインスタンスと文字列 ID を混在できる。
+    ``**common_params`` は各 Algorithm の ``run`` / Package 実行へ共通転送される。
+    比較結果の操作は ``QdComparisonResult.best`` / ``summary_table`` を参照。
+
     Examples
     --------
     >>> from qudas import metrics
@@ -120,10 +139,14 @@ def compare_experiments(
     >>> from qudas.api import compare_experiments
     >>> from qudas.problem import MaxCutProblem
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
-    >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
+    >>> comparison = compare_experiments(
+    ...     problem,
+    ...     algorithms=[ClassicalExact(), "classical.exact"],
+    ...     metrics=[metrics.problem_objective, metrics.total_time],
+    ... )
     >>> comparison.best("problem_objective").algorithm
     'classical.exact'
-    >>> comparison.summary_table([metrics.problem_objective])[0]["problem_objective"]
+    >>> comparison.summary_table()[0]["problem_objective"]
     2.0
     """
     results = solve_many(problem, algorithms=algorithms, **common_params)
@@ -148,6 +171,18 @@ def compare(
     """複数 Algorithm の比較結果を辞書で返す（v0.3.0 後方互換 API）。
 
     内部では `compare_experiments()` / `QdComparisonResult` と比較処理を共通化している。
+    新規コードでは型付きの ``compare_experiments`` を推奨する。
+
+    Examples
+    --------
+    >>> from qudas.api import compare
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> report = compare(problem, algorithms=["classical.exact"])
+    >>> sorted(report.keys())
+    ['comparison', 'results']
+    >>> report["results"][0]["status"]
+    'ok'
     """
     comparison = compare_experiments(problem, algorithms=algorithms, **params)
     return {

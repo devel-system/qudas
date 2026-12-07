@@ -11,10 +11,16 @@ Sphinx は autodoc 経由でそれを表示します。
 - コア依存だけで動く例を優先する
 - optional SDK（Qiskit / PennyLane など）が必要な例は明示し、doctest では SKIP する場合がある
 - 用途横断の説明は :doc:`index` 配下のガイド、呼び出し方は Application / Algorithm などの API ページ
+- クラス概要の例に加え、重要メソッド（``execute`` / ``solve`` / ``save`` / ``best`` など）にも
+  引数パターン付きの例を置く
 
 関連
 ----
 
 - :doc:`install`
+- :doc:`start_from_problem`
+- :doc:`compare_algorithms`
+- :doc:`save_pipeline`
 - :doc:`../application/index`
 - :doc:`../algorithm/index`
+- :doc:`../result/compare_visualize`

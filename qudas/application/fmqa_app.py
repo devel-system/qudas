@@ -602,14 +602,17 @@ class FeatureSelection:
 
     Examples
     --------
-    >>> import numpy as np  # doctest: +SKIP
-    >>> from qudas.applications import FeatureSelection  # doctest: +SKIP
-    >>> X = np.random.RandomState(0).randn(20, 4)  # doctest: +SKIP
-    >>> y = X[:, 0] - 0.5 * X[:, 1]  # doctest: +SKIP
-    >>> out = FeatureSelection(  # doctest: +SKIP
-    ...     features=X, targets=y, constraints={"max_features": 2}
+    >>> import numpy as np
+    >>> from qudas.applications import FeatureSelection
+    >>> X = np.random.RandomState(0).randn(20, 4)
+    >>> y = X[:, 0] - 0.5 * X[:, 1]
+    >>> out = FeatureSelection(
+    ...     features=X,
+    ...     targets=y,
+    ...     constraints={"max_features": 2},
+    ...     run_classical_baseline=False,
     ... ).solve(sampler="random_search", max_iterations=3, seed=0)
-    >>> "selected_features" in out or "assignment" in out  # doctest: +SKIP
+    >>> "selected_features" in out
     True
     """
 
@@ -694,6 +697,23 @@ class FeatureSelection:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """FMQA で特徴量選択を実行する。
+
+        ``algorithm is None`` のとき ``**params`` は ``FMQA(**params)`` に渡る
+        （例: ``sampler`` / ``max_iterations`` / ``seed``）。
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from qudas.applications import FeatureSelection
+        >>> X = np.random.RandomState(1).randn(12, 3)
+        >>> y = X[:, 0] + 0.1 * X[:, 1]
+        >>> out = FeatureSelection(
+        ...     features=X, targets=y, run_classical_baseline=False
+        ... ).solve(sampler="random_search", max_iterations=2, seed=1)
+        >>> isinstance(out.get("selected_features"), list)
+        True
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = FMQA(**params) if params else FMQA()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)
@@ -926,15 +946,16 @@ class BinaryDesignOptimization:
 
     Examples
     --------
-    >>> from qudas.applications import BinaryDesignOptimization  # doctest: +SKIP
-    >>> out = BinaryDesignOptimization(  # doctest: +SKIP
+    >>> from qudas.applications import BinaryDesignOptimization
+    >>> out = BinaryDesignOptimization(
     ...     variables=["m0", "m1", "m2"],
     ...     evaluator_spec={
     ...         "kind": "quadratic_binary",
     ...         "params": {"linear": [-2.0, 1.0, -1.5]},
     ...     },
+    ...     run_classical_baseline=False,
     ... ).solve(sampler="random_search", max_iterations=3, seed=0)
-    >>> "assignment" in out  # doctest: +SKIP
+    >>> "best_design" in out
     True
     """
 
@@ -1011,6 +1032,22 @@ class BinaryDesignOptimization:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """FMQA で二値設計最適化を実行する。
+
+        ``algorithm is None`` のとき ``**params`` は ``FMQA(**params)`` に渡る。
+        出力の割当は ``best_design``（``assignment`` ではない）。
+
+        Examples
+        --------
+        >>> from qudas.applications import BinaryDesignOptimization
+        >>> out = BinaryDesignOptimization(
+        ...     variables=["a", "b", "c"],
+        ...     evaluator_spec={"kind": "quadratic_binary", "linear": [-1.0, 2.0, -1.0]},
+        ...     run_classical_baseline=False,
+        ... ).solve(sampler="random_search", max_iterations=2, seed=0)
+        >>> sorted(out["best_design"])
+        ['a', 'b', 'c']
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = FMQA(**params) if params else FMQA()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)

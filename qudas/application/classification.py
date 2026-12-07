@@ -886,6 +886,24 @@ class QuantumKernelClassification:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """Quantum Kernel SVM 分類を実行する。
+
+        ``algorithm is None`` のとき ``**params`` は ``QuantumKernel(**params)`` に渡る
+        （例: ``backend`` / ``execution_mode`` / ``feature_map``）。
+
+        Examples
+        --------
+        >>> from qudas.applications import QuantumKernelClassification  # doctest: +SKIP
+        >>> app = QuantumKernelClassification(  # doctest: +SKIP
+        ...     X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+        ...     y_train=[0, 0, 1, 1],
+        ...     X_test=[[0.15, 0.15], [2.45, 2.4]],
+        ...     y_test=[0, 1],
+        ... )
+        >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
+        >>> "predicted_labels" in out  # doctest: +SKIP
+        True
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)

@@ -123,7 +123,24 @@ def _extract_sense(results: Sequence[QdExperimentResult]) -> str:
 
 @dataclass
 class QdComparisonResult:
-    """複数アルゴリズムの実験結果を統一管理・比較・可視化する型付き結果クラス。"""
+    """複数アルゴリズムの実験結果を統一管理・比較・可視化する型付き結果クラス。
+
+    通常は ``qudas.api.compare_experiments`` 経由で得る。
+    代表操作は ``best`` / ``summary_table``。
+
+    Examples
+    --------
+    >>> from qudas import metrics
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.api import compare_experiments
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
+    >>> comparison.best().algorithm
+    'classical.exact'
+    >>> comparison.summary_table([metrics.problem_objective])[0]["status"]
+    'ok'
+    """
 
     results: List[QdExperimentResult] = field(default_factory=list)
     default_metrics: List[MetricSpec] = field(
@@ -221,7 +238,19 @@ class QdComparisonResult:
     def best(
         self, metric: Union[str, MetricSpec] = "problem_objective"
     ) -> Optional[QdExperimentResult]:
-        """指定 Metric における最良 `QdExperimentResult` を返す（比較不能・全失敗時は None）。"""
+        """指定 Metric における最良 `QdExperimentResult` を返す（比較不能・全失敗時は None）。
+
+        Examples
+        --------
+        >>> from qudas.algorithms import ClassicalExact
+        >>> from qudas.api import compare_experiments
+        >>> from qudas.problem import MaxCutProblem
+        >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+        >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
+        >>> best = comparison.best("problem_objective")
+        >>> best is not None and best.problem_objective == 2.0
+        True
+        """
         report = self.compare_metric(metric)
         best_entry = report.get("best")
         if best_entry is None:
@@ -232,7 +261,23 @@ class QdComparisonResult:
         self,
         metrics: Optional[Sequence[Union[str, MetricSpec]]] = None,
     ) -> List[Dict[str, Any]]:
-        """各 Result の主要情報と指定 Metric 群をまとめた行リストを返す。"""
+        """各 Result の主要情報と指定 Metric 群をまとめた行リストを返す。
+
+        metrics を省略した場合は default_metrics
+        (problem_objective / total_time / feasibility など) を使う。
+
+        Examples
+        --------
+        >>> from qudas import metrics
+        >>> from qudas.algorithms import ClassicalExact
+        >>> from qudas.api import compare_experiments
+        >>> from qudas.problem import MaxCutProblem
+        >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+        >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
+        >>> row = comparison.summary_table([metrics.problem_objective])[0]
+        >>> row["algorithm"], row["problem_objective"]
+        ('classical.exact', 2.0)
+        """
         specs = (
             [resolve_metric(m) for m in metrics]
             if metrics is not None

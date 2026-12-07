@@ -409,6 +409,22 @@ class QuantumKernelClustering:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """Quantum Kernel Clustering を実行する。
+
+        ``algorithm is None`` のとき ``**params`` は ``QuantumKernel(**params)`` に渡る
+        （例: ``backend`` / ``execution_mode`` / ``feature_map``）。
+
+        Examples
+        --------
+        >>> from qudas.applications import QuantumKernelClustering  # doctest: +SKIP
+        >>> app = QuantumKernelClustering(  # doctest: +SKIP
+        ...     features=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+        ...     n_clusters=2,
+        ... )
+        >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
+        >>> len(out["cluster_labels"])  # doctest: +SKIP
+        4
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)

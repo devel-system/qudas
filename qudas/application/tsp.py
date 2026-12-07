@@ -180,6 +180,22 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
         constraint_mode: Optional[str] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """都市と距離行列から巡回経路を解く。
+
+        ``constraint_mode`` は呼び出し単位で上書きでき、残り ``**params`` は Algorithm へ転送する。
+
+        Examples
+        --------
+        >>> from qudas.application import TSPRouteOptimizationAdapter
+        >>> adapter = TSPRouteOptimizationAdapter()
+        >>> app_input = {
+        ...     "cities": ["A", "B", "C"],
+        ...     "distances": [[0, 1, 2], [1, 0, 1], [2, 1, 0]],
+        ... }
+        >>> out = adapter.execute(app_input, "classical.exact")
+        >>> out["is_valid_tour"], out["total_distance"]
+        (True, 4.0)
+        """
         if constraint_mode is not None and constraint_mode != self.constraint_mode:
             tmp = TSPRouteOptimizationAdapter(constraint_mode=constraint_mode)
             return tmp.execute(app_input, algorithm, **params)

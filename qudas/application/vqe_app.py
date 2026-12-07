@@ -214,6 +214,21 @@ class VQEGroundState:
         algorithm: Union[QdAlgorithm, str, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """VQE を実行して Application Output を返す。
+
+        ``algorithm is None`` のとき ``**params`` は ``VQE(**params)`` に渡る
+        （例: ``backend`` / ``expectation_mode`` / ``max_iter`` / ``seed``）。
+
+        Examples
+        --------
+        >>> from qudas.applications import VQEGroundState  # doctest: +SKIP
+        >>> app = VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8})  # doctest: +SKIP
+        >>> out = app.solve(  # doctest: +SKIP
+        ...     backend="pennylane", expectation_mode="exact", max_iter=20, seed=0
+        ... )
+        >>> "estimated_ground_energy" in out  # doctest: +SKIP
+        True
+        """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = VQE(**params) if params else VQE()
             return self.adapter.execute(self.app_input, algorithm=alg_obj)

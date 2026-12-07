@@ -507,16 +507,18 @@ class FMQA(QdAlgorithm):
 
     Examples
     --------
-    >>> from qudas.algorithms import FMQA  # doctest: +SKIP
-    >>> from qudas.problem import BlackBoxBinaryProblem  # doctest: +SKIP
-    >>> problem = BlackBoxBinaryProblem(  # doctest: +SKIP
+    ``sampler="random_search"`` はコア依存だけで動く。アニーリング sampler は dimod/neal が必要。
+
+    >>> from qudas.algorithms import FMQA
+    >>> from qudas.problem import BlackBoxBinaryProblem
+    >>> problem = BlackBoxBinaryProblem(
     ...     num_variables=4,
     ...     evaluator=lambda x: -sum(x),
     ... )
-    >>> result = FMQA(  # doctest: +SKIP
+    >>> result = FMQA(
     ...     latent_dim=2, max_iterations=3, sampler="random_search", seed=0
     ... ).run(problem)
-    >>> result.status  # doctest: +SKIP
+    >>> result.status
     'ok'
     """
 
