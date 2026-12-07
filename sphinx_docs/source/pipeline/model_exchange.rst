@@ -2,7 +2,7 @@ Pipeline Model Exchange
 =======================
 
 実行時の ``QdPipeline`` とは別に、永続化・交換の正は ``QdPipelineModel`` です。
-ガイド: :doc:`../guides/save_pipeline`
+物語付きの手順はガイド :doc:`../guides/save_pipeline` を正とします。
 
 要点
 ----
@@ -11,7 +11,31 @@ Pipeline Model Exchange
 - 秘密情報と未登録コードは保存・復元しない
 - ``verify_reproducibility()`` で exact / numerical / statistical などを分類する
 
-詳細はリポジトリ内 ``docs/guides/model-exchange.md`` / ``docs/guides/pipeline-model.md`` も参照してください。
+代表例（保存・再現）
+--------------------
+
+.. code-block:: python
+
+   from qudas.application import MaxCutNetworkPartitionAdapter
+   from qudas.pipeline.model import QdPipelineModel
+
+   app_input = {
+       "nodes": ["a", "b", "c"],
+       "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+   }
+   model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
+   reference = model.run(app_input)
+   model.save("pipeline_model.json")
+
+   loaded = QdPipelineModel.load("pipeline_model.json")
+   report = loaded.verify_reproducibility(app_input, reference_result=reference)
+   print(reference["cut_value"], report["reproducibility"], report["reproduced"])
+
+実行結果の例::
+
+   2.0 exact True
+
+レポートには ``reason`` / ``differences`` / ``environment_compatibility`` なども入ります。
 
 API
 ---

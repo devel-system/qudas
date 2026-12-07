@@ -186,13 +186,15 @@ class QdPipelineModel:
     ... }
     >>> model = MaxCutNetworkPartitionAdapter().build_pipeline_model("classical.exact")
     >>> reference = model.run(app_input)
+    >>> reference["cut_value"]
+    2.0
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     path = Path(tmp) / "pipeline.json"
     ...     model.save(path)
     ...     loaded = QdPipelineModel.load(path)
     ...     report = loaded.verify_reproducibility(app_input, reference_result=reference)
-    >>> report["reproducibility"] in {"exact", "numerical", "statistical"}
-    True
+    >>> report["reproducibility"], report["reproduced"]
+    ('exact', True)
     """
 
     nodes: List[QdPipelineNode] = field(default_factory=list)
@@ -961,7 +963,21 @@ class QdPipelineModel:
         *,
         parallel_workers: int = 0,
     ) -> Any:
-        """materialize して fit/optimize/predict を実行。"""
+        """materialize して fit/optimize/predict を実行。
+
+        Examples
+        --------
+        >>> from qudas.application import MaxCutNetworkPartitionAdapter
+        >>> app_input = {
+        ...     "nodes": ["a", "b", "c"],
+        ...     "edges": [{"u": "a", "v": "b"}, {"u": "b", "v": "c"}],
+        ... }
+        >>> out = MaxCutNetworkPartitionAdapter().build_pipeline_model(
+        ...     "classical.exact"
+        ... ).run(app_input)
+        >>> out["cut_value"]
+        2.0
+        """
         if self.needs_advanced_runtime() or (
             self.control_flow.kind == "loop"
             and (self.control_flow.details or {}).get("terminate_when")
@@ -1082,10 +1098,8 @@ class QdPipelineModel:
         >>> report = model.verify_reproducibility(
         ...     app_input, reference_result=reference, trials=1
         ... )
-        >>> report["reproduced"] and report["reproducibility"] in {
-        ...     "exact", "numerical", "statistical"
-        ... }
-        True
+        >>> report["reproducibility"], report["reproduced"]
+        ('exact', True)
         """
         env_compat = self.check_environment_compatibility(
             registry=registry,

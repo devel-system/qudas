@@ -45,6 +45,8 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   ``solution`` など Result の実値を示す
 - Framework も入口に地図・変換一覧と期待出力を置き、Executor 例は counts /
   energy など実行結果まで示す（全 Input/IR メソッドは対象外）
+- Pipeline も入口に Runtime / Model Exchange の地図と期待出力を置き、
+  ``verify_reproducibility`` は ``exact`` などレポート具体値まで示す
 
 検証:
 
