@@ -814,8 +814,8 @@ class QuantumKernelClassification:
     ...     y_test=[0, 1],
     ... )
     >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
-    >>> "predicted_labels" in out  # doctest: +SKIP
-    True
+    >>> out["predicted_labels"]  # doctest: +SKIP
+    [0, 1]
     """
 
     def __init__(
@@ -901,8 +901,8 @@ class QuantumKernelClassification:
         ...     y_test=[0, 1],
         ... )
         >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
-        >>> "predicted_labels" in out  # doctest: +SKIP
-        True
+        >>> out["predicted_labels"]  # doctest: +SKIP
+        [0, 1]
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()

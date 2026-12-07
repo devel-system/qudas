@@ -111,14 +111,15 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         >>> out = adapter.execute(
         ...     app_input, "classical.exact", constraint_mode="post_hoc"
         ... )
-        >>> out["feasibility"] and "groups" in out
-        True
+        >>> out["cut_value"], out["groups"]
+        (2.0, {'group_a': ['a', 'c'], 'group_b': ['b']})
 
         Gate SDK が必要な QAOA 例:
 
         >>> out_qaoa = adapter.execute(  # doctest: +SKIP
         ...     app_input, "qaoa.qiskit", backend="pennylane", p=1, seed=0
         ... )
+        >>> out_qaoa["cut_value"]  # doctest: +SKIP
         """
         if constraint_mode is not None and constraint_mode != self.constraint_mode:
             tmp = MaxCutNetworkPartitionAdapter(constraint_mode=constraint_mode)

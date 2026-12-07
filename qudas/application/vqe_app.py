@@ -163,8 +163,8 @@ class VQEGroundState:
     >>> out = app.solve(  # doctest: +SKIP
     ...     backend="pennylane", expectation_mode="exact", max_iter=20, seed=0
     ... )
-    >>> "estimated_ground_energy" in out  # doctest: +SKIP
-    True
+    >>> out["estimated_ground_energy"]  # doctest: +SKIP
+    -1.0
     """
 
     def __init__(
@@ -226,8 +226,8 @@ class VQEGroundState:
         >>> out = app.solve(  # doctest: +SKIP
         ...     backend="pennylane", expectation_mode="exact", max_iter=20, seed=0
         ... )
-        >>> "estimated_ground_energy" in out  # doctest: +SKIP
-        True
+        >>> out["estimated_ground_energy"]  # doctest: +SKIP
+        -1.0
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = VQE(**params) if params else VQE()

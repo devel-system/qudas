@@ -39,6 +39,8 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
 - コアだけで動く例を最優先。Gate / Annealing SDK が必要な例は ``# doctest: +SKIP``
 - ガイド（`sphinx_docs/source/guides/`）は用途横断の物語用。各ガイドに **短い 1 見本と期待出力**
   を置き、詳細バリエーションは API docstring へ誘導する（二重の長文レシピは避ける）
+- Application Output の例は ``"key" in out → True`` のような存在確認にせず、
+  ``cut_value`` / ``selected_features`` / ``assignment`` など **実値** を示す
 
 検証:
 

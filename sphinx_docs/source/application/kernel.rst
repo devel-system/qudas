@@ -13,6 +13,25 @@ Algorithm 層の ``QuantumKernel`` を再利用します。
 - 学習済み SVM 重みの pickle 保存はしません（Pipeline 再実行で再学習）
 - テストカーネルへの無条件な PSD 射影は行いません
 
+代表例（分類・Gate SDK が必要）
+--------------------------------
+
+.. code-block:: python
+
+   from qudas.applications import QuantumKernelClassification
+
+   out = QuantumKernelClassification(
+       X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.5, 2.3]],
+       y_train=[0, 0, 1, 1],
+       X_test=[[0.15, 0.15], [2.45, 2.4]],
+       y_test=[0, 1],
+   ).solve(backend="pennylane", execution_mode="exact")
+   print(out["predicted_labels"])
+
+実行結果の例::
+
+   [0, 1]
+
 API
 ---
 

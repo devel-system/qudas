@@ -601,8 +601,8 @@ class ProbabilityEstimation:
     ...     domain="failure_probability",
     ... )
     >>> out = app.solve(backend="pennylane", epsilon=0.05, shots=100, seed=42)  # doctest: +SKIP
-    >>> "estimated_probability" in out  # doctest: +SKIP
-    True
+    >>> out["estimated_probability"]  # doctest: +SKIP
+    0.2
     """
 
     def __init__(
@@ -768,8 +768,8 @@ class ProbabilityEstimation:
         >>> out = app.solve(  # doctest: +SKIP
         ...     backend="pennylane", epsilon=0.05, shots=100, seed=42
         ... )
-        >>> "estimated_probability" in out  # doctest: +SKIP
-        True
+        >>> out["estimated_probability"]  # doctest: +SKIP
+        0.2
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = (

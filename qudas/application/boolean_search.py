@@ -472,14 +472,14 @@ class BooleanFeasibilitySearch:
     ...     oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
     ... )
     >>> classical = app.solve_classical(method="brute_force")
-    >>> classical["found"]
-    True
+    >>> classical["found"], classical["assignment"]
+    (True, {'x0': 0, 'x1': 1, 'x2': 0})
 
     量子経路（Gate SDK が必要）:
 
     >>> out = app.solve(backend="pennylane", execution_mode="exact", seed=42)  # doctest: +SKIP
-    >>> out["found"]  # doctest: +SKIP
-    True
+    >>> out["found"], out["assignment"]  # doctest: +SKIP
+    (True, {'x0': 0, 'x1': 1, 'x2': 0})
     """
 
     def __init__(
@@ -646,16 +646,16 @@ class BooleanFeasibilitySearch:
         ...     oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
         ... )
         >>> classical = app.solve_classical(method="brute_force")
-        >>> classical["found"]
-        True
+        >>> classical["found"], classical["assignment"]
+        (True, {'x0': 0, 'x1': 1, 'x2': 0})
 
         Gate SDK 経路（kwargs が Algorithm 構築に使われる）:
 
         >>> out = app.solve(  # doctest: +SKIP
         ...     backend="pennylane", execution_mode="exact", seed=42
         ... )
-        >>> out["found"]  # doctest: +SKIP
-        True
+        >>> out["found"], out["assignment"]  # doctest: +SKIP
+        (True, {'x0': 0, 'x1': 1, 'x2': 0})
         """
         if isinstance(algorithm, dict) and (
             "items" in algorithm

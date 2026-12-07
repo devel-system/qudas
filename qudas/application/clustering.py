@@ -352,8 +352,8 @@ class QuantumKernelClustering:
     ...     n_clusters=2,
     ... )
     >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
-    >>> len(out["cluster_labels"])  # doctest: +SKIP
-    4
+    >>> out["cluster_labels"]  # doctest: +SKIP
+    [0, 0, 1, 1]
     """
 
     def __init__(
@@ -422,8 +422,8 @@ class QuantumKernelClustering:
         ...     n_clusters=2,
         ... )
         >>> out = app.solve(backend="pennylane", execution_mode="exact")  # doctest: +SKIP
-        >>> len(out["cluster_labels"])  # doctest: +SKIP
-        4
+        >>> out["cluster_labels"]  # doctest: +SKIP
+        [0, 0, 1, 1]
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()

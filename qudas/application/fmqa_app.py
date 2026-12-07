@@ -612,8 +612,8 @@ class FeatureSelection:
     ...     constraints={"max_features": 2},
     ...     run_classical_baseline=False,
     ... ).solve(sampler="random_search", max_iterations=3, seed=0)
-    >>> "selected_features" in out
-    True
+    >>> out["selected_features"], out["selected_indices"]
+    (['feat_0', 'feat_1'], [0, 1])
     """
 
     def __init__(
@@ -711,8 +711,8 @@ class FeatureSelection:
         >>> out = FeatureSelection(
         ...     features=X, targets=y, run_classical_baseline=False
         ... ).solve(sampler="random_search", max_iterations=2, seed=1)
-        >>> isinstance(out.get("selected_features"), list)
-        True
+        >>> out["selected_features"], out["selected_indices"]
+        (['feat_0'], [0])
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = FMQA(**params) if params else FMQA()
@@ -955,8 +955,8 @@ class BinaryDesignOptimization:
     ...     },
     ...     run_classical_baseline=False,
     ... ).solve(sampler="random_search", max_iterations=3, seed=0)
-    >>> "best_design" in out
-    True
+    >>> out["best_design"], out["objective_value"]
+    ({'m0': 1, 'm1': 0, 'm2': 1}, -3.5)
     """
 
     def __init__(
@@ -1042,11 +1042,14 @@ class BinaryDesignOptimization:
         >>> from qudas.applications import BinaryDesignOptimization
         >>> out = BinaryDesignOptimization(
         ...     variables=["a", "b", "c"],
-        ...     evaluator_spec={"kind": "quadratic_binary", "linear": [-1.0, 2.0, -1.0]},
+        ...     evaluator_spec={
+        ...         "kind": "quadratic_binary",
+        ...         "params": {"linear": [-1.0, 2.0, -1.0]},
+        ...     },
         ...     run_classical_baseline=False,
         ... ).solve(sampler="random_search", max_iterations=2, seed=0)
-        >>> sorted(out["best_design"])
-        ['a', 'b', 'c']
+        >>> out["best_design"], out["objective_value"]
+        ({'a': 1, 'b': 0, 'c': 1}, -2.0)
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = FMQA(**params) if params else FMQA()
