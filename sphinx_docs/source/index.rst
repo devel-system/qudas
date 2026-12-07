@@ -112,9 +112,13 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 
    変換と実行（下位レイヤ）。QuData / QdAnnealingIR が QUBO 系の相互変換。青・紫はゲート／アニーリングの実行スタック。
 
+まずは :doc:`user_guide` から始めるか、:doc:`quickstart` でインストールと最短例を確認してください。
+各ページへの導線は左のサイドバーにまとめています。
+
 .. toctree::
    :maxdepth: 2
    :caption: はじめに
+   :hidden:
 
    quickstart
    user_guide
@@ -122,18 +126,21 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 .. toctree::
    :maxdepth: 2
    :caption: アルゴリズム・アプリケーション・相互運用 API (v0.3.x)
+   :hidden:
 
    api/index
 
 .. toctree::
    :maxdepth: 2
    :caption: パイプライン
+   :hidden:
 
    pipeline/index
 
 .. toctree::
    :maxdepth: 2
    :caption: コアとデータ変換
+   :hidden:
 
    core/index
    qudata/index
@@ -141,24 +148,28 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で
 .. toctree::
    :maxdepth: 2
    :caption: ゲート方式（オプション）
+   :hidden:
 
    gate/index
 
 .. toctree::
    :maxdepth: 2
    :caption: アニーリング方式（オプション）
+   :hidden:
 
    annealing/index
 
 .. toctree::
    :maxdepth: 2
    :caption: リリースノート
+   :hidden:
 
    whatsnew
 
 .. toctree::
    :maxdepth: 2
    :caption: 参照
+   :hidden:
 
    references
 
