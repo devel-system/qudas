@@ -1,30 +1,27 @@
+.. _whatsnew-0-3-16:
+
 Qudas 0.3.16 の変更点
 ================================
 
-**Qudas 0.3.16** （ローカル開発チェックポイント・審査完了まで未公開）は、
-複数閾値リスク評価の Pipeline / Model Exchange 統合と Optional Dependencies 整備です。
+複数閾値のリスク評価を Pipeline に保存できるようにした。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.16 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **multi_threshold Pipeline 統合** (``qudas.application.risk_multi_threshold``):
-  事前固定の有限閾値集合を Parallel Sub-Pipeline + Join Aggregate として
-  ``QdPipelineModel`` に保存・復元可能。Bonferroni 配分を ``simultaneous_coverage`` に明示する。
+- 固定した有限個の閾値を、並列サブパイプラインとして ``QdPipelineModel`` に保存・復元
+- Bonferroni の配分を ``simultaneous_coverage`` に記録
+- shots やオラクル回数と、状態準備の回路生成コストを分けて集計。一部失敗を成功として扱わない
+- ``gate`` / ``pennylane`` に IQAE 用の ``scipy`` を追加。``ml`` / ``benchmark`` / ``transform`` の extra を追加
+- サンプル ``examples/v03x/enterprise_19_multi_threshold_pipeline.py``
 
-- **資源集計の分離**:
-  shots / oracle queries と State Preparation の回路生成コストを混同しない集計を追加。
-  部分失敗時は ``overall_status`` で成功を偽装しない。
+互換性
+------
 
-- **Optional Dependencies**:
-  ``gate`` / ``pennylane`` に IQAE 用 ``scipy`` を追加。
-  ``ml`` / ``benchmark`` / ``transform`` extras を追加。
-  ``amplify<1.7`` と ``requires-python>=3.8`` は維持。
-
-- **サンプル**: ``examples/v03x/enterprise_19_multi_threshold_pipeline.py``
+- ``amplify<1.7`` と ``requires-python>=3.8`` は維持
 
 既知の制限
 ----------
 
-- VaR / CVaR は同時被覆付き分位点逆変換が未確立のため公開 API 外
-- 未知解個数 Grover（BBHT）は未実装
-- ``qudas[all]`` は全 Python×SDK 組合せで無条件成立するとは限らない
+- VaR / CVaR は公開 API に含めない
+- 未知の解個数に対する Grover（BBHT）は未実装
+- ``qudas[all]`` は、すべての Python と SDK の組み合わせで使えるとは限らない

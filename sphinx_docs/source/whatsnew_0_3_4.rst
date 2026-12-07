@@ -1,17 +1,21 @@
+.. _whatsnew-0-3-4:
+
 Qudas 0.3.4 の変更点
 ================================
 
-**Qudas 0.3.4** （ローカル開発チェックポイント・審査完了まで未公開）は、3 階層統一 I/O Contract・定数項意味保存・Typed Pipeline Runtime 状態隔離・制約充足判定の健全性を強化したリリースです。
+入出力契約、定数項の意味保存、Pipeline の状態隔離を強化。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.4 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **統一 I/O Contract 異常系強化** (``qudas.core.contract``):
-  - ``DataContract.allow_nan`` と有限値検査（ ``NaN`` / ``Inf`` 拒否）、 ``unit`` / ``variable_order`` / ``provenance`` 検証を追加
-- **定数項ドロップの意味保存保証** (``qudas.model.graph``, ``qudas.exchange``):
-  - 定数項（ ``offset`` ）を失う ``qubo`` 変換を ``ConversionKind.APPROXIMATE`` （ ``semantic_equivalence="constant_shift_only"`` ）へ分類し、 ``safe_convert(..., allow_constant_shift=False)`` 既定で明示拒否
-  - ``QdAnnealingIR.__pow__`` / ``from_array``、 ``QdGateExecutor`` 複数測定配線、 ``TSPProblem`` one-hot 定数項累積（ ``2*n*P`` ）を修正
-- **Typed Pipeline / Runtime 状態隔離**:
-  - ``TypedPipeline.add_step()`` の ``QdAlgorithm`` 直接指定対応、 ``AdvancedPipelineRuntime`` の ``_ParallelJoinInput`` 保護・未選択ブランチ除外・ ``context`` 深層コピー隔離・ ``loop_feedback`` 検証・サブパイプライン再帰検証を修正
-- **制約最適化判定の健全性**:
-  - 大規模問題で必要条件のみから実行不可能／最適を誤断定しない ``structurally_feasible=None`` / ``proof_scope`` 区分を確立
+- ``DataContract`` で ``NaN`` / ``Inf`` を拒否。単位、変数順、由来も検証
+- 定数項を落とす QUBO 変換を近似変換に分類。``safe_convert`` は既定で拒否
+- ``TypedPipeline.add_step()`` が ``QdAlgorithm`` を直接受け取る
+- 大規模問題では、必要条件だけでは実行不可能や最適を断定しない（``structurally_feasible=None``）
+
+修正
+----
+
+- ``QdAnnealingIR`` のべき乗と配列入力、``QdGateExecutor`` の複数測定配線を修正
+- ``TSPProblem`` の one-hot 定数項の累積（``2*n*P``）を修正
+- Pipeline 実行時の並列入力、未選択ブランチ、``context`` のコピー、ループとサブパイプラインの検証を修正

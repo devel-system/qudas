@@ -1,17 +1,15 @@
+.. _whatsnew-0-3-5:
+
 Qudas 0.3.5 の変更点
 ================================
 
-**Qudas 0.3.5** （ローカル開発チェックポイント・審査完了まで未公開）は、第三の Application Adapter（TSP）・ ``SimulatedAnnealing`` アルゴリズム・OpenQASM 3 静的サブセット／アニーリング相互運用・実 Provider メタデータ境界を追加したリリースです。
+TSP、Simulated Annealing、OpenQASM 3、実 Provider のメタデータを追加。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.5 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **第三の Application Adapter (TSP)**:
-  - ``TSPRouteOptimizationAdapter`` （ ``tsp.route_optimization`` ）を追加し、MaxCut / Knapsack と同一の ``ApplicationAdapter`` ・ ``TypedPipeline`` 契約が巡回経路問題にも成立することを検証
-  - 回転・反転正規化（ ``canonicalize_tour`` ）、非対称距離行列、 ``constraint_mode="post_hoc"|"constrained"`` 、無効巡回路保護を追加
-- **SimulatedAnnealing アルゴリズム & 実行安定化**:
-  - ``dwave-neal`` ベースの ``SimulatedAnnealing`` （ ``annealing.simulated_annealing`` ）を追加し、 ``QdAnnealingExecutor(provider="neal")`` および Benchmark / Model 保存に対応
-- **SDK 相互運用性拡大**:
-  - ``qiskit-qasm3-import`` 未導入環境向けの OpenQASM 3 静的サブセットパーサ・出力および ``amplify`` / ``pyqubo`` / ``sympy`` / ``pulp`` 双方向変換経路を拡張
-- **実 Provider メタデータ境界**:
-  - ``ProviderJobMetadata`` / ``normalize_provider_metadata()`` / ``apply_provider_metadata()`` を追加（秘密情報除外、未提供項目 ``None`` 維持・推測補完なし）
+- ``TSPRouteOptimizationAdapter`` （``tsp.route_optimization``）を追加。巡回路の回転・反転の正規化、非対称距離、無効巡回路の保護に対応
+- ``SimulatedAnnealing`` （``annealing.simulated_annealing``）と ``QdAnnealingExecutor(provider="neal")`` を追加
+- OpenQASM 3 の静的サブセットを、``qiskit-qasm3-import`` がなくても読み書きできる
+- amplify / pyqubo / sympy / pulp との変換経路を拡張
+- ``ProviderJobMetadata`` を追加。秘密情報は除外し、未提供の項目は ``None`` のままにする

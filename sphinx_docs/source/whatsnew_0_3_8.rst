@@ -1,14 +1,14 @@
+.. _whatsnew-0-3-8:
+
 Qudas 0.3.8 の変更点
 ================================
 
-**Qudas 0.3.8** （ローカル開発チェックポイント・審査完了まで未公開）は、ゲート方式アルゴリズム群（VQE・IQAE・Quantum Kernel）および対応 Metric / 可視化を導入したリリースです。
+VQE、IQAE、Quantum Kernel と、対応する指標・可視化を追加。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.8 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **共通 Problem 基底とゲート系 Problem / Algorithm**:
-  - ``qudas.problem`` に ``QdProblem``, ``HamiltonianProblem``, ``AmplitudeEstimationProblem``, ``QuantumKernelProblem`` を追加
-  - ``qudas.algorithms`` に ``VQE`` (``vqe.qiskit``), ``IterativeAmplitudeEstimation`` (``qae.iterative``), ``QuantumKernel`` (``quantum_kernel.qiskit``) を追加
-- **ゲート系 Metrics と可視化** (``qudas.metrics.builtins``, ``qudas.result.visualize``):
-  - ``vqe_exact_gap``, ``estimation_error_bound``, ``absolute_estimation_error``, ``oracle_queries``, ``kernel_alignment``, ``kernel_min_eigenvalue`` を追加
-  - VQE 収束曲線・IQAE 信頼区間収縮・Quantum Kernel ヒートマップの可視化を追加
+- 問題クラス ``HamiltonianProblem``、``AmplitudeEstimationProblem``、``QuantumKernelProblem`` を追加
+- ``VQE`` （``vqe.qiskit``）、``IterativeAmplitudeEstimation`` （``qae.iterative``）、``QuantumKernel`` （``quantum_kernel.qiskit``）を追加
+- エネルギー差、推定誤差、オラクル呼び出し回数、カーネルの指標を追加
+- VQE の収束曲線、IQAE の信頼区間、Quantum Kernel のヒートマップを可視化

@@ -1,22 +1,27 @@
+.. _whatsnew-0-3-18:
+
 Qudas 0.3.18 の変更点
 ================================
 
-**Qudas 0.3.18** （ローカル開発チェックポイント・審査完了まで未公開）は、
-構造化 Boolean 制約からの可逆 Oracle 合成を追加します。
+構造化された Boolean 制約から、可逆 Oracle を合成できるようにした。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.18 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **BooleanOracleSpec**: CNF（および構造的 AMO / EO / implies 等）を JSON 安全に保持
-- **reversible_cnf 合成**: 合成時に古典全 \(2^n\) 列挙を行わず \(U_f|x\rangle|b\rangle=|x\rangle|b\oplus f(x)\rangle\) を構築
-- **EnumerationGuard**: 合成経路での ``enumerate_marked_states`` 呼び出しをテストで禁止
-- **Grover / BBHT**: ``oracle_synthesis`` に ``reversible_cnf`` を選択可能。未知 M で marked リストを事前計算しない
-- **資源評価**: ancilla 数・論理/分解後ゲート数・深さ・構築時間を Query Complexity と分離して記録
-- **後方互換**: 既定の truth_table（全列挙）経路は維持
+- ``BooleanOracleSpec`` で CNF と、AMO / EO / implies などの構造を JSON に保存
+- ``reversible_cnf`` は合成時に ``2^n`` の全列挙をしない
+- Grover / BBHT で ``oracle_synthesis="reversible_cnf"`` を選べる。未知の解個数では印付き状態を事前計算しない
+- 合成経路で印付き状態の全列挙を呼ばないことをテストで固定
+- アンシラ数、ゲート数、深さ、構築時間を、問い合わせ回数とは別に記録
+
+互換性
+------
+
+- 既定の真理値表（全列挙）の経路は維持
 
 既知の制限
 ----------
 
-- 量子シミュレータ実行が古典 SAT より遅い場合がある（公平に報告し、優位性は主張しない）
-- 高度な cardinality の一般合成は未対応（構造的に CNF 展開できるもののみ）
+- シミュレータ上の量子探索が、古典 SAT より遅いことがある。量子優位性は主張しない
+- 一般の cardinality 合成は未対応。CNF に展開できる構造のみ
 - Quantum Counting は未実装

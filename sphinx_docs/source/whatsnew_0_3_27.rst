@@ -1,12 +1,16 @@
+.. _whatsnew-0-3-27:
+
 Qudas 0.3.27 の変更点
 ================================
 
-Unified I/O / Integration Readiness（ローカルチェックポイント・未公開）。
+3 階層の入出力と、代表的な end-to-end の受け入れを確認。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.27 節を参照。
 
-* 3 階層 I/O Acceptance Test（Application / Algorithm / Framework）
-* Algorithm × Application × Framework 対応マトリクス検証
-* 代表 E2E（組合せ最適化 / 確率推定 / Hybrid）と利用者向け短縮ガイド
-* Model Exchange 安全性回帰（秘密キー suffix 検出の強化を含む）
+追加
+----
 
-詳細は ``docs/guides/v0.3.27-user-guides.md`` と
-``docs/architecture/algorithm-application-sdk-matrix-v0327.md`` を参照。
+- Application、Algorithm、Framework の受け入れテスト
+- Algorithm、Application、Framework の対応表
+- 組合せ最適化、確率推定、ハイブリッドの短縮ガイド
+- Model Exchange で、秘密キーの接尾辞検出を強化
+
+関連: ``docs/guides/v0.3.27-user-guides.md``、``docs/architecture/algorithm-application-sdk-matrix-v0327.md``

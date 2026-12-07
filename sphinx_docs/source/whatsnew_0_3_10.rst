@@ -1,14 +1,14 @@
+.. _whatsnew-0-3-10:
+
 Qudas 0.3.10 の変更点
 ================================
 
-**Qudas 0.3.10** （ローカル開発チェックポイント・審査完了まで未公開）は、FMQA ハイブリッドアルゴリズム、PennyLane Gate SDK 対応、Catalog 拡充を追加したリリースです。
+FMQA、PennyLane、Catalog を追加。詳細はリポジトリ内 ``CHANGELOG.md`` の 0.3.10 節を参照。
 
-主な変更点
-----------
+追加
+----
 
-- **ブラックボックス最適化と FMQA** (``qudas.problem.blackbox``, ``qudas.algorithms.fmqa``):
-  - ``BlackBoxBinaryProblem`` と ``FMQA`` (``fmqa.hybrid``: 2 次 FM 代理モデル学習 → 定数項 w0 保存 QUBO 変換 → Annealing / サンプリング → 候補評価・データ更新) を追加
-- **PennyLane Gate SDK 相互運用** (``qudas.exchange.pennylane_io``, ``qudas.gate.executor``):
-  - ``QdAlgorithmIR`` ↔ PennyLane ``QuantumTape`` 双方向変換、``QdGateExecutor(provider="pennylane")``、および ``VQE`` / ``QuantumKernel`` の ``backend="pennylane"`` 1 引数切替に対応
-- **Catalog と統合サンプル**:
-  - ``qudas.api.catalog()`` へアルゴリズム・アプリケーションメタデータおよびサンプルコードを収録（``examples/v03x/`` 6 本を追加）
+- ``BlackBoxBinaryProblem`` と ``FMQA`` （``fmqa.hybrid``）を追加。代理モデルから QUBO へ変換し、候補を評価してデータを更新
+- ``QdAlgorithmIR`` と PennyLane ``QuantumTape`` の相互変換、``QdGateExecutor(provider="pennylane")`` を追加
+- ``VQE`` と ``QuantumKernel`` を ``backend="pennylane"`` で切り替えられる
+- ``qudas.api.catalog()`` にアルゴリズム、アプリケーション、サンプル（``examples/v03x/``）を収録
