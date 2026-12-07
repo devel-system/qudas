@@ -42,6 +42,9 @@
 
 同じ ``app_input`` のまま Algorithm ID やインスタンスだけ差し替えられます。
 
+Algorithm 層だけを直接触る場合は :doc:`../problem/index` を参照してください
+（本線は上記の Adapter です）。
+
 引数パターン
 ------------
 

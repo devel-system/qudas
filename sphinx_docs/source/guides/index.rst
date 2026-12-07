@@ -18,6 +18,8 @@ Qudas の説明は、用途ごとの短いガイドに分かれています。
      - :doc:`when_to_use` / :doc:`when_direct_sdk` / :doc:`positioning`
    * - インストールして動かしたい
      - :doc:`install` → :doc:`start_from_problem`
+   * - Problem を直接扱いたい（副線）
+     - :doc:`../problem/index`
    * - Algorithm / SDK を切り替えたい
      - :doc:`switch_sdk` / :doc:`compare_algorithms`
    * - Pipeline を組む・保存する

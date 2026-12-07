@@ -6,6 +6,9 @@ Problem を受け取り、共通の ``QdExperimentResult`` を返す解法層で
 
 ガイド: :doc:`../guides/compare_algorithms` / :doc:`../guides/switch_sdk` / :doc:`../guides/extend`
 
+本線は Application Adapter（:doc:`../guides/install` / :doc:`../application/index`）です。
+Problem を直接扱うのは Algorithm 層の副線です（:doc:`../problem/index`）。
+
 代表例（ClassicalExact）
 ------------------------
 

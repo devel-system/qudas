@@ -117,7 +117,7 @@ Amplify 形式やアニーリング実行が不要なら、上記の変換用パ
 
 ### 1-3. クイックスタート（追加例）
 
-先頭の Application 例が最短です。以下は Problem / 比較 / Pipeline の追加パターンです。詳細は Sphinx ガイドと [examples/](examples/) を参照してください。
+先頭の Application 例が最短です。以下は Problem / 比較 / Pipeline の追加パターン（副線）です。詳細は Sphinx の `problem/index`・ガイドと [examples/](examples/) を参照してください。
 
 #### 1-3-0. Problem → Algorithm → 比較・Pipeline・可視化
 ```python

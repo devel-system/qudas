@@ -102,9 +102,9 @@ v0.3.x の価値評価（別実験の実測）では、例えば次が報告さ�
 - インストール: :doc:`guides/install`
 - 実問題から / SDK 切替 / 比較: :doc:`guides/start_from_problem` /
   :doc:`guides/switch_sdk` / :doc:`guides/compare_algorithms`
-- Application / Algorithm / Framework / Pipeline / Result:
-  :doc:`application/index` / :doc:`algorithm/index` / :doc:`framework/index` /
-  :doc:`pipeline/index` / :doc:`result/index`
+- Application / Algorithm / Problem / Framework / Pipeline / Result:
+  :doc:`application/index` / :doc:`algorithm/index` / :doc:`problem/index` /
+  :doc:`framework/index` / :doc:`pipeline/index` / :doc:`result/index`
 - v0.4 の方針（今後）: :doc:`guides/roadmap_v04`
 
 カタログで対応範囲を確認する例:
@@ -188,6 +188,13 @@ v0.3.x の価値評価（別実験の実測）では、例えば次が報告さ�
    :hidden:
 
    algorithm/index
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Problem
+   :hidden:
+
+   problem/index
 
 .. toctree::
    :maxdepth: 2

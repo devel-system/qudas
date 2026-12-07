@@ -4,7 +4,7 @@
 目的
 ----
 
-コアだけの環境で、Problem を一つ解けるところまで進みます。
+コアだけの環境で、Application から一つ実行できるところまで進みます。
 ゲートやアニーリングの SDK は、後から extra で足せます。
 
 インストール
@@ -26,23 +26,33 @@ Amplify 1.7.2 以降は、同一プロセスで Qiskit と併用するとネイ�
 最短実行
 --------
 
-コア依存だけで動く例です。返り値の形（status / 目的値 / 解）を確認してください。
+トップページや Application と同じ本線です。業務入力（dict）から Adapter で実行します。
 
 .. code-block:: python
 
-   from qudas.api import solve
-   from qudas.problem import MaxCutProblem
+   from qudas.application import MaxCutNetworkPartitionAdapter
+   from qudas.algorithms import ClassicalExact
 
-   problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
-   result = solve(problem, "classical.exact")
-   print(result.status, result.problem_objective, result.solution)
+   app_input = {
+       "nodes": ["a", "b", "c"],
+       "edges": [
+           {"u": "a", "v": "b"},
+           {"u": "b", "v": "c"},
+           {"u": "c", "v": "a"},
+       ],
+   }
+   out = MaxCutNetworkPartitionAdapter().execute(app_input, ClassicalExact())
+   print(out["cut_value"], out["groups"])
 
 実行結果の例::
 
-   ok 2.0 {'x0': 1, 'x1': 0, 'x2': 0}
+   2.0 {'group_a': ['b', 'c'], 'group_b': ['a']}
 
-業務入力の検証や Application 層は、次のガイドへ進んでください。
-引数パターンの詳細は API docstring（``Examples``）を見てください。
+Algorithm 層だけを直接触る場合は ``MaxCutProblem`` と ``solve`` /
+``ClassicalExact().run`` も使えます（:doc:`../problem/index` /
+:doc:`../algorithm/index`）。最初の一歩は上記の Adapter を推奨します。
+
+詳しい引数の例は API docstring（``Examples``）を見てください。
 
 次のステップ
 ------------
