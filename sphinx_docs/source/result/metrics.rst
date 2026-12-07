@@ -21,7 +21,7 @@ Metrics と Contract
    * - ``metrics.list_metrics()``
      - 登録済み指標の一覧
 
-比較・可視化の物語は :doc:`../guides/compare_algorithms` と :doc:`index` を参照してください。
+比較・可視化の手順は :doc:`../guides/compare_algorithms` と :doc:`index` を参照してください。
 
 API
 ---

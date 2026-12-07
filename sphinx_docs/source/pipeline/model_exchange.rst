@@ -5,7 +5,7 @@ Pipeline Model Exchange
 永続化・交換の正は ``QdPipelineModel`` です。
 
 先に組んで走らせる手順は :doc:`index` とガイド :doc:`../guides/build_pipeline` を正とします。
-物語付きの保存手順は :doc:`../guides/save_pipeline` です。
+保存の手順は :doc:`../guides/save_pipeline` を参照してください。
 
 要点
 ----
