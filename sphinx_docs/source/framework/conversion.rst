@@ -4,12 +4,12 @@ Conversion Graph と意味保存
 いつ使うか
 ----------
 
-形式間の変換経路を探し、lossless / approximate / unsupported を明示したまま変換したいとき。
+形式どうしの変換可否を探し、lossless / approximate / unsupported を明示したまま変換したいとき。
 
 流れ
 ----
 
-1. ``check_conversion(source, target)`` で経路と保証レベルを確認する
+1. ``check_conversion(source, target)`` で変換の可否と保証レベルを確認する
 2. 必要なら ``safe_convert`` / ``convert`` で実行する（近似・定数欠落は opt-in）
 3. Gate ↔ Annealing の任意相互変換は unsupported
 
@@ -30,33 +30,42 @@ Conversion Graph と意味保存
    True lossless
    False
 
-領域の地図
-----------
+Annealing・Gate の分け方
+------------------------
 
-``list_capabilities()`` の経路は、次の領域に分かれます（計 42）。
+``list_capabilities()`` が返す変換は、次の区分に分かれます（計 42）。
 ドキュメント上で対応範囲を確認するための一覧です。
+
+形式 ID の種類（混同しない）:
+
+- **Qudas の IR / ラッパ**: ``annealing_ir``（``QdAnnealingIR``）、``annealing_input``、
+  ``qd_algorithm_ir``、``gate_input``
+- **中間 dict（クラス名ではない）**: ``qubo``、``ising``
+  （Conversion が扱う dict 形。``qubo`` は ``QdAnnealingIR(qubo=...)`` に渡せる形、
+  ``ising`` は ``linear`` / ``quadratic`` / ``offset`` / ``vartype="SPIN"``）
+- **外部 SDK・ライブラリ**: ``dimod_bqm``、``amplify``、``qiskit``、``networkx`` など
 
 .. list-table::
    :header-rows: 1
-   :widths: 22 28 50
+   :widths: 18 28 54
 
-   * - 領域
-     - 中心 IR
-     - 典型フォーマット
+   * - 区分
+     - 中心（Qudas IR）
+     - 主な形式 ID
    * - Annealing
      - ``annealing_ir``
-     - qubo / ising / dimod_bqm / amplify / pulp / pyqubo / sympy / networkx
+     - 中間 dict: ``qubo``, ``ising`` ／ 外部: ``dimod_bqm``, ``amplify``, ``pulp``, ``pyqubo``, ``sympy``, ``networkx``
    * - Gate
      - ``qd_algorithm_ir``
-     - qiskit / openqasm2 / openqasm3 / pennylane_tape / gate_input / qir
+     - Qudas: ``gate_input`` ／ 外部: ``qiskit``, ``openqasm2``, ``openqasm3``, ``pennylane_tape``, ``qir``
    * - 横断・境界
      - （なし）
      - ``gate`` ↔ ``annealing`` は unsupported。``problem`` → ``qubo`` は problem_level
 
-Annealing 系の経路
-------------------
+Annealing 側の変換一覧
+----------------------
 
-中心は ``annealing_ir`` です（kind 順 → source / target、計 24）。
+中心は ``annealing_ir``（``QdAnnealingIR``）です（kind 順 → source / target、計 24）。
 
 .. list-table::
    :header-rows: 1
@@ -69,104 +78,104 @@ Annealing 系の経路
    * - amplify
      - annealing_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - amplify
      - qubo
      - lossless
-     -
+     - 外部 → 中間 dict
    * - annealing_input
      - annealing_ir
      - lossless
-     -
+     - Qudas ラッパ → IR
    * - annealing_ir
      - amplify
      - lossless
-     -
+     - Qudas IR → 外部
    * - annealing_ir
      - annealing_input
      - lossless
-     -
+     - Qudas IR → ラッパ
    * - annealing_ir
      - dimod_bqm
      - lossless
-     -
+     - Qudas IR → 外部
    * - annealing_ir
      - ising
      - lossless
-     -
+     - Qudas IR → 中間 dict
    * - annealing_ir
      - pyqubo
      - lossless
-     -
+     - Qudas IR → 外部
    * - annealing_ir
      - qubo
      - lossless
-     - Annealing canonical
+     - Qudas IR → 中間 dict（Annealing の正本からの取り出し）
    * - annealing_ir
      - sympy
      - lossless
-     -
+     - Qudas IR → 外部
    * - dimod_bqm
      - annealing_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - dimod_bqm
      - qubo
      - lossless
-     -
+     - 外部 → 中間 dict
    * - ising
      - annealing_ir
      - lossless
-     -
+     - 中間 dict → Qudas IR
    * - ising
      - qubo
      - lossless
-     -
+     - 中間 dict 同士
    * - pulp
      - annealing_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - pyqubo
      - annealing_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - pyqubo
      - qubo
      - lossless
-     -
+     - 外部 → 中間 dict
    * - qubo
      - amplify
      - lossless
-     -
+     - 中間 dict → 外部
    * - qubo
      - annealing_ir
      - lossless
-     -
+     - 中間 dict → Qudas IR
    * - qubo
      - dimod_bqm
      - lossless
-     -
+     - 中間 dict → 外部
    * - qubo
      - ising
      - lossless
-     -
+     - 中間 dict 同士
    * - sympy
      - annealing_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - annealing_ir
      - pulp
      - problem_level
-     - 問題依存
+     - 線形サブセットのみ（問題依存）
    * - networkx
      - qubo
      - problem_level
-     - 辺→二次項（問題依存）
+     - 辺→二次項（問題依存）→ 中間 dict
 
-Gate 系の経路
--------------
+Gate 側の変換一覧
+-----------------
 
-中心は ``qd_algorithm_ir`` です（kind 順 → source / target、計 15）。
+中心は ``qd_algorithm_ir``（``QdAlgorithmIR``）です（kind 順 → source / target、計 15）。
 
 .. list-table::
    :header-rows: 1
@@ -179,43 +188,43 @@ Gate 系の経路
    * - gate_input
      - qd_algorithm_ir
      - lossless
-     -
+     - Qudas ラッパ → IR
    * - openqasm2
      - qd_algorithm_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - openqasm2
      - qiskit
      - lossless
-     -
+     - 外部同士
    * - pennylane_tape
      - qd_algorithm_ir
      - lossless
-     -
+     - 外部 → Qudas IR
    * - qd_algorithm_ir
      - gate_input
      - lossless
-     -
+     - Qudas IR → ラッパ
    * - qd_algorithm_ir
      - openqasm2
      - lossless
-     -
+     - Qudas IR → 外部
    * - qd_algorithm_ir
      - pennylane_tape
      - lossless
-     -
+     - Qudas IR → 外部
    * - qd_algorithm_ir
      - qiskit
      - lossless
-     - Gate IR からの書き出し
+     - Qudas IR → 外部
    * - qiskit
      - openqasm2
      - lossless
-     -
+     - 外部同士
    * - qiskit
      - qd_algorithm_ir
      - lossless
-     - Gate IR への取り込み
+     - 外部 → Qudas IR
    * - openqasm3
      - qd_algorithm_ir
      - approximate
@@ -235,12 +244,12 @@ Gate 系の経路
    * - qir
      - qd_algorithm_ir
      - unsupported
-     -
+     - アダプタ契約のみ（パーサなし）
 
-横断・境界の経路
-----------------
+横断・境界の変換一覧
+--------------------
 
-領域をまたぐ、または境界そのものを示す経路です（計 3）。
+区分をまたぐ、または境界そのものを示す変換です（計 3）。
 
 .. list-table::
    :header-rows: 1
@@ -253,7 +262,7 @@ Gate 系の経路
    * - problem
      - qubo
      - problem_level
-     - 問題依存の翻訳
+     - Problem → 中間 dict（問題依存）
    * - annealing
      - gate
      - unsupported
@@ -266,7 +275,7 @@ Gate 系の経路
 要点
 ----
 
-- 経路のどこかに近似変換があれば、全体を無損失とは報告しません
+- 変換のどこかに近似があれば、全体を無損失とは報告しません
 - 定数項ドロップなど意味が変わる変換は、既定で安全側に拒否できます
 - Gate ↔ Annealing の任意相互変換は unsupported です
 

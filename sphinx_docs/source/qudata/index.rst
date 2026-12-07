@@ -5,7 +5,7 @@ QuData
 
 * **入口:** ``QuData.input()`` / ``QuData.output()``
 * **実装の正:** :class:`~qudas.annealing.QdAnnealingIR` （入力変換・演算）および :class:`~qudas.annealing.QdAnnealingOutput` （結果取り込み）
-* **実行は別経路:** :doc:`../annealing/index` の Executor。変換だけなら不要です
+* **実行は別:** :doc:`../annealing/index` の Executor。変換だけなら不要です
 * **回路変換は対象外:** :doc:`../gate/index` を参照
 
 代表例
@@ -65,7 +65,7 @@ QuData
      - 線形計画モデルとの往復
    * - ``from_networkx`` / ``to_networkx``
      - networkx
-     - グラフ（problem_level な経路あり）
+     - グラフ（problem_level な変換あり）
    * - ``from_pandas`` / ``to_pandas``
      - pandas
      - DataFrame との往復

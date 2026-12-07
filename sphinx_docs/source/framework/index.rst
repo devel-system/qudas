@@ -12,18 +12,18 @@ Domain IR と変換・実行スタックでハブとしてつなぎます。
 - SDK 切替の手順: :doc:`../guides/switch_sdk`
 - 高レベル比較は Algorithm / Application 側の ``backend=`` を優先
 
-層の地図
+層の区分
 --------
 
 .. list-table::
    :header-rows: 1
    :widths: 22 40 38
 
-   * - 領域
+   * - 区分
      - 役割
      - 主な入口
    * - Conversion
-     - 形式間経路と保証（lossless / approximate / unsupported）
+     - 形式どうしの変換と保証（lossless / approximate / unsupported）
      - ``check_conversion`` / ``safe_convert`` （:doc:`conversion`）
    * - QuData / Annealing IR
      - QUBO 変換専用（実行しない）
