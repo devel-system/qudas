@@ -86,6 +86,18 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
 
         ``constraint_mode`` は呼び出し単位で上書きでき、残り ``**params`` は Algorithm へ転送する。
 
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``selected_items`` / ``assignment``
+            - ``total_value`` / ``total_weight`` / ``capacity_remaining``
+            - ``feasibility`` / ``constraint_checks``
+            - ``evaluation`` … 再評価・algorithm / backend / timing など
+
+            完全な必須キー一覧は ``self.output_schema``。
+
         Examples
         --------
         >>> from qudas.application import KnapsackResourceAllocationAdapter

@@ -891,6 +891,18 @@ class QuantumKernelClassification:
         ``algorithm is None`` のとき ``**params`` は ``QuantumKernel(**params)`` に渡る
         （例: ``backend`` / ``execution_mode`` / ``feature_map``）。
 
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``predicted_labels`` / ``decision_scores``
+            - ``classification_metrics`` / ``confusion_matrix``
+            - ``kernel_diagnostics`` / ``classical_baseline_comparison``
+            - ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
+
         Examples
         --------
         >>> from qudas.applications import QuantumKernelClassification  # doctest: +SKIP

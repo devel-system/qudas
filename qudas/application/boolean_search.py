@@ -638,6 +638,18 @@ class BooleanFeasibilitySearch:
             （例: ``backend`` / ``execution_mode`` / ``seed`` / ``solution_count``）。
             Algorithm を明示した場合は ``adapter.execute(..., **params)`` へ転送する。
 
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``found`` / ``assignment`` / ``assignment_bits``
+            - ``is_feasible`` / ``success_probability``
+            - ``classical_comparison`` / ``cost_breakdown``
+            - ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
+
         Examples
         --------
         >>> from qudas.applications import BooleanFeasibilitySearch

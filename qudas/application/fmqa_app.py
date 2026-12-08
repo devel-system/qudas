@@ -702,6 +702,18 @@ class FeatureSelection:
         ``algorithm is None`` のとき ``**params`` は ``FMQA(**params)`` に渡る
         （例: ``sampler`` / ``max_iterations`` / ``seed``）。
 
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``selected_features`` / ``selected_indices``
+            - ``best_assignment`` / ``best_binary``
+            - ``objective_value`` / ``constraints_satisfied``
+            - ``evaluation_history`` / ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
+
         Examples
         --------
         >>> import numpy as np
@@ -1035,7 +1047,18 @@ class BinaryDesignOptimization:
         """FMQA で二値設計最適化を実行する。
 
         ``algorithm is None`` のとき ``**params`` は ``FMQA(**params)`` に渡る。
-        出力の割当は ``best_design``（``assignment`` ではない）。
+        出力の割当は ``best_design`` （``assignment`` ではない）。
+
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``best_design`` / ``active_variables`` / ``best_binary``
+            - ``objective_value`` / ``constraints_satisfied``
+            - ``evaluation_history`` / ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
 
         Examples
         --------

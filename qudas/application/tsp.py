@@ -184,6 +184,19 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
 
         ``constraint_mode`` は呼び出し単位で上書きでき、残り ``**params`` は Algorithm へ転送する。
 
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``route`` / ``canonical_route`` / ``cycle_edges``
+            - ``assignment`` / ``total_distance``
+            - ``is_valid_tour`` / ``is_symmetric``
+            - ``feasibility`` / ``constraint_checks``
+            - ``evaluation`` … 再評価・algorithm / backend / timing など
+
+            完全な必須キー一覧は ``self.output_schema``。
+
         Examples
         --------
         >>> from qudas.application import TSPRouteOptimizationAdapter

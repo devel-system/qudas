@@ -470,6 +470,23 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         algorithm: Union[str, Any, None] = None,
         **params: Any,
     ) -> Dict[str, Any]:
+        """確率・リスク推定を実行し Application Output を返す。
+
+        ``mode`` に応じて単一推定 / 複数閾値 / VaR・CVaR 経路へ振り分ける。
+
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``estimated_probability`` / ``confidence_interval``
+            - ``estimation_error_bound`` / ``exact_probability`` （参照可能な場合）
+            - ``threshold_results`` / ``var`` / ``cvar`` （該当 mode）
+            - ``cost_breakdown`` / ``evaluation``
+
+            完全な必須キー一覧は ``self.output_schema``。高レベル
+            ``ProbabilityEstimation.solve`` も同じ契約を返す。
+        """
         self.assert_valid_input(app_input)
         mode = self._resolve_mode(app_input)
         if mode == "multi_threshold":
@@ -513,6 +530,13 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
 
         Pipeline 経路（``build_pipeline_model``）と同じ集約ヘルパを再利用する。
         失敗した閾値は ``status="error"`` として残し、全体成功を偽装しない。
+
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output。複数閾値では特に
+            ``threshold_results`` / ``simultaneous_coverage`` を参照する。
+            必須キーの正本は ``self.output_schema``。
         """
         from qudas.api import solve
 
@@ -754,6 +778,18 @@ class ProbabilityEstimation:
 
         ``algorithm is None`` のとき ``**params`` は ``IterativeAmplitudeEstimation(**params)``
         に渡る（例: ``backend`` / ``epsilon`` / ``shots`` / ``seed``）。
+
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``estimated_probability`` / ``confidence_interval``
+            - ``estimation_error_bound`` / ``exact_probability`` （参照可能な場合）
+            - ``threshold_results`` / ``var`` / ``cvar`` （該当 mode）
+            - ``cost_breakdown`` / ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
 
         Examples
         --------

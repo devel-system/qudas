@@ -150,7 +150,12 @@ class ApplicationAdapter(ABC):
     @property
     @abstractmethod
     def output_schema(self) -> Dict[str, Any]:
-        """Application Output の JSON Schema 定義。"""
+        """Application Output の機械可読な正本（JSON Schema）。
+
+        ``execute`` / ``from_result`` が返す dict の必須キー・型はここに従う。
+        カタログからは ``catalog()["application_catalog"][i]["io_schema"]["output_schema"]``
+        でも参照できる。
+        """
 
     @property
     def input_contract(self) -> DataContract:
@@ -305,6 +310,14 @@ class ApplicationAdapter(ABC):
         app_input: Optional[Dict[str, Any]] = None,
         problem: Optional[OptimizationProblem] = None,
     ) -> Dict[str, Any]:
+        """``QdExperimentResult`` を Application Output dict へ復元する。
+
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output（``execute`` と同じ契約）。
+            必須キーの正本は具象 Adapter の ``output_schema``。
+        """
         self.result_contract.assert_valid(
             result, context=f"application:{self.adapter_id}:result"
         )
@@ -351,9 +364,24 @@ class ApplicationAdapter(ABC):
             Algorithm 実行へ転送するキーワード（``seed`` / ``backend`` / ``shots`` など）。
             具象 Adapter が予約するキーワード（例: ``constraint_mode``）は転送前に消費される。
 
+        Returns
+        -------
+        dict
+            Application Output（各具象 Adapter の ``output_schema`` に従う SDK 非依存 dict）。
+            典型的には次を含む:
+
+            - 業務結果キー（Adapter 依存。例: ``cut_value`` / ``selected_items``）
+            - ``feasibility`` / ``constraint_checks`` （制約を扱う Adapter）
+            - ``evaluation`` … ``algorithm`` / ``backend`` / ``timing`` / ``resources`` など
+
+            必須キーの正本は具象側の ``output_schema`` （または
+            ``catalog()["application_catalog"]`` の ``io_schema.output_schema``）。
+            高レベル ``solve`` も同じ Output 契約を返す。
+
         Notes
         -----
-        具象 Adapter / 高レベル Application の呼び出し例は各クラス docstring を参照。
+        具象 Adapter / 高レベル Application の呼び出し例と主キー一覧は各クラス
+        docstring を参照。
         """
         from qudas.api import solve
 

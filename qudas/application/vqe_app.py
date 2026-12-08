@@ -219,6 +219,18 @@ class VQEGroundState:
         ``algorithm is None`` のとき ``**params`` は ``VQE(**params)`` に渡る
         （例: ``backend`` / ``expectation_mode`` / ``max_iter`` / ``seed``）。
 
+        Returns
+        -------
+        dict
+            Adapter の ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``estimated_ground_energy`` / ``optimal_parameters``
+            - ``global_optimality_guaranteed`` / ``convergence_history``
+            - ``exact_ground_energy`` / ``gap_to_exact`` （参照可能な場合）
+            - ``evaluation``
+
+            完全な必須キー一覧は ``self.adapter.output_schema``。
+
         Examples
         --------
         >>> from qudas.applications import VQEGroundState  # doctest: +SKIP

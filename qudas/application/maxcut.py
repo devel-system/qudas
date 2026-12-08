@@ -92,13 +92,26 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         Parameters
         ----------
         app_input :
-            ``nodes`` / ``edges``（任意で ``constraints``）を含む dict。
+            ``nodes`` / ``edges`` （任意で ``constraints``）を含む dict。
         algorithm :
             文字列 ID または ``QdAlgorithm``。既定は ``"classical.exact"``。
         constraint_mode :
             呼び出し時だけ ``post_hoc`` / ``constrained`` を上書きする。
         **params :
             Algorithm へ転送（例: QAOA の ``backend`` / ``p`` / ``seed``）。
+
+        Returns
+        -------
+        dict
+            ``output_schema`` 準拠の Application Output。主に読むキー:
+
+            - ``groups`` … ``group_a`` / ``group_b``
+            - ``assignment`` … 頂点 → 0/1
+            - ``cut_value`` / ``cut_edges``
+            - ``feasibility`` / ``constraint_checks``
+            - ``evaluation`` … 再評価・algorithm / backend / timing など
+
+            完全な必須キー一覧は ``self.output_schema``。
 
         Examples
         --------
