@@ -17,10 +17,21 @@ class QdGateOutput(QdOutputBase):
     """量子ゲート方式の計算結果を保持するアウトプットクラス。
 
     1 ブロックにつき 1 つの結果辞書を保持し、複数ブロック分を
-    `results` という大域辞書で管理する設計とする。
+    ``results`` という大域辞書で管理する。
 
-    Example
-    -------
+    Notes
+    -----
+    ``results[block_label]`` で主に読むキー:
+
+    - ``counts`` … 測定ビット列 → 出現回数
+    - ``shots`` / ``expectation_value`` / ``device``
+    - ``solution`` … 代表解（ある場合）
+    - ``statistics`` … 確率統計など（付与される場合）
+
+    ``QdGateExecutor.run`` / ``run_split`` の返り値もこのクラス。
+
+    Examples
+    --------
     >>> results = {
     ...     "blockA": {
     ...         "solution": {"x0": 1, "x1": 0},

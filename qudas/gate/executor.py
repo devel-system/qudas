@@ -58,7 +58,20 @@ class QdGateExecutor(QdExecutorBase):
     def run(
         self, input_data: QdGateInput
     ) -> QdGateOutput:  # noqa: D401 – simple method name
-        """単一の :class:`QdGateInput` を実行し、 ``QdGateOutput`` を返却。"""
+        """単一の :class:`QdGateInput` を実行し、``QdGateOutput`` を返す。
+
+        Parameters
+        ----------
+        input_data : QdGateInput
+            実行対象の量子回路ブロックを含む入力。
+
+        Returns
+        -------
+        QdGateOutput
+            ブロック名をキーにした実行結果を ``results`` に保持する。
+            各ブロック辞書で主に読むキーは ``counts`` / ``shots`` / ``solution``
+            （詳細は ``QdGateOutput``）。
+        """
         block = input_data.block
         provider = self.resolve_provider(block.label)
         config = self.resolve_provider_config(block.label)
@@ -78,7 +91,8 @@ class QdGateExecutor(QdExecutorBase):
         Returns
         -------
         QdGateOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する
+            （``run`` と同じ契約。各ブロックは ``counts`` / ``shots`` など）。
         """
 
         if not hasattr(input_data, "blocks"):

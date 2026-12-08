@@ -73,7 +73,9 @@ class QdAnnealingExecutor(QdExecutorBase):
         Returns
         -------
         QdAnnealingOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する。
+            各ブロック辞書で主に読むキーは ``solution`` / ``energy`` / ``device``
+            （詳細は ``QdAnnealingOutput``）。
         """
         block = input_data.block
         provider = self.resolve_provider(block.label)
@@ -92,7 +94,7 @@ class QdAnnealingExecutor(QdExecutorBase):
     def run_split(
         self, input_data: QdAnnealingInput
     ) -> QdAnnealingOutput:  # noqa: D401 – simple method name
-        """与えられた複数ブロックを並列実行し、結果を ``QdAnnealingOutput`` で返却。
+        """与えられた複数ブロックを並列実行し、結果を ``QdAnnealingOutput`` で返す。
 
         Parameters
         ----------
@@ -102,7 +104,8 @@ class QdAnnealingExecutor(QdExecutorBase):
         Returns
         -------
         QdAnnealingOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する
+            （``run`` と同じ契約。各ブロックは ``solution`` / ``energy`` など）。
         """
 
         if not hasattr(input_data, "blocks"):

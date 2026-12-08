@@ -40,6 +40,12 @@ class QuData:
         mode :
             ``\"annealing\"`` のみサポート。ゲート回路は ``qudas.gate`` を使用すること。
 
+        Returns
+        -------
+        QdAnnealingIR
+            変換専用の Annealing IR。``qubo`` / ``offset`` と ``from_*`` / ``to_*`` で形式変換する。
+            実行は行わない（Executor は ``qudas.annealing`` / ``qudas.gate``）。
+
         Examples
         --------
         >>> from qudas import QuData
@@ -68,6 +74,13 @@ class QuData:
 
         旧 API の ``result`` / ``result_type`` でも呼び出せるように互換を維持する。
         ``result_type`` は現行 AnnealingOutput では未使用（互換のため受け取る）。
+
+        Returns
+        -------
+        QdAnnealingOutput or QdGateOutput
+            ``mode="annealing"`` （既定）なら ``QdAnnealingOutput``、
+            ``mode="gate"`` なら ``QdGateOutput``。
+            ブロック結果の主キーは各 Output クラス docstring を参照。
         """
         del result_type  # 互換シグネチャ維持
 

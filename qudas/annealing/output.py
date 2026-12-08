@@ -82,10 +82,23 @@ class QdAnnealingOutput(QdOutputBase):
     """アニーリング系の計算結果を保持するアウトプットクラス。
 
     1 ブロックにつき 1 つの結果辞書を保持し、複数ブロック分を
-    `results` という大域辞書で管理する設計とする。
+    ``results`` という大域辞書で管理する。
+    ``QuData.output()`` の既定返り値でもある。
 
-    Example
-    -------
+    Notes
+    -----
+    ``results[block_label]`` で主に読むキー:
+
+    - ``solution`` … 変数割当 dict
+    - ``energy`` … 目的値 / エネルギー
+    - ``device`` … 実行プロバイダ名
+    - ``statistics`` … 付与される場合の統計
+
+    ``QdAnnealingExecutor.run`` / ``run_split`` の返り値もこのクラス。
+    ヘルパ: ``get_block_solution(label)``。
+
+    Examples
+    --------
     >>> results = {
     ...     "blockA": {
     ...         "solution": {"x0": 1, "x1": 0},
