@@ -43,6 +43,8 @@ v0.4 では次を分けて扱う方針です（実装は今後）。
 - **実行再現 Contract**: SDK・版・最適化器・seed・shots・環境を記録し、一致条件を明示すること
 
 同じ seed でも有限ショット最適化の最終値が一致しない場合、どの層の差かを追えるようにします。
+インストール時の Declared / Hazard / Verified の分け方は :doc:`install` と
+リポジトリの ``docs/compatibility/optional-sdk-versions.md`` を参照してください。
 
 対応しないこと（v0.4）
 ----------------------

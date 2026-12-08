@@ -20,6 +20,20 @@
 
 変換だけ使いたい場合も、現状の変換用依存は ``annealing`` extra に含まれます。
 
+Optional SDK の版
+-----------------
+
+相手 SDK の版は次の 3 層で扱います。全 SDK のパッチ版表はガイド前面に常設しません。
+
+- **Declared（正）:** リポジトリの ``pyproject.toml`` extras
+- **Hazard:** pip だけでは伝わらない衝突（下記 Amplify × Qiskit）
+- **Verified:** ``docs/compatibility/python-support-audit-v0328.md`` の代表環境
+
+方針の要約と Declared の一覧表は
+``docs/compatibility/optional-sdk-versions.md`` を参照してください。
+v0.4 では実行再現 Contract の一部として、結果側に SDK・版を記録する方針です
+（:doc:`roadmap_v04`）。
+
 Amplify を Qiskit と同じプロセスで使う場合は ``amplify<1.7`` を守ってください。
 Amplify 1.7.2 以降は、同一プロセスで Qiskit と併用するとネイティブ segfault することがあります。
 

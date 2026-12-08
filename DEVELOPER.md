@@ -9,6 +9,7 @@
 | How-to / 導入 / 使う・使わない | **Sphinx**（`sphinx_docs/source/`、特に `guides/`） |
 | API の短い呼び出し例 | **docstring Examples**（autodoc が表示） |
 | 版付き長文・相互運用の詳細 | `docs/guides/`・`docs/architecture/`（履歴・詳細） |
+| Optional SDK 版（Declared / Hazard / Verified） | 宣言レンジの正は `pyproject.toml`。方針は `docs/compatibility/optional-sdk-versions.md`、検証は `python-support-audit-*.md`（DEC-027） |
 | 価値評価の数値・実験 | `docs/evaluation/`（根拠。利用者向けには要約のみ） |
 
 導入の説明は評価と同じく「ハイブリッドアプリの開発・検証・移植・再利用」を正とし、

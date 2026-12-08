@@ -18,6 +18,8 @@ Qudas の説明は、用途ごとの短いガイドに分かれています。
      - :doc:`when_to_use` / :doc:`when_direct_sdk` / :doc:`positioning`
    * - インストールして動かしたい
      - :doc:`install` → :doc:`start_from_problem`
+   * - Optional SDK の版・既知の衝突
+     - :doc:`install` （Declared / Hazard / Verified。詳細は ``docs/compatibility/``）
    * - Problem を直接扱いたい（副線）
      - :doc:`../problem/index`
    * - Algorithm / SDK を切り替えたい

@@ -33,6 +33,8 @@
 
 ## Representative dependency versions
 
+表記の役割分担（Declared / Hazard / Verified）は [`optional-sdk-versions.md`](optional-sdk-versions.md) を参照。本節は **Verified**（実測の代表版）です。宣言レンジの正は `pyproject.toml`。
+
 ### Python 3.10 (`.qudas-v03-venv`, arm64)
 
 - numpy 2.2.6, scipy 1.15.3, qiskit 2.6.2, qiskit-aer 0.17.2
