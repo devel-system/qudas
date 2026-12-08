@@ -32,8 +32,9 @@ VQE サンプル
 
 変分量子固有値ソルバー（VQE）の流れを示すサンプルが追加されています。
 
-- ``examples/vqe/run_vqe.py``
-- ``examples/vqe/vqe_steps.py``
+- ``examples/legacy/vqe/run_vqe.py``
+- ``examples/legacy/vqe/vqe_steps.py``
+  （当時 ``examples/vqe/``。現行は legacy 配下）
 
 0.2.0 からの移行
 ----------------

@@ -1,4 +1,4 @@
-"""Pipeline 時代の VQE 長めデモ（3 階層 Application 本線外）。
+"""Pipeline 時代の VQE 長めデモ（examples/legacy/）。
 
 現行の VQE / VQEGroundState 入口は Sphinx と examples/README.md（L1/L2）を参照。
 """

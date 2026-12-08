@@ -428,7 +428,7 @@ print(solution, energy, device)
 **未サポート:** 公開 `transform` / `fit_transform`、および `set_params(step__param=...)` 形式のネスト解決
 
 3 階層本線の Pipeline / Model 交換は [`examples/showcase/enterprise_15_3layer_pipeline_exchange.py`](examples/showcase/enterprise_15_3layer_pipeline_exchange.py) と [`examples/README.md`](examples/README.md) を参照してください。  
-`examples/fmqa/`・`examples/vqe/`・`examples/qsvm-gate/` は Pipeline 時代の長めデモ（本線外）です。単体テストは [tests/test_pipeline.py](tests/test_pipeline.py)。実行結果への統計情報（`qudas.core.statistics`）は v0.2.1 で追加され、本版でも利用できます。
+Pipeline 時代の長めデモは [`examples/legacy/`](examples/legacy/)（`fmqa` / `vqe` / `qsvm-gate`）にあります。単体テストは [tests/test_pipeline.py](tests/test_pipeline.py)。実行結果への統計情報（`qudas.core.statistics`）は v0.2.1 で追加され、本版でも利用できます。
 
 ---
 

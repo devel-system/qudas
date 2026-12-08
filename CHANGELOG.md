@@ -17,7 +17,7 @@
 - 公開サンプルの情報設計と物理パスを整理:
   - `examples/README.md` … Sphinx を使い方の正、examples を実行同伴物とする地図（L1 Application 本線優先）
   - README / DEVELOPER の入口を Application 本線中心に更新
-  - `fmqa/`・`vqe/`・`qsvm-gate/` を 3 階層本線外の旧スタイルデモと明示
+  - 旧スタイルデモを `examples/legacy/` へ集約（`legacy/README.md`）
   - 旧パス → 新パス:
     - `maxcut_application_v032.py` → `maxcut_application.py`
     - `maxcut_unified_v031.py` → `maxcut_unified.py`
@@ -26,6 +26,10 @@
     - `examples/v03x/` → `examples/showcase/`
     - `run_v03x_samples.py` → `showcase/run_showcase.py`
     - `run_v0311_samples.py` → `showcase/run_showcase_batch.py`
+    - `maxcut_compare.py` → `legacy/maxcut_compare.py`
+    - `fmqa/` → `legacy/fmqa/`
+    - `vqe/` → `legacy/vqe/`
+    - `qsvm-gate/` → `legacy/qsvm-gate/`
 
 ### Removed
 - 追跡対象だった `sandbox/`（ローカル試行と公開デモが混在していた補助セット）。

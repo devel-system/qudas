@@ -1,4 +1,4 @@
-"""レガシー実験用 FMQA パイプライン（元 test/fmqa.py）。examples/fmqa/main.py とは別物。"""
+"""レガシー実験用 FMQA パイプライン（元 test/fmqa.py）。examples/legacy/fmqa/main.py とは別物。"""
 
 import os
 import numpy as np
