@@ -128,6 +128,19 @@ class QdComparisonResult:
     通常は ``qudas.api.compare_experiments`` 経由で得る。
     代表操作は ``best`` / ``summary_table``。
 
+    Attributes
+    ----------
+    results : list of QdExperimentResult
+        比較対象の実験結果。
+    default_metrics : list of MetricSpec
+        ``summary_table`` / ``visualize`` で metrics 省略時に使う指標。
+    problem_id : str or None
+        問題 ID（推定または明示）。
+    sense : str or None
+        目的の向き（``maximize`` / ``minimize`` など）。
+    metadata : dict
+        付加メタデータ。
+
     Examples
     --------
     >>> from qudas import metrics
@@ -198,6 +211,17 @@ class QdComparisonResult:
 
         - 欠損値（None）やエラー結果（status != "ok"）は 0 に変換せず順位末尾に分離する。
         - 最大化問題と最小化問題で評価方向を自動切替する。
+
+        Returns
+        -------
+        dict
+            主に読むキー:
+
+            - ``metric`` / ``validation``
+            - ``entries`` … 全 Result の値一覧
+            - ``ranked`` … 有効エントリ＋欠損/エラー（末尾）
+            - ``best`` … 最良エントリ（比較不能時は ``None``）
+            - ``valid_count`` / ``missing_or_error_count``
         """
         spec = resolve_metric(metric)
         validation = validate_metric_comparison(self.results, spec)
@@ -241,7 +265,12 @@ class QdComparisonResult:
     def best(
         self, metric: Union[str, MetricSpec] = "problem_objective"
     ) -> Optional[QdExperimentResult]:
-        """指定 Metric における最良 `QdExperimentResult` を返す（比較不能・全失敗時は None）。
+        """指定 Metric における最良 ``QdExperimentResult`` を返す。
+
+        Returns
+        -------
+        QdExperimentResult or None
+            最良結果。比較不能・全失敗時は ``None``。
 
         Examples
         --------
@@ -267,6 +296,12 @@ class QdComparisonResult:
 
         metrics を省略した場合は default_metrics
         (problem_objective / total_time / feasibility など) を使う。
+
+        Returns
+        -------
+        list of dict
+            各行は少なくとも ``algorithm`` / ``backend`` / ``status`` / ``sense`` と、
+            指定 Metric の ``metric_id`` 列を含む。
 
         Examples
         --------
@@ -388,7 +423,13 @@ class QdComparisonResult:
         save_path: Optional[Union[str, Path]] = None,
         figsize: Optional[Tuple[float, float]] = None,
     ) -> Any:
-        """比較結果を Metric ごとに可視化する（Matplotlib Figure を返却）。
+        """比較結果を Metric ごとに可視化する。
+
+        Returns
+        -------
+        matplotlib.figure.Figure or list or None
+            作成した Figure。``save_path`` 指定時は PNG も書き出す。
+            欠損・エラーは 0 埋めせず注記表示する。
 
         Examples
         --------

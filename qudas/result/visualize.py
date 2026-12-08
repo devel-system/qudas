@@ -48,14 +48,20 @@ def visualize_experiment_result(
     show: bool = True,
     save_path: Optional[Union[str, Path]] = None,
 ) -> Any:
-    """単一 `QdExperimentResult` を可視化する。
+    """単一 ``QdExperimentResult`` を可視化する。
 
     委譲の優先順位:
     1. エラー結果（status != "ok"）→ エラー状態のみを明示表示（分布は描かない）
-    2. `raw["gate_output"]` に測定カウントあり → `QdGateOutput.visualize()` へ委譲
-    3. `sampling_distribution` あり → `QdGateOutput` へ包んで `QdGateOutput.visualize()` へ委譲
-    4. `raw["annealing_output"]` にエネルギー情報あり → `QdAnnealingOutput.visualize()` へ委譲
+    2. ``raw["gate_output"]`` に測定カウントあり → ``QdGateOutput.visualize()`` へ委譲
+    3. ``sampling_distribution`` あり → ``QdGateOutput`` へ包んで可視化へ委譲
+    4. ``raw["annealing_output"]`` にエネルギー情報あり → ``QdAnnealingOutput.visualize()`` へ委譲
     5. それ以外（古典解などスカラーのみ）→ 実在するスカラー指標のみを共通サマリー描画
+
+    Returns
+    -------
+    matplotlib.figure.Figure or list or None
+        作成した Figure。``save_path`` 指定時は PNG も書き出す。
+        ``QdExperimentResult.visualize`` からも呼ばれる。
 
     Examples
     --------
@@ -347,10 +353,16 @@ def visualize_comparison(
     save_path: Optional[Union[str, Path]] = None,
     figsize: Optional[Tuple[float, float]] = None,
 ) -> Any:
-    """`QdComparisonResult` を Metric ごとに比較描画する。
+    """``QdComparisonResult`` を Metric ごとに比較描画する。
 
     - 欠損値（None）やエラー（status != "ok"）は 0 として描かず、注記（N/A / ERROR）で示す。
     - 数値 Metric は棒グラフ、真偽 Metric は Feasible / Infeasible ステータスバーで描画する。
+
+    Returns
+    -------
+    matplotlib.figure.Figure or list or None
+        作成した Figure。``save_path`` 指定時は PNG も書き出す。
+        ``QdComparisonResult.visualize`` からも呼ばれる。
 
     Examples
     --------

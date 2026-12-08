@@ -144,11 +144,16 @@ def compare_experiments(
     metrics: Optional[Sequence[Union[str, MetricSpec]]] = None,
     **common_params: Any,
 ) -> QdComparisonResult:
-    """複数 Algorithm を同一 Problem 上で実行し、型付き `QdComparisonResult` を返す。
+    """複数 Algorithm を同一 Problem 上で実行し、型付き ``QdComparisonResult`` を返す。
 
     ``algorithms`` にはクラスインスタンスと文字列 ID を混在できる。
     ``**common_params`` は各 Algorithm の ``run`` / Package 実行へ共通転送される。
     比較結果の操作は ``QdComparisonResult.best`` / ``summary_table`` を参照。
+
+    Returns
+    -------
+    QdComparisonResult
+        複数 Result の比較コンテナ。主に ``best`` / ``summary_table`` / ``visualize``。
 
     Examples
     --------

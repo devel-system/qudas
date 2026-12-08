@@ -674,7 +674,14 @@ def evaluate_metrics(
     result: QdExperimentResult,
     selected_metrics: Sequence[Union[str, MetricSpec]],
 ) -> Dict[str, Any]:
-    """単一 Result に対して指定された Metric 群を評価する。"""
+    """単一 Result に対して指定された Metric 群を評価する。
+
+    Returns
+    -------
+    dict
+        ``metric_id`` → 抽出値。未取得や非適用は ``None`` （0 埋めしない）。
+        ``QdExperimentResult.evaluate_metrics`` と同じ契約。
+    """
     out: Dict[str, Any] = {}
     for item in selected_metrics:
         spec = resolve_metric(item)

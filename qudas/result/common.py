@@ -257,6 +257,12 @@ class QdExperimentResult:
     def evaluate_metrics(self, selected_metrics: Any) -> Dict[str, Any]:
         """指定された Metric 群を本 Result から評価する。
 
+        Returns
+        -------
+        dict
+            ``metric_id`` → 抽出値。未取得や非適用は ``None`` （0 埋めしない）。
+            ``qudas.metrics.evaluate_metrics`` と同じ契約。
+
         Examples
         --------
         >>> from qudas import metrics
@@ -277,6 +283,12 @@ class QdExperimentResult:
         save_path: Optional[Union[str, Path]] = None,
     ) -> Any:
         """結果データに応じた可視化を行う（既存 Gate / Annealing visualize へ優先委譲）。
+
+        Returns
+        -------
+        matplotlib.figure.Figure or list or None
+            作成した Figure（内容に応じて list / None もありうる）。
+            ``save_path`` 指定時は PNG も書き出す。
 
         Examples
         --------
