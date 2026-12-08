@@ -408,7 +408,9 @@ class QdPipeline(QdBaseEstimator):
             y (Any): ターゲットデータ。
 
         Returns:
-            Dict[str, Any]: 各ステップの最適化結果。
+            Dict[str, Any]: ステップ名 → そのステップの最適化結果。
+            Algorithm ステップでは多くの場合 ``QdExperimentResult``。
+            実行後は ``get_results()`` でも同じ辞書を参照できる。
 
         Raises:
             RuntimeError: 最後のステップに optimize メソッドがない場合。
@@ -651,10 +653,11 @@ class QdPipeline(QdBaseEstimator):
 
     def get_results(self) -> Dict[str, Any]:
         """
-        最適化結果を取得する。
+        直近の ``optimize`` 結果を取得する。
 
         Returns:
-            Dict[str, Any]: 各ステップごとの最適化結果。
+            Dict[str, Any]: ステップ名 → 結果（``optimize`` の返り値と同じ契約）。
+            キー一覧は ``list(pipe.get_results())`` で得られる。
         """
         return self.results
 

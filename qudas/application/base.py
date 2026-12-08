@@ -399,6 +399,12 @@ class ApplicationAdapter(ABC):
     ) -> Any:
         """3階層 (Application Encode → Algorithm Solve → Application Decode) の
         型付き ``QdPipelineModel`` を生成する（シリアライズ・復元可能、秘密情報なし）。
+
+        Returns
+        -------
+        QdPipelineModel
+            ``model.run(app_input)`` で Application Output dict を返す実行可能な仕様。
+            主キーは本 Adapter の ``output_schema`` / ``execute`` Returns を参照。
         """
         from qudas.algorithms.base import QdAlgorithm
         from qudas.pipeline.algorithm_adapter import AlgorithmStepAdapter

@@ -963,7 +963,16 @@ class QdPipelineModel:
         *,
         parallel_workers: int = 0,
     ) -> Any:
-        """materialize して fit/optimize/predict を実行。
+        """materialize して fit/optimize/predict を実行する。
+
+        Returns
+        -------
+        Any
+            最終ノードの出力。3階層 Application Pipeline
+            （encode → solve → decode）では Application Output dict
+            （主キーは各 Adapter の ``output_schema`` / ``execute`` Returns）。
+            Algorithm のみの列では ``QdExperimentResult`` や step 結果 dict などになりうる。
+            ``mode="fit"`` のときは実行時オーケストレータ自身を返す場合がある。
 
         Examples
         --------
@@ -1085,6 +1094,18 @@ class QdPipelineModel:
             比較基準。省略時は試行間比較のみ。
         trials :
             再実行回数（1 以上）。
+
+        Returns
+        -------
+        dict
+            再現性レポート。主に読むキー:
+
+            - ``reproducibility`` … ``exact`` / ``numerical`` / ``statistical`` /
+              ``unreproducible`` / ``unverified``
+            - ``reproduced`` … 再現できたか
+            - ``environment_compatibility`` … 環境・依存の互換性
+            - ``trials_executed`` … 実際に走らせた回数
+            - ``reason`` / ``failure`` … 未検証・失敗時の理由（ある場合）
 
         Examples
         --------

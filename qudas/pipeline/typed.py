@@ -1197,6 +1197,15 @@ class TypedPipeline:
         mode: str = "optimize",
         parallel_workers: int = 0,
     ) -> Any:
+        """検証後に Advanced Runtime へ委譲して実行する。
+
+        Returns
+        -------
+        Any
+            最終ノードの出力。``QdPipelineModel.run`` と同じ契約。
+            3階層 Application Pipeline では Application Output dict
+            （主キーは各 Adapter の ``output_schema`` / ``execute`` Returns）。
+        """
         self.assert_valid()
         from .runtime import AdvancedPipelineRuntime
 
