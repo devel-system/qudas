@@ -34,6 +34,18 @@ def solve(
 ) -> QdExperimentResult:
     """問題を指定 Algorithm（クラスインスタンスまたは文字列 ID）で解く。
 
+    Returns
+    -------
+    QdExperimentResult
+        共通実験結果（``QdAlgorithm.run`` と同じ契約）。主に読む属性:
+
+        - ``status`` / ``problem_objective`` / ``solution``
+        - ``feasibility`` / ``timing`` / ``resources``
+        - ``algorithm`` / ``backend``
+
+        ``solution`` の形は Algorithm 依存（各 Algorithm クラス docstring 参照）。
+        フィールドの正本は ``QdExperimentResult``。
+
     Examples
     --------
     >>> from qudas.api import solve
@@ -63,6 +75,12 @@ def solve_many(
     """複数 Algorithm（クラスインスタンスまたは文字列 ID）で解き、Result リストを返す。
 
     個別失敗は例外にせず ``status="error"`` の Result として残す。
+
+    Returns
+    -------
+    list of QdExperimentResult
+        各要素は ``solve`` / ``QdAlgorithm.run`` と同じ契約。
+        失敗した要素もリストに残り、``status="error"`` になる。
 
     Examples
     --------

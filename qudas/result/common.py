@@ -72,6 +72,45 @@ class QdExperimentResult:
     通常は ``qudas.api.solve`` / ``compare_experiments`` 経由で得る。
     Metrics 評価は ``evaluate_metrics``、永続化は ``save`` / ``load``。
 
+    Attributes
+    ----------
+    status : str
+        実行状態（成功時は ``"ok"``）。
+    message : str
+        補足メッセージ。
+    problem_objective : float or None
+        Problem 固有の再評価目的値（比較の主指標に使う）。
+    minimized_energy : float or None
+        QUBO 等の最小化エネルギー（``problem_objective`` と混同しない）。
+    sense : str
+        目的の向き（``"maximize"`` / ``"minimize"`` / ``"estimate"`` など）。
+    solution : Any
+        解ペイロード。形は Algorithm・Problem 依存（各 Algorithm クラス docstring 参照）。
+    feasibility : bool or None
+        実行可能性。
+    objective_value : float or None
+        生の目的値（方式依存。横断比較は ``problem_objective`` を優先）。
+    sampling_distribution : dict or None
+        サンプリング分布（ショット計測時など）。
+    timing : TimingBreakdown
+        実行時間の分解。
+    resources : ResourceInfo
+        量子ビット数・ショット数などの資源情報。
+    algorithm : str or None
+        Algorithm ID。
+    backend : str or None
+        実行 backend ラベル。
+    parameters : dict
+        実行時パラメータ。
+    random_seed : int or None
+        乱数シード。
+    provenance : dict
+        変換経路・検証情報などの由来。
+    raw : dict
+        Algorithm 固有の追加詳細（収束履歴など）。
+    version : str
+        Result スキーマ版。
+
     Examples
     --------
     >>> import tempfile

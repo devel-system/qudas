@@ -24,6 +24,11 @@ from .base import (
 class ClassicalExact(QdAlgorithm):
     """小規模バイナリ問題向けの古典全探索アルゴリズム（`classical.exact`）。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` は変数名 → 0/1 の割当 dict
+    （例: ``{'x0': 1, 'x1': 0, ...}``）。目的値は ``problem_objective``。
+
     Examples
     --------
     >>> from qudas.algorithms import ClassicalExact
@@ -61,6 +66,11 @@ class ClassicalExact(QdAlgorithm):
 @register_algorithm_class
 class DimodExact(QdAlgorithm):
     """dimod ExactSolver を用いた QUBO 厳密アニーリングアルゴリズム（`annealing.dimod_exact`）。
+
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` は変数名 → 0/1 の割当 dict。
+    目的値は ``problem_objective`` （QUBO エネルギーは ``minimized_energy``）。
 
     Examples
     --------
@@ -124,12 +134,17 @@ class QAOA(QdAlgorithm):
     optimizer : str, default="finite_diff"
         古典最適化器（``"finite_diff"``, ``"cobyla"``, ``"powell"``, ``"nelder-mead"``, ``"spsa"``）。
     init_params : Sequence[float] | None, default=None
-        初期パラメータ ``[gamma_0..gamma_{p-1}, beta_0..beta_{p-1}]``（長さ ``2*p``）。
+        初期パラメータ ``[gamma_0..gamma_{p-1}, beta_0..beta_{p-1}]`` （長さ ``2*p``）。
     problem_scope : str, default="maxcut"
         対象問題の互換範囲（``"maxcut"`` 既定、または ``"general_qubo"`` で
         小規模 Knapsack / TSP / BinaryOptimization も許可）。
     max_qubits : int, default=12
         シミュレーションを許可する最大量子ビット数（既定 12）。
+
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` は変数名 → 0/1 の割当 dict。
+    収束履歴などは ``raw``。目的値は ``problem_objective``。
 
     Examples
     --------
@@ -366,6 +381,11 @@ class SimulatedAnnealing(QdAlgorithm):
         逆温度範囲 ``(beta_min, beta_max)``。未指定時は neal の自動スケジュールを使用。
     seed : int | None, default=None
         乱数シード（0 以上の整数または None）。
+
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` は変数名 → 0/1 の割当 dict。
+    目的値は ``problem_objective`` （QUBO エネルギーは ``minimized_energy``）。
 
     Examples
     --------

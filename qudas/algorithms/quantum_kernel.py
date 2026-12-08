@@ -491,6 +491,14 @@ def run_quantum_kernel(
 class QuantumKernel(QdAlgorithm):
     """Fidelity 量子カーネル計算アルゴリズム（``quantum_kernel.qiskit``）。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` で主に読むキー:
+
+    - ``kernel_matrix`` / ``test_kernel_matrix``
+    - ``diagnostics`` （例: ``shape`` / ``is_psd``）
+    - ``classical_comparison`` / ``train_sample_ids`` / ``test_sample_ids``
+
     Examples
     --------
     >>> from qudas.algorithms import QuantumKernel  # doctest: +SKIP

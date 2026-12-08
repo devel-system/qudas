@@ -984,6 +984,13 @@ class AmplitudeAmplification(QdAlgorithm):
     ``P_k = sin^2((2k + 1) * theta)`` で解の存在確率を増幅する。
     ``iterations=None`` では解数 M が既知であることを利用して最適 k を自動選択する。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` で主に読むキー:
+
+    - ``found`` / ``candidate_bitstring`` / ``candidate_bits``
+    - ``success_probability`` / ``iterations`` / ``optimal_iterations``
+
     Examples
     --------
     >>> from qudas.algorithms import AmplitudeAmplification  # doctest: +SKIP

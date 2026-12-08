@@ -1049,6 +1049,14 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
     信頼列と distinct-k エポック Bonferroni 配分により、同一 k の適応的プーリングや
     早期停止を含めて有限標本での全体同時被覆率 ``>= confidence`` を保証する。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` で主に読むキー:
+
+    - ``estimated_probability`` / ``confidence_interval`` / ``estimation_error_bound``
+    - ``exact_probability`` / ``target_epsilon_achieved`` / ``exact_within_ci``
+    - ``estimated_expected_value`` （payoff がある場合）
+
     Examples
     --------
     >>> from qudas.algorithms import IterativeAmplitudeEstimation  # doctest: +SKIP

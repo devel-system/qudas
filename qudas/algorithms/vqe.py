@@ -530,6 +530,16 @@ class VQE(QdAlgorithm):
     ``HamiltonianProblem`` を受け取り、Ansatz 回路と古典最適化器による
     量子・古典ハイブリッド反復で基底状態エネルギーを推定する。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` で主に読むキー:
+
+    - ``ground_energy`` / ``optimal_parameters``
+    - ``exact_ground_energy`` / ``gap_to_exact`` （参照可能な場合）
+    - ``global_optimality_guaranteed``
+
+    推定エネルギーは ``problem_objective`` にも入る。
+
     Examples
     --------
     >>> from qudas.algorithms import VQE  # doctest: +SKIP

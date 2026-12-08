@@ -346,10 +346,23 @@ class QdAlgorithm:
 
     # ---- 実行（既存 AlgorithmPackage / Runner を再利用） ----------------
     def run(self, problem: Any, **overrides: Any) -> QdExperimentResult:
-        """問題に対して Algorithm を実行し、`QdExperimentResult` を返す。
+        """問題に対して Algorithm を実行し、``QdExperimentResult`` を返す。
 
-        Runner のロジックは再実装せず、既存の `AlgorithmPackage.run()` を経由する。
+        Runner のロジックは再実装せず、既存の ``AlgorithmPackage.run()`` を経由する。
         実行状態は自身に保持しないため、別 Problem へ安全に再利用できる。
+
+        Returns
+        -------
+        QdExperimentResult
+            共通実験結果。主に読む属性:
+
+            - ``status`` / ``message``
+            - ``problem_objective`` / ``minimized_energy`` / ``sense``
+            - ``solution`` … Algorithm・Problem 依存（各クラス docstring 参照）
+            - ``feasibility`` / ``timing`` / ``resources``
+            - ``algorithm`` / ``backend`` / ``parameters``
+
+            フィールドの正本は ``QdExperimentResult``。``qudas.api.solve`` も同じ契約。
         """
         self.io_contract.assert_valid_input(problem, context=self.algorithm_id)
         merged = self.get_parameters()

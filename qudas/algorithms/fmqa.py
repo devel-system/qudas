@@ -505,6 +505,15 @@ class FMQA(QdAlgorithm):
     初期データセット → FM 学習 → QUBO (定数項保存) 構築 → アニーリング/サンプリング →
     ブラックボックス評価 → データセット更新 を反復実行する。
 
+    Notes
+    -----
+    ``run`` は ``QdExperimentResult`` を返す。``solution`` で主に読むキー:
+
+    - ``best_binary`` / ``best_assignment`` / ``selected_variables``
+    - ``best_objective`` / ``num_evaluations`` / ``stop_reason``
+
+    目的値は ``problem_objective``。
+
     Examples
     --------
     ``sampler="random_search"`` はコア依存だけで動く。アニーリング sampler は dimod/neal が必要。
