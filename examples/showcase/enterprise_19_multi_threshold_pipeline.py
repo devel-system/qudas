@@ -2,7 +2,7 @@
 
 実行例::
 
-    python examples/v03x/enterprise_19_multi_threshold_pipeline.py
+    python examples/showcase/enterprise_19_multi_threshold_pipeline.py
 """
 
 from __future__ import annotations

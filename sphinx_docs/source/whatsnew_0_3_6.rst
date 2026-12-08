@@ -10,7 +10,8 @@ Benchmark の信頼性を上げ、コア環境と受け入れテストを確認�
 
 - Benchmark で ``NaN`` / ``Inf`` を除外。環境、制約モード、``random_seed`` の食い違いを警告
 - ``KnapsackProblem`` のサイズを自動推論
-- 企業価値の比較サンプル ``examples/benchmark_value_comparison_v036.py``
+- 企業価値の比較サンプル ``examples/evaluation/benchmark_value_overhead.py``
+  （当時 ``examples/benchmark_value_comparison_v036.py``）
 - 3 階層の受け入れテスト ``tests/e2e/test_v036_acceptance_e2e.py``
 
 確認

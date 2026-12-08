@@ -2,7 +2,7 @@
 
 実行例::
 
-    python examples/v03x/enterprise_20_var_cvar_certified.py
+    python examples/showcase/enterprise_20_var_cvar_certified.py
 """
 
 from __future__ import annotations

@@ -12,7 +12,8 @@ Qudas 0.3.16 の変更点
 - Bonferroni の配分を ``simultaneous_coverage`` に記録
 - shots やオラクル回数と、状態準備の回路生成コストを分けて集計。一部失敗を成功として扱わない
 - ``gate`` / ``pennylane`` に IQAE 用の ``scipy`` を追加。``ml`` / ``benchmark`` / ``transform`` の extra を追加
-- サンプル ``examples/v03x/enterprise_19_multi_threshold_pipeline.py``
+- サンプル ``examples/showcase/enterprise_19_multi_threshold_pipeline.py``
+  （当時パス ``examples/v03x/``）
 
 互換性
 ------

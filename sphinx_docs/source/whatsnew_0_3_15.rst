@@ -10,7 +10,8 @@ Qudas 0.3.15 の変更点
 
 - ``threshold_exceedance`` と ``multi_threshold`` を追加。古典の厳密値、Monte Carlo、IQAE の信頼区間を併記
 - Grover （``aa.grover``、``search.boolean_feasibility``）を追加。Qiskit / PennyLane、成功確率の検証、Pipeline 保存に対応
-- サンプル ``examples/v03x/enterprise_17_*.py``、``enterprise_18_*.py`` を追加
+- サンプル ``examples/showcase/enterprise_17_*.py``、``enterprise_18_*.py`` を追加
+  （当時パス ``examples/v03x/``。現行は ``showcase/``）
   （当時併記していた ``sandbox/research_08_*.py`` は後に削除。公開サンプルの正は ``examples/``）
 
 既知の制限

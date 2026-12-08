@@ -111,7 +111,8 @@ pytest tests/test_annealing_output_amplify.py
 | 正の契約（推奨） | `tests/qudata/test_qudata_*.py`、`tests/test_*.py` | facade / Executor / Pipeline |
 | レガシー互換 | `tests/qudata/legacy/` | Deprecated `QuDataInput`/`Output`。`pytest -m legacy` |
 | 手動スモーク | `examples/manual/` | pytest 対象外 |
-| 公開サンプル | `examples/`（特に `examples/v03x/`） | 利用者向けの正。配布同梱 |
+| 公開サンプル | `examples/` | **実行デモの正**（地図は `examples/README.md`）。必読は Application 本線、網羅は `showcase/`。配布同梱 |
+| 学習・説明 | Sphinx `sphinx_docs/source/guides/` | **使い方の正**。examples は同伴の実行物であり第三教程ではない |
 | ローカル試行 | `scratch/`（gitignore） | 個人用のみ。コミットしない |
 | E2E | `tests/e2e/` | Model 交換・ハイブリッド再実行・Problem 再利用など |
 

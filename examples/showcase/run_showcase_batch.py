@@ -1,4 +1,4 @@
-"""v0.3.x 新規企業・研究サンプル一括実行ランナー。"""
+"""ショーケース（kernel / IQAE / FMQA / Pipeline 交換セット）一括実行ランナー。"""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ import sys
 from pathlib import Path
 
 SCRIPTS = [
-    "enterprise_05_qae_risk_estimation.py",
-    "enterprise_06_quantum_kernel_clustering.py",
-    "enterprise_07_vqe_ground_state.py",
-    "enterprise_08_fmqa_blackbox_optimization.py",
-    "enterprise_09_gate_sdk_portability.py",
-    "research_05_gate_hybrid_scientific_audit.py",
+    "enterprise_10_quantum_kernel_classification.py",
+    "enterprise_11_classification_sdk_portability.py",
+    "enterprise_12_iqae_qiskit_vs_pennylane.py",
+    "enterprise_13_fmqa_feature_selection.py",
+    "enterprise_14_fmqa_design_optimization.py",
+    "enterprise_15_3layer_pipeline_exchange.py",
 ]
 
 
@@ -29,7 +29,7 @@ def main() -> int:
     if failed:
         print(f"FAILED: {failed}")
         return 1
-    print(f"ALL {len(SCRIPTS)} v0.3.x SHOWCASE SAMPLES PASSED.")
+    print(f"ALL {len(SCRIPTS)} SHOWCASE BATCH SAMPLES PASSED.")
     return 0
 
 

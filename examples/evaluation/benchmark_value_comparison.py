@@ -1,4 +1,4 @@
-"""Qudas v0.3.3 企業価値・移植性評価サンプル: Qudas 未使用 vs Qudas 利用の比較。
+"""企業価値・移植性評価サンプル: Qudas 未使用 vs Qudas 利用の比較。
 
 目的:
 - 同一の MaxCut / Knapsack タスクを「Qudas 未使用（SDK 直書き）」と「Qudas 利用（3階層 I/O）」で実装し、

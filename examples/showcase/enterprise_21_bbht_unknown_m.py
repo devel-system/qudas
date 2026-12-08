@@ -2,7 +2,7 @@
 
 実行例::
 
-    python examples/v03x/enterprise_21_bbht_unknown_m.py
+    python examples/showcase/enterprise_21_bbht_unknown_m.py
 """
 
 from __future__ import annotations

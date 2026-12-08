@@ -1,3 +1,5 @@
+# 本ファイルは Pipeline 時代の長めデモ（3 階層 Application 本線外）。
+# 現行の入口は Sphinx guides / examples/README.md（L1）を参照。
 # qudas & pipline
 from qudas.pipeline import Pipeline
 from torch_fmqa import TorchFMQA

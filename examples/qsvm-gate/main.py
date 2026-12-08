@@ -1,3 +1,5 @@
+# 本ファイルはゲート上のカーネル SVM 実験ノート（3 階層 Application 本線外）。
+# 現行の QuantumKernel Application 入口は Sphinx / examples/README.md を参照。
 # 参考URL
 # https://zenn.dev/derwind/articles/dwd-qsvm-qiskit
 

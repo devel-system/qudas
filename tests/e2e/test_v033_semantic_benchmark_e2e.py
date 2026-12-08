@@ -520,8 +520,13 @@ def test_e2e_e_benchmark_reliability_and_enterprise_value_sample(tmp_path):
     assert scaling["sizes"] == [3, 4]
 
     # Checkpoint 7: 企業価値比較サンプルスクリプトの実行検証
-    example_path = Path(__file__).resolve().parents[2] / "examples" / "benchmark_value_comparison_v033.py"
-    spec = importlib.util.spec_from_file_location("benchmark_value_comparison_v033", example_path)
+    example_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "evaluation"
+        / "benchmark_value_comparison.py"
+    )
+    spec = importlib.util.spec_from_file_location("benchmark_value_comparison", example_path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)

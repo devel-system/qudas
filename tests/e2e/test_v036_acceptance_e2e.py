@@ -286,8 +286,13 @@ def test_d9_hybrid_iterative_vqe_and_fmqa_like_pipelines():
 
 def test_d10_enterprise_value_measurability():
     """D10 (開発工数・コード変更量・移植性・契約検出の検証可能性)."""
-    ex_path = Path(__file__).resolve().parents[2] / "examples" / "benchmark_value_comparison_v036.py"
-    spec = importlib.util.spec_from_file_location("benchmark_value_comparison_v036", ex_path)
+    ex_path = (
+        Path(__file__).resolve().parents[2]
+        / "examples"
+        / "evaluation"
+        / "benchmark_value_overhead.py"
+    )
+    spec = importlib.util.spec_from_file_location("benchmark_value_overhead", ex_path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)

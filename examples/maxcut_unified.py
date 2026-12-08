@@ -1,8 +1,10 @@
-"""Qudas v0.3.1 統合 API サンプル（MaxCut）。
+"""統合 API サンプル（MaxCut）— 比較・Metrics・Pipeline 保存の実行例。
 
 Algorithm クラス API・単独実行・再利用・compare_experiments・Metrics・
 QdPipeline 組み込み・Pipeline Model 保存復元・Visualization を一通り実行します。
 有料 QPU は使用しません。
+
+本線の第一例は Application 側（maxcut_application.py）。地図は examples/README.md。
 """
 
 from __future__ import annotations

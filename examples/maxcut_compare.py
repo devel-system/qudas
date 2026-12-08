@@ -1,6 +1,8 @@
-"""MaxCut を Classical / Annealing / QAOA で解き、結果を比較するサンプル。
+"""MaxCut を Classical / Annealing / QAOA で解き、結果を比較する最小例（副線）。
 
-動作確認済みの最小例。有料 QPU は使用しません。
+文字列 ID / AlgorithmPackage 寄りの旧 API スタイル。入門の第一選択にはしません。
+本線は maxcut_application.py（Application）と examples/README.md を参照。
+有料 QPU は使用しません。
 """
 
 from __future__ import annotations

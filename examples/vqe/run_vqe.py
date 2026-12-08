@@ -1,3 +1,7 @@
+"""Pipeline 時代の VQE 長めデモ（3 階層 Application 本線外）。
+
+現行の VQE / VQEGroundState 入口は Sphinx と examples/README.md（L1/L2）を参照。
+"""
 import numpy as np
 from qudas.pipeline.pipeline import QdPipeline
 from qudas.pipeline.converter import ArtifactConverterRegistry

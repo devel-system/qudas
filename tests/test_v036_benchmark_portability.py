@@ -250,8 +250,13 @@ def test_c2_and_c4_measurement_script_v036():
     pytest.importorskip("dimod")
     pytest.importorskip("neal")
     pytest.importorskip("qiskit_aer")
-    ex_path = Path(__file__).resolve().parents[1] / "examples" / "benchmark_value_comparison_v036.py"
-    spec = importlib.util.spec_from_file_location("benchmark_value_comparison_v036", ex_path)
+    ex_path = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "evaluation"
+        / "benchmark_value_overhead.py"
+    )
+    spec = importlib.util.spec_from_file_location("benchmark_value_overhead", ex_path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)

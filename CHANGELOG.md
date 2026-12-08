@@ -13,9 +13,23 @@
 
 ## [Unreleased]
 
+### Changed
+- 公開サンプルの情報設計と物理パスを整理:
+  - `examples/README.md` … Sphinx を使い方の正、examples を実行同伴物とする地図（L1 Application 本線優先）
+  - README / DEVELOPER の入口を Application 本線中心に更新
+  - `fmqa/`・`vqe/`・`qsvm-gate/` を 3 階層本線外の旧スタイルデモと明示
+  - 旧パス → 新パス:
+    - `maxcut_application_v032.py` → `maxcut_application.py`
+    - `maxcut_unified_v031.py` → `maxcut_unified.py`
+    - `benchmark_value_comparison_v033.py` → `evaluation/benchmark_value_comparison.py`
+    - `benchmark_value_comparison_v036.py` → `evaluation/benchmark_value_overhead.py`
+    - `examples/v03x/` → `examples/showcase/`
+    - `run_v03x_samples.py` → `showcase/run_showcase.py`
+    - `run_v0311_samples.py` → `showcase/run_showcase_batch.py`
+
 ### Removed
 - 追跡対象だった `sandbox/`（ローカル試行と公開デモが混在していた補助セット）。
-  公開サンプルの正は `examples/`（特に `examples/v03x/`）。
+  実行デモの正は `examples/`（地図は `examples/README.md`。網羅ショーケースは `examples/showcase/`）。
   ローカル試行は gitignore 対象の `scratch/` を使用する。
 
 ---

@@ -11,6 +11,7 @@ Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッ�
 |------|--------------------|
 | 利用者向けの使い方・導入 | **Sphinx**（[`sphinx_docs/source/`](sphinx_docs/source/)、ビルド後は [`docs/latest/`](docs/latest/)） |
 | API の短い例 | docstring `Examples` |
+| 実行サンプルの優先順位 | [`examples/README.md`](examples/README.md)（本線は Application） |
 | 版付き詳細・相互運用 | [`docs/guides/`](docs/guides/)、[`docs/architecture/`](docs/architecture/) |
 | 価値評価の数値・実験 | [`docs/evaluation/`](docs/evaluation/) |
 
@@ -44,6 +45,8 @@ adapter = MaxCutNetworkPartitionAdapter()
 print(adapter.execute(app_input, ClassicalExact())["cut_value"])
 print(adapter.execute(app_input, DimodExact())["cut_value"])  # needs qudas[annealing]
 ```
+
+同じ流れの実行スクリプト: [`examples/maxcut_application.py`](examples/maxcut_application.py)（優先順位は [`examples/README.md`](examples/README.md)）
 
 ### 評価で確認できたこと（注意つき）
 
@@ -165,7 +168,9 @@ pipe_result = pipeline.optimize(problem)["solver"]
 print(pipe_result.problem_objective)
 ```
 
-サンプル: [`examples/maxcut_unified_v031.py`](examples/maxcut_unified_v031.py) / 3階層 Application サンプル: [`examples/maxcut_application_v032.py`](examples/maxcut_application_v032.py) / 企業価値・比較評価サンプル: [`examples/benchmark_value_comparison_v033.py`](examples/benchmark_value_comparison_v033.py) / 従来比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py) / ガイド: [`docs/guides/v0.3.3-semantic-benchmark.md`](docs/guides/v0.3.3-semantic-benchmark.md), [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md), [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md)
+実行サンプル（本線）: [`examples/maxcut_application.py`](examples/maxcut_application.py)（Application・第一） / [`examples/maxcut_unified.py`](examples/maxcut_unified.py)（比較・Pipeline） / SDK 移植・Model 交換は [`examples/showcase/`](examples/showcase/)  
+地図・優先順位: [`examples/README.md`](examples/README.md)  
+使い方の説明は Sphinx ガイドを優先。短縮実行ガイド: [`docs/guides/v0.3.27-user-guides.md`](docs/guides/v0.3.27-user-guides.md)
 
 #### 1-3-1. QuData の生成
 ```python
@@ -422,7 +427,8 @@ print(solution, energy, device)
 **サポートする主な操作:** `fit` / `optimize` / `predict` / `get_results` / `get_models` / `set_context`  
 **未サポート:** 公開 `transform` / `fit_transform`、および `set_params(step__param=...)` 形式のネスト解決
 
-具体例は [examples/fmqa/main.py](examples/fmqa/main.py)、[examples/vqe/run_vqe.py](examples/vqe/run_vqe.py)、[examples/qsvm-gate/main.py](examples/qsvm-gate/main.py) および [tests/test_pipeline.py](tests/test_pipeline.py) を参照してください。実行結果への統計情報（`qudas.core.statistics`）は v0.2.1 で追加され、本版でも利用できます。
+3 階層本線の Pipeline / Model 交換は [`examples/showcase/enterprise_15_3layer_pipeline_exchange.py`](examples/showcase/enterprise_15_3layer_pipeline_exchange.py) と [`examples/README.md`](examples/README.md) を参照してください。  
+`examples/fmqa/`・`examples/vqe/`・`examples/qsvm-gate/` は Pipeline 時代の長めデモ（本線外）です。単体テストは [tests/test_pipeline.py](tests/test_pipeline.py)。実行結果への統計情報（`qudas.core.statistics`）は v0.2.1 で追加され、本版でも利用できます。
 
 ---
 
@@ -440,6 +446,6 @@ print(solution, energy, device)
 
 ## テストコード
 
-自動テストは `tests/` にあります。`qudata`・ゲート・アニーリング・パイプラインごとにモジュールを分けています。手動で動作確認するスクリプトは `examples/manual/` を参照してください。
+自動テストは `tests/` にあります。`qudata`・ゲート・アニーリング・パイプラインごとにモジュールを分けています。公開サンプルの地図は [`examples/README.md`](examples/README.md)、手動スモークは `examples/manual/` を参照してください。
 
 実行方法は `DEVELOPER.md` の「テスト」節を参照してください。

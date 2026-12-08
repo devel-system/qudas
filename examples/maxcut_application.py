@@ -1,8 +1,10 @@
-"""Qudas v0.3.2 3階層 Typed Pipeline / Application I/O サンプル（MaxCut ネットワーク分割）。
+"""3階層 Application I/O サンプル（MaxCut ネットワーク分割）— 本線の第一実行例。
 
 Application Input -> MaxCutProblem -> ClassicalExact / DimodExact / QAOA ->
 Application Output までの 3階層接続、契約検証、Pipeline Model JSON 保存・復元・
 再実行、および Metrics / Visualization を一通り確認できます。
+
+地図は examples/README.md。
 """
 
 from __future__ import annotations
