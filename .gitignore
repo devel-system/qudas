@@ -168,6 +168,9 @@ cython_debug/
 # local scratch benchmarks (docs/benchmarks は追跡する)
 /benchmarks/
 
+# local-only trial scripts / artifacts (never publish)
+/scratch/
+
 # IDE / agent local workspace (never publish)
 .cursor/
 

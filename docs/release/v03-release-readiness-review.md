@@ -26,7 +26,7 @@ sdist から生成 HTML 履歴を除外し、Wheel / sdist 再ビルド / クリ
 | sdist → rebuild wheel → clean install | PASS |
 | packaging hygiene | PASS |
 | pip check (3.10–3.12, 3.8/3.9 core) | No broken requirements |
-| sandbox 15 | **15/15 OK** |
+| sandbox 15 | 当時 **15/15 OK**（`sandbox/` は後に削除。公開サンプル正本は `examples/v03x/`） |
 | examples v03x showcase | PASS |
 | enterprise_28 | PASS |
 

@@ -8,7 +8,8 @@ IQAE の監査と、SVM の確率校正を更新。3 階層の入出力契約は
 変更
 ----
 
-- sandbox の IQAE 監査を、既定の ``ci_method="martingale_cs"`` に合わせた
+- IQAE 監査サンプルを、既定の ``ci_method="martingale_cs"`` に合わせた
+  （当時の検証用 ``sandbox/`` スクリプトは後に削除。公開サンプルの正は ``examples/``）
 - ``SVC(probability=True)`` をやめ、``CalibratedClassifierCV`` （sigmoid、``ensemble=False``）に移行
 - ラベルの意味は維持。校正できない小標本では確率を作らず拒否
 

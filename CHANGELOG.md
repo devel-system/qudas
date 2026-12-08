@@ -13,7 +13,10 @@
 
 ## [Unreleased]
 
-（なし）
+### Removed
+- 追跡対象だった `sandbox/`（ローカル試行と公開デモが混在していた補助セット）。
+  公開サンプルの正は `examples/`（特に `examples/v03x/`）。
+  ローカル試行は gitignore 対象の `scratch/` を使用する。
 
 ---
 
@@ -206,13 +209,14 @@
 - **Grover / Amplitude Amplification** (`aa.grover`, `search.boolean_feasibility`):
   - 宣言的 Oracle、Qiskit/PennyLane、解析的成功確率検証、Pipeline/Catalog 統合
   - Oracle 構築の古典全列挙コストを明示し、量子優位性は主張しない
-- **サンプル / ドキュメント**: `examples/v03x/enterprise_17_*.py`, `enterprise_18_*.py`, `sandbox/research_08_*.py`, Sphinx whatsnew 0.3.15
+- **サンプル / ドキュメント**: `examples/v03x/enterprise_17_*.py`, `enterprise_18_*.py`, Sphinx whatsnew 0.3.15
+  （当時併記の `sandbox/research_08_*.py` は後に削除。公開サンプルの正は `examples/`）
 
 ---
 
 ## [0.3.14] - 2026-12-02 (local checkpoint, unpublished)
 ### Fixed / Hardened
-- **sandbox IQAE 監査仕様の追従** (`sandbox/research_07_iqae_backend_parity_and_audit.py`):
+- **IQAE 監査サンプルの仕様追従**（当時の `sandbox/research_07_*.py`。後に `sandbox/` 削除）:
   - v0.3.12 既定の Beta-Binomial Martingale CS 監査フィールド（`ci_method`, `alpha_per_epoch`, `epoch_budget`, `overall_coverage_guaranteed`）へ移行し、レガシー Clopper-Pearson 前提のアサーションを除去
 - **SVM 確率校正の将来互換移行** (`qudas.application.classification`):
   - `SVC(probability=True)` を `CalibratedClassifierCV(..., method="sigmoid", ensemble=False)` へ置換
