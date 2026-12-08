@@ -27,6 +27,7 @@ import qudas.qudata.qudata as qudata
 import qudas.result.benchmark as benchmark_mod
 import qudas.result.common as result_common
 import qudas.result.compare as compare_mod
+import qudas.result.visualize as visualize_mod
 
 
 def _assert_doctest(module) -> None:
@@ -101,6 +102,10 @@ def test_benchmark_result_docstring_examples() -> None:
 
 def test_metrics_docstring_examples() -> None:
     _assert_doctest(metrics_mod)
+
+
+def test_visualize_docstring_examples() -> None:
+    _assert_doctest(visualize_mod)
 
 
 def test_annealing_ir_docstring_examples() -> None:

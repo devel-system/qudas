@@ -8,8 +8,8 @@
 単一 Result の保存・Metrics 評価は :doc:`experiment_result`、
 指標定義は :doc:`metrics` を参照してください。
 
-代表例（visualize → PNG）
--------------------------
+代表例（数値表 + visualize → PNG）
+---------------------------------
 
 .. code-block:: python
 
@@ -22,11 +22,23 @@
        problem,
        algorithms=["classical.exact", "annealing.dimod_exact"],
    )
+   print(comparison.best("problem_objective").algorithm)
+   print(
+       [
+           (row["algorithm"], row["problem_objective"])
+           for row in comparison.summary_table([metrics.problem_objective])
+       ]
+   )
    comparison.visualize(
        metrics=[metrics.problem_objective],
        show=False,
        save_path="result_compare_objective.png",
    )
+
+実行結果の例（数値）::
+
+   classical.exact
+   [('classical.exact', 3.0), ('annealing.dimod_exact', 3.0)]
 
 実行結果の例（図）:
 

@@ -136,10 +136,13 @@ class QdComparisonResult:
     >>> from qudas.problem import MaxCutProblem
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
     >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
-    >>> comparison.best().algorithm
+    >>> comparison.best("problem_objective").algorithm
     'classical.exact'
-    >>> comparison.summary_table([metrics.problem_objective])[0]["status"]
-    'ok'
+    >>> [
+    ...     (row["algorithm"], row["problem_objective"])
+    ...     for row in comparison.summary_table([metrics.problem_objective])
+    ... ]
+    [('classical.exact', 2.0)]
     """
 
     results: List[QdExperimentResult] = field(default_factory=list)
@@ -247,9 +250,8 @@ class QdComparisonResult:
         >>> from qudas.problem import MaxCutProblem
         >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
         >>> comparison = compare_experiments(problem, algorithms=[ClassicalExact()])
-        >>> best = comparison.best("problem_objective")
-        >>> best is not None and best.problem_objective == 2.0
-        True
+        >>> comparison.best("problem_objective").problem_objective
+        2.0
         """
         report = self.compare_metric(metric)
         best_entry = report.get("best")
@@ -390,18 +392,30 @@ class QdComparisonResult:
 
         Examples
         --------
-        >>> from qudas import metrics  # doctest: +SKIP
-        >>> from qudas.api import compare_experiments  # doctest: +SKIP
-        >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
-        >>> comparison = compare_experiments(  # doctest: +SKIP
-        ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0), (0, 2)]),
-        ...     algorithms=["classical.exact", "annealing.dimod_exact"],
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas import metrics
+        >>> from qudas.algorithms import ClassicalExact
+        >>> from qudas.api import compare_experiments
+        >>> from qudas.problem import MaxCutProblem
+        >>> comparison = compare_experiments(
+        ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]),
+        ...     algorithms=[ClassicalExact()],
         ... )
-        >>> fig = comparison.visualize(  # doctest: +SKIP
-        ...     metrics=[metrics.problem_objective],
-        ...     show=False,
-        ...     save_path="result_compare_objective.png",
-        ... )
+        >>> [
+        ...     (row["algorithm"], row["problem_objective"])
+        ...     for row in comparison.summary_table([metrics.problem_objective])
+        ... ]
+        [('classical.exact', 2.0)]
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "result_compare_objective.png"
+        ...     _ = comparison.visualize(
+        ...         metrics=[metrics.problem_objective],
+        ...         show=False,
+        ...         save_path=path,
+        ...     )
+        ...     path.name, path.stat().st_size > 0
+        ('result_compare_objective.png', True)
         """
         from .visualize import visualize_comparison
 

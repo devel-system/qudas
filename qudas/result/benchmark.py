@@ -85,8 +85,8 @@ class QdBenchmarkResult:
     ...     exact_single_trial=True,
     ... )
     >>> summary = bench.scaling_summary("problem_objective")
-    >>> "sizes" in summary and len(bench.comparisons) >= 1
-    True
+    >>> summary["sizes"], summary["series"]["classical.exact"][0]["metric_best"]
+    ([3], 2.0)
     """
 
     comparisons: List[QdComparisonResult] = field(default_factory=list)
@@ -141,8 +141,10 @@ class QdBenchmarkResult:
         ...     exact_single_trial=True,
         ... )
         >>> summary = bench.scaling_summary("problem_objective")
-        >>> summary["metric"]["metric_id"]
-        'problem_objective'
+        >>> summary["metric"]["metric_id"], summary["sizes"]
+        ('problem_objective', [3])
+        >>> summary["series"]["classical.exact"][0]["metric_best"]
+        2.0
         """
         spec = resolve_metric(metric)
         if strict:

@@ -98,6 +98,25 @@ Metrics と Contract
 補助関数: ``metrics.evaluate_metrics`` / ``metrics.compute_optimality_gap`` /
 ``metrics.validate_metric_comparison``。
 
+代表例（評価値）
+----------------
+
+.. code-block:: python
+
+   from qudas import metrics
+   from qudas.api import solve
+   from qudas.problem import MaxCutProblem
+
+   result = solve(
+       MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]),
+       "classical.exact",
+   )
+   print(metrics.evaluate_metrics(result, [metrics.problem_objective, metrics.feasibility]))
+
+実行結果の例::
+
+   {'problem_objective': 2.0, 'feasibility': True}
+
 比較・可視化の手順は :doc:`../guides/compare_algorithms` と :doc:`index` を参照してください。
 
 API

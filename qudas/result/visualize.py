@@ -59,11 +59,19 @@ def visualize_experiment_result(
 
     Examples
     --------
-    >>> from qudas.api import solve  # doctest: +SKIP
-    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
-    >>> from qudas.result.visualize import visualize_experiment_result  # doctest: +SKIP
-    >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")  # doctest: +SKIP
-    >>> fig = visualize_experiment_result(result, show=False)  # doctest: +SKIP
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from qudas.api import solve
+    >>> from qudas.problem import MaxCutProblem
+    >>> from qudas.result.visualize import visualize_experiment_result
+    >>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]), "classical.exact")
+    >>> result.problem_objective
+    2.0
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = Path(tmp) / "result_single.png"
+    ...     _ = visualize_experiment_result(result, show=False, save_path=path)
+    ...     path.name, path.stat().st_size > 0
+    ('result_single.png', True)
     """
     import matplotlib.pyplot as plt
 
@@ -346,14 +354,32 @@ def visualize_comparison(
 
     Examples
     --------
-    >>> from qudas.api import compare_experiments  # doctest: +SKIP
-    >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
-    >>> from qudas.result.visualize import visualize_comparison  # doctest: +SKIP
-    >>> comparison = compare_experiments(  # doctest: +SKIP
-    ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2)]),
-    ...     algorithms=["classical.exact"],
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from qudas import metrics
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.api import compare_experiments
+    >>> from qudas.problem import MaxCutProblem
+    >>> from qudas.result.visualize import visualize_comparison
+    >>> comparison = compare_experiments(
+    ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]),
+    ...     algorithms=[ClassicalExact()],
     ... )
-    >>> fig = visualize_comparison(comparison, show=False)  # doctest: +SKIP
+    >>> [
+    ...     (row["algorithm"], row["problem_objective"])
+    ...     for row in comparison.summary_table([metrics.problem_objective])
+    ... ]
+    [('classical.exact', 2.0)]
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = Path(tmp) / "result_compare_objective.png"
+    ...     _ = visualize_comparison(
+    ...         comparison,
+    ...         selected_metrics=[metrics.problem_objective],
+    ...         show=False,
+    ...         save_path=path,
+    ...     )
+    ...     path.name, path.stat().st_size > 0
+    ('result_compare_objective.png', True)
     """
     import matplotlib.pyplot as plt
     from qudas.metrics import builtins as builtin_metrics

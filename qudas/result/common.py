@@ -82,17 +82,17 @@ class QdExperimentResult:
     >>> from qudas.result.common import QdExperimentResult
     >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
     >>> result = solve(problem, "classical.exact")
-    >>> result.status
-    'ok'
+    >>> result.status, result.problem_objective
+    ('ok', 2.0)
     >>> vals = result.evaluate_metrics([metrics.problem_objective, metrics.feasibility])
-    >>> vals["problem_objective"] == 2.0 and vals["feasibility"] is True
-    True
+    >>> vals["problem_objective"], vals["feasibility"]
+    (2.0, True)
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     path = Path(tmp) / "result.json"
     ...     result.save(path)
     ...     loaded = QdExperimentResult.load(path)
-    >>> loaded.algorithm == result.algorithm
-    True
+    >>> loaded.algorithm, loaded.problem_objective
+    ('classical.exact', 2.0)
     """
 
     solution: Any = None
@@ -181,8 +181,8 @@ class QdExperimentResult:
         >>> with tempfile.TemporaryDirectory() as tmp:
         ...     path = Path(tmp) / "result.json"
         ...     result.save(path)
-        ...     path.is_file()
-        True
+        ...     path.name, path.is_file()
+        ('result.json', True)
         """
         self.to_envelope().save(path)
 
@@ -202,8 +202,8 @@ class QdExperimentResult:
         ...     path = Path(tmp) / "result.json"
         ...     result.save(path)
         ...     loaded = QdExperimentResult.load(path)
-        >>> loaded.problem_objective == result.problem_objective
-        True
+        >>> loaded.problem_objective
+        1.0
         """
         env = QdModelEnvelope.load(path)
         if env.model_type != ModelType.RESULT:
@@ -224,8 +224,8 @@ class QdExperimentResult:
         >>> from qudas.api import solve
         >>> from qudas.problem import MaxCutProblem
         >>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2)]), "classical.exact")
-        >>> result.evaluate_metrics([metrics.problem_objective])["problem_objective"] is not None
-        True
+        >>> result.evaluate_metrics([metrics.problem_objective])["problem_objective"]
+        2.0
         """
         from qudas.metrics import evaluate_metrics as _eval_metrics
 
@@ -241,10 +241,18 @@ class QdExperimentResult:
 
         Examples
         --------
-        >>> from qudas.api import solve  # doctest: +SKIP
-        >>> from qudas.problem import MaxCutProblem  # doctest: +SKIP
-        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")  # doctest: +SKIP
-        >>> fig = result.visualize(show=False)  # doctest: +SKIP
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from qudas.api import solve
+        >>> from qudas.problem import MaxCutProblem
+        >>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]), "classical.exact")
+        >>> result.problem_objective
+        2.0
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = Path(tmp) / "result_single.png"
+        ...     _ = result.visualize(show=False, save_path=path)
+        ...     path.name, path.stat().st_size > 0
+        ('result_single.png', True)
         """
         from .visualize import visualize_experiment_result
 

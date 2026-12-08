@@ -10,8 +10,8 @@ Examples
 >>> from qudas.metrics.spec import validate_metric_comparison
 >>> from qudas.result.common import QdExperimentResult
 >>> result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2)]), "classical.exact")
->>> metrics.evaluate_metrics(result, [metrics.problem_objective])["problem_objective"] is not None
-True
+>>> metrics.evaluate_metrics(result, [metrics.problem_objective, metrics.feasibility])
+{'problem_objective': 2.0, 'feasibility': True}
 >>> metrics.get_metric("problem_objective").metric_id
 'problem_objective'
 >>> mixed = validate_metric_comparison(

@@ -67,6 +67,10 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
   ``sphinx_docs/source/img/result_*.png`` に静的配置する（ビルド時描画はしない）。
   再生成: ``python scripts/generate_sphinx_result_figures.py``（``visualize(save_path=...)``）。
   入口図はコア＋利用可能な annealing extra で再現できる比較を優先
+- Result / Metrics の Examples は ``is not None → True`` のような存在確認にせず、
+  ``problem_objective`` / ``summary_table`` の実値を示す。``visualize`` は
+  ``summary_table``（または単一 Result の目的値）と ``save_path`` での PNG 生成をセットで示す
+  （コアだけで動く例は ``doctest: +SKIP`` にしない）
 
 検証:
 

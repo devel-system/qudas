@@ -131,18 +131,32 @@ problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
 # 1. Algorithm クラスによる単独実行（従来の文字列 ID "classical.exact" 等も継続利用可能）
 solver = QAOA(p=1, shots=256, opt_steps=5, seed=42)
 result = solve(problem, solver)
-print(result.problem_objective)
+print(result.status, result.problem_objective)
+print(result.evaluate_metrics([metrics.problem_objective, metrics.feasibility]))
 
 # 2. 複数アルゴリズムの型付き比較と Metrics・可視化
 comparison = compare_experiments(
     problem,
     algorithms=[ClassicalExact(), DimodExact(), solver],
 )
-comparison.visualize(metrics=[metrics.problem_objective, metrics.total_time], show=False)
+print(comparison.best("problem_objective").algorithm)
+print(
+    [
+        (row["algorithm"], row["problem_objective"])
+        for row in comparison.summary_table([metrics.problem_objective])
+    ]
+)
+# PNG を残す（対話表示が不要なら show=False）。図の見本は Sphinx result/ を参照
+comparison.visualize(
+    metrics=[metrics.problem_objective, metrics.total_time],
+    show=False,
+    save_path="result_compare_objective.png",
+)
 
 # 3. 同一 Algorithm を Pipeline Step として組み込み + Pipeline Model 保存
 pipeline = QdPipeline([("solver", solver)])
 pipe_result = pipeline.optimize(problem)["solver"]
+print(pipe_result.problem_objective)
 ```
 
 サンプル: [`examples/maxcut_unified_v031.py`](examples/maxcut_unified_v031.py) / 3階層 Application サンプル: [`examples/maxcut_application_v032.py`](examples/maxcut_application_v032.py) / 企業価値・比較評価サンプル: [`examples/benchmark_value_comparison_v033.py`](examples/benchmark_value_comparison_v033.py) / 従来比較サンプル: [`examples/maxcut_compare.py`](examples/maxcut_compare.py) / ガイド: [`docs/guides/v0.3.3-semantic-benchmark.md`](docs/guides/v0.3.3-semantic-benchmark.md), [`docs/guides/v0.3.2-typed-io.md`](docs/guides/v0.3.2-typed-io.md), [`docs/guides/v0.3.1-unified-api.md`](docs/guides/v0.3.1-unified-api.md)
