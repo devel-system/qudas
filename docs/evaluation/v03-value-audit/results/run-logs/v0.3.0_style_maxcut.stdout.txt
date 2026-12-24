@@ -1,0 +1,8 @@
+style=v0.3.0-problem-algorithm
+nodes: [0, 1, 2, 3]
+optimal (classical): {'solution': {'x0': 1, 'x1': 0, 'x2': 1, 'x3': 0}, 'objective': 5.0, 'feasible': True}
+- classical.exact: objective=5.0 status=ok
+- annealing.dimod_exact: objective=5.0 status=ok
+- qaoa.qiskit: objective=3.5 status=ok
+reused on triangle: 2.0
+solve dimod objective: 5.0

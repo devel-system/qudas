@@ -1,0 +1,765 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>qudas.result.common - Qudas 0.3.28 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a
+  class="sidebar-brand"
+  href="../../../index.html"
+>
+   
+  <span class="sidebar-brand-text"
+    >Qudas 0.3.28 documentation</span
+  > 
+</a><form
+  class="sidebar-search-container"
+  method="get"
+  action="../../../search.html"
+  role="search"
+>
+  <input class="sidebar-search" placeholder="Search" name="q"
+  aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes" />
+  <input type="hidden" name="area" value="default" />
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/api_examples.html">API 使用例の読み方</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/catalog.html">Application Catalog</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/base.html">BaseStep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">参照</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../references.html">Indices and tables</a></li>
+</ul>
+</div> </div> 
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for qudas.result.common</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""方式横断で比較可能な実験 Result。"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">asdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.model.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCHEMA_VERSION</span><span class="p">,</span> <span class="n">ModelType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.model.envelope</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdModelEnvelope</span>
+
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TimingBreakdown</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""時間指標を混同しないための分解。</span>
+
+<span class="sd">    ゲートの compile / QPU / 古典最適化と、アニーリングの待機時間は別フィールド。</span>
+<span class="sd">    """</span>
+
+    <span class="n">total_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">compile_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">qpu_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">classical_optimize_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">queue_wait_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">anneal_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">other_s</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">asdict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_dict</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="s2">"TimingBreakdown"</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">__dataclass_fields__</span><span class="p">})</span>
+
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ResourceInfo</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""計算方式ごとに意味が異なる資源情報（ゲート数とアニーリング資源を混同しない）。"""</span>
+
+    <span class="n">gate_count</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">circuit_depth</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">num_qubits</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">num_variables</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">shots</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">num_reads</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">extra</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">asdict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extra"</span><span class="p">):</span>
+            <span class="n">d</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"extra"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_dict</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="s2">"ResourceInfo"</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">known</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"gate_count"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"num_variables"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">,</span> <span class="s2">"num_reads"</span><span class="p">)}</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extra"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">known</span> <span class="ow">and</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"extra"</span><span class="p">:</span>
+                <span class="n">extra</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="n">known</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="n">extra</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="QdExperimentResult">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">QdExperimentResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""共通 Result 仕様。</span>
+
+<span class="sd">    通常は ``qudas.api.solve`` / ``compare_experiments`` 経由で得る。</span>
+<span class="sd">    Metrics 評価は ``evaluate_metrics``、永続化は ``save`` / ``load``。</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    status : str</span>
+<span class="sd">        実行状態（成功時は ``"ok"``）。</span>
+<span class="sd">    message : str</span>
+<span class="sd">        補足メッセージ。</span>
+<span class="sd">    problem_objective : float or None</span>
+<span class="sd">        Problem 固有の再評価目的値（比較の主指標に使う）。</span>
+<span class="sd">    minimized_energy : float or None</span>
+<span class="sd">        QUBO 等の最小化エネルギー（``problem_objective`` と混同しない）。</span>
+<span class="sd">    sense : str</span>
+<span class="sd">        目的の向き（``"maximize"`` / ``"minimize"`` / ``"estimate"`` など）。</span>
+<span class="sd">    solution : Any</span>
+<span class="sd">        解ペイロード。形は Algorithm・Problem 依存（各 Algorithm クラス docstring 参照）。</span>
+<span class="sd">    feasibility : bool or None</span>
+<span class="sd">        実行可能性。</span>
+<span class="sd">    objective_value : float or None</span>
+<span class="sd">        生の目的値（方式依存。横断比較は ``problem_objective`` を優先）。</span>
+<span class="sd">    sampling_distribution : dict or None</span>
+<span class="sd">        サンプリング分布（ショット計測時など）。</span>
+<span class="sd">    timing : TimingBreakdown</span>
+<span class="sd">        実行時間の分解。</span>
+<span class="sd">    resources : ResourceInfo</span>
+<span class="sd">        量子ビット数・ショット数などの資源情報。</span>
+<span class="sd">    algorithm : str or None</span>
+<span class="sd">        Algorithm ID。</span>
+<span class="sd">    backend : str or None</span>
+<span class="sd">        実行 backend ラベル。</span>
+<span class="sd">    parameters : dict</span>
+<span class="sd">        実行時パラメータ。</span>
+<span class="sd">    random_seed : int or None</span>
+<span class="sd">        乱数シード。</span>
+<span class="sd">    provenance : dict</span>
+<span class="sd">        変換経路・検証情報などの由来。</span>
+<span class="sd">    raw : dict</span>
+<span class="sd">        Algorithm 固有の追加詳細（収束履歴など）。</span>
+<span class="sd">    version : str</span>
+<span class="sd">        Result スキーマ版。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.result.common import QdExperimentResult</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; result = solve(problem, "classical.exact")</span>
+<span class="sd">    &gt;&gt;&gt; result.status, result.problem_objective</span>
+<span class="sd">    ('ok', 2.0)</span>
+<span class="sd">    &gt;&gt;&gt; vals = result.evaluate_metrics([metrics.problem_objective, metrics.feasibility])</span>
+<span class="sd">    &gt;&gt;&gt; vals["problem_objective"], vals["feasibility"]</span>
+<span class="sd">    (2.0, True)</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as tmp:</span>
+<span class="sd">    ...     path = Path(tmp) / "result.json"</span>
+<span class="sd">    ...     result.save(path)</span>
+<span class="sd">    ...     loaded = QdExperimentResult.load(path)</span>
+<span class="sd">    &gt;&gt;&gt; loaded.algorithm, loaded.problem_objective</span>
+<span class="sd">    ('classical.exact', 2.0)</span>
+<span class="sd">    """</span>
+
+    <span class="n">solution</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">objective_value</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">feasibility</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">sampling_distribution</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">timing</span><span class="p">:</span> <span class="n">TimingBreakdown</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">TimingBreakdown</span><span class="p">)</span>
+    <span class="n">backend</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">random_seed</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">resources</span><span class="p">:</span> <span class="n">ResourceInfo</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">ResourceInfo</span><span class="p">)</span>
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ok"</span>
+    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="c1"># 最小化目的（QUBO energy 等）と問題固有の再評価値を分離</span>
+    <span class="n">minimized_energy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">problem_objective</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">sense</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"maximize"</span>  <span class="c1"># maximize | minimize</span>
+    <span class="n">provenance</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SCHEMA_VERSION</span>
+    <span class="n">raw</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+
+<div class="viewcode-block" id="QdExperimentResult.to_dict">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.to_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"version"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">version</span><span class="p">,</span>
+            <span class="s2">"solution"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">solution</span><span class="p">,</span>
+            <span class="s2">"objective_value"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">objective_value</span><span class="p">,</span>
+            <span class="s2">"feasibility"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">feasibility</span><span class="p">,</span>
+            <span class="s2">"sampling_distribution"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sampling_distribution</span><span class="p">,</span>
+            <span class="s2">"timing"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">timing</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"backend"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+            <span class="s2">"algorithm"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span>
+            <span class="s2">"parameters"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span>
+            <span class="s2">"random_seed"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_seed</span><span class="p">,</span>
+            <span class="s2">"resources"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"status"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+            <span class="s2">"message"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">message</span><span class="p">,</span>
+            <span class="s2">"minimized_energy"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">minimized_energy</span><span class="p">,</span>
+            <span class="s2">"problem_objective"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">,</span>
+            <span class="s2">"sense"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+            <span class="s2">"provenance"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">provenance</span><span class="p">,</span>
+            <span class="s2">"raw"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.from_dict">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.from_dict">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_dict</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"QdExperimentResult"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+            <span class="n">version</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">,</span> <span class="n">SCHEMA_VERSION</span><span class="p">)),</span>
+            <span class="n">solution</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"solution"</span><span class="p">),</span>
+            <span class="n">objective_value</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"objective_value"</span><span class="p">),</span>
+            <span class="n">feasibility</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"feasibility"</span><span class="p">),</span>
+            <span class="n">sampling_distribution</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sampling_distribution"</span><span class="p">),</span>
+            <span class="n">timing</span><span class="o">=</span><span class="n">TimingBreakdown</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timing"</span><span class="p">)),</span>
+            <span class="n">backend</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"backend"</span><span class="p">),</span>
+            <span class="n">algorithm</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"algorithm"</span><span class="p">),</span>
+            <span class="n">parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"parameters"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="n">random_seed</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"random_seed"</span><span class="p">),</span>
+            <span class="n">resources</span><span class="o">=</span><span class="n">ResourceInfo</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources"</span><span class="p">)),</span>
+            <span class="n">status</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"ok"</span><span class="p">)),</span>
+            <span class="n">message</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+            <span class="n">minimized_energy</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"minimized_energy"</span><span class="p">),</span>
+            <span class="n">problem_objective</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem_objective"</span><span class="p">),</span>
+            <span class="n">sense</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sense"</span><span class="p">,</span> <span class="s2">"maximize"</span><span class="p">)),</span>
+            <span class="n">provenance</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"provenance"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="n">raw</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"raw"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.to_envelope">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.to_envelope">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_envelope</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QdModelEnvelope</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">QdModelEnvelope</span><span class="p">(</span>
+            <span class="n">model_type</span><span class="o">=</span><span class="n">ModelType</span><span class="o">.</span><span class="n">RESULT</span><span class="p">,</span>
+            <span class="n">payload</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="n">provenance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">provenance</span><span class="p">,</span>
+            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"algorithm"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span> <span class="s2">"backend"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">},</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.save">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.save">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Result を JSON Envelope として保存する。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")</span>
+<span class="sd">        &gt;&gt;&gt; with tempfile.TemporaryDirectory() as tmp:</span>
+<span class="sd">        ...     path = Path(tmp) / "result.json"</span>
+<span class="sd">        ...     result.save(path)</span>
+<span class="sd">        ...     path.name, path.is_file()</span>
+<span class="sd">        ('result.json', True)</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">to_envelope</span><span class="p">()</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.load">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.load">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"QdExperimentResult"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""JSON Envelope から ``QdExperimentResult`` を復元する。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.result.common import QdExperimentResult</span>
+<span class="sd">        &gt;&gt;&gt; result = solve(MaxCutProblem.from_edge_list([(0, 1)]), "classical.exact")</span>
+<span class="sd">        &gt;&gt;&gt; with tempfile.TemporaryDirectory() as tmp:</span>
+<span class="sd">        ...     path = Path(tmp) / "result.json"</span>
+<span class="sd">        ...     result.save(path)</span>
+<span class="sd">        ...     loaded = QdExperimentResult.load(path)</span>
+<span class="sd">        &gt;&gt;&gt; loaded.problem_objective</span>
+<span class="sd">        1.0</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">QdModelEnvelope</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">env</span><span class="o">.</span><span class="n">model_type</span> <span class="o">!=</span> <span class="n">ModelType</span><span class="o">.</span><span class="n">RESULT</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Expected result envelope, got </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">model_type</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.timed">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.timed">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timed</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"QdExperimentResult"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""ヘルパ: total_s を後から埋める用の開始時刻付き生成は呼び出し側で行う。"""</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.evaluate_metrics">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.evaluate_metrics">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected_metrics</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""指定された Metric 群を本 Result から評価する。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            ``metric_id`` → 抽出値。未取得や非適用は ``None`` （0 埋めしない）。</span>
+<span class="sd">            ``qudas.metrics.evaluate_metrics`` と同じ契約。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2)]), "classical.exact")</span>
+<span class="sd">        &gt;&gt;&gt; result.evaluate_metrics([metrics.problem_objective])["problem_objective"]</span>
+<span class="sd">        2.0</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate_metrics</span> <span class="k">as</span> <span class="n">_eval_metrics</span>
+
+        <span class="k">return</span> <span class="n">_eval_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected_metrics</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="QdExperimentResult.visualize">
+<a class="viewcode-back" href="../../../result/experiment_result.html#qudas.result.common.QdExperimentResult.visualize">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">visualize</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">show</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">save_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""結果データに応じた可視化を行う（既存 Gate / Annealing visualize へ優先委譲）。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        matplotlib.figure.Figure or list or None</span>
+<span class="sd">            作成した Figure（内容に応じて list / None もありうる）。</span>
+<span class="sd">            ``save_path`` 指定時は PNG も書き出す。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; result = solve(MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]), "classical.exact")</span>
+<span class="sd">        &gt;&gt;&gt; result.problem_objective</span>
+<span class="sd">        2.0</span>
+<span class="sd">        &gt;&gt;&gt; with tempfile.TemporaryDirectory() as tmp:</span>
+<span class="sd">        ...     path = Path(tmp) / "result_single.png"</span>
+<span class="sd">        ...     _ = result.visualize(show=False, save_path=path)</span>
+<span class="sd">        ...     path.name, path.stat().st_size &gt; 0</span>
+<span class="sd">        ('result_single.png', True)</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.visualize</span><span class="w"> </span><span class="kn">import</span> <span class="n">visualize_experiment_result</span>
+
+        <span class="k">return</span> <span class="n">visualize_experiment_result</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span> <span class="n">save_path</span><span class="o">=</span><span class="n">save_path</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Timer</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""簡易壁時計。"""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">elapsed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">t0</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2024 - 2026, DEVEL Co., Ltd.
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=11b5e5c7"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

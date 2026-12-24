@@ -1,7 +1,37 @@
 include README.md
 include LICENSE
 include VERSION
-recursive-include docs *
+include CHANGELOG.md
+include DEVELOPER.md
+# ドキュメントソース（Markdown / 画像等）。生成済み HTML 履歴は除外する。
+recursive-include docs *.md *.rst *.txt *.png *.svg *.gif *.jpg *.jpeg *.css
+recursive-include sphinx_docs/source *
 recursive-include tests *
+recursive-include examples *.py *.md *.txt *.csv *.json
+include examples/fmqa/.env.example
 graft qudas
 global-exclude *.pyc
+global-exclude *.pyo
+global-exclude .DS_Store
+global-exclude *.token
+global-exclude .env
+global-exclude *.env
+global-exclude *.html
+prune docs/v0.1
+prune docs/v0.2
+prune docs/v0.2.1
+prune docs/v0.2.2
+prune docs/v0.2.5
+prune docs/v0.2.6
+prune docs/v0.3.0
+prune docs/v0.3.28
+prune docs/latest
+prune sphinx_docs/build
+prune .cursor
+prune _internal
+prune .internal
+prune .venv
+prune build
+prune dist
+prune **/__pycache__
+prune **/.doctrees

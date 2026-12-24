@@ -1,0 +1,4 @@
+style=qudas-qaoa-sdk-switch
+qiskit: {'backend': 'qiskit', 'objective': 5.0, 'energy': -5.0, 'status': 'ok', 'algorithm': 'qaoa.qiskit'}
+pennylane: {'backend': 'pennylane', 'objective': 2.5, 'energy': -2.5, 'status': 'ok', 'algorithm': 'qaoa.qiskit'}
+user_code_diff_lines≈1 (backend= argument only)

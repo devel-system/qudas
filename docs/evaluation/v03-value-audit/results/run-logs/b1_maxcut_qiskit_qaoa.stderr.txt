@@ -1,0 +1,6 @@
+/Users/kei/Desktop/python/quantum programming/nedo/qudas/.venv-py312/lib/python3.12/site-packages/scipy/sparse/linalg/_dsolve/linsolve.py:653: SparseEfficiencyWarning: splu converted its input to CSC format
+  return splu(A).solve
+/Users/kei/Desktop/python/quantum programming/nedo/qudas/.venv-py312/lib/python3.12/site-packages/scipy/sparse/linalg/_matfuncs.py:706: SparseEfficiencyWarning: spsolve is more efficient when sparse b is in the CSC matrix format
+  return spsolve(Q, P)
+/Users/kei/Desktop/python/quantum programming/nedo/qudas/.venv-py312/lib/python3.12/site-packages/scipy/sparse/_index.py:174: SparseEfficiencyWarning: Changing the sparsity structure of a csr_matrix is expensive. lil and dok are more efficient.
+  self._set_intXint(row, col, x.flat[0])

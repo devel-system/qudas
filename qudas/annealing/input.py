@@ -36,7 +36,7 @@ class QdAnnealingInput(QdInputBase):
             self.blocks = blocks
         # 旧 API: 単一 QdAnnealingIR
         elif isinstance(blocks, QdAnnealingIR):
-            self.blocks = [QdAnnealingBlock(blocks.to_dict(), label="block0")]
+            self.blocks = [QdAnnealingBlock(blocks, label="block0")]
         else:
             raise TypeError(
                 "blocks には QdAnnealingBlock のリスト、QdAnnealingIR、または None を渡してください。"
@@ -54,7 +54,7 @@ class QdAnnealingInput(QdInputBase):
         """互換用プロパティ: **最初のブロック** を ``QdAnnealingIR`` として返す。"""
         if not self.blocks:
             return None
-        return QdAnnealingIR(self.blocks[0].qubo)
+        return self.blocks[0].qubo
 
     # ------------------------------------------------------------------
     # 汎用ユーティリティ

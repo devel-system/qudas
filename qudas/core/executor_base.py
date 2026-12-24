@@ -47,7 +47,14 @@ class QdExecutorBase(ABC):
 
     @abstractmethod
     def run(self, input_data: QdInputBase) -> QdOutputBase:
-        """単一の入力を実行し、結果を返します。"""
+        """単一の入力を実行し、結果を返す。
+
+        Returns
+        -------
+        QdOutputBase
+            具象は ``QdGateOutput`` または ``QdAnnealingOutput``。
+            ブロック結果の主キーは各 Output クラス docstring を参照。
+        """
         ...
 
     # オプショナル: 分割／並列実行 ----------------------------------------

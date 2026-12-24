@@ -1,0 +1,73 @@
+script,status,stdout_tail
+code/legacy/v0.2.6_style_maxcut_annealing.py,PASS,"style=v0.2.6-annealing-stack
+assignment={0: 1, 1: 0, 2: 1, 3: 0}
+minimized_energy=-5.0
+cut_value=5.0
+exact_opt=5.0
+raw_keys=['bit_order', 'device', 'energies', 'energy', 'num_reads', 'solution', 'statistics']"
+code/legacy/v0.3.0_style_maxcut.py,PASS,"optimal (classical): {'solution': {'x0': 1, 'x1': 0, 'x2': 1, 'x3': 0}, 'objective': 5.0, 'feasible': True}
+- classical.exact: objective=5.0 status=ok
+- annealing.dimod_exact: objective=5.0 status=ok
+- qaoa.qiskit: objective=3.5 status=ok
+reused on triangle: 2.0
+solve dimod objective: 5.0"
+code/legacy/v0.2.6_style_pipeline_fmqa.py,NOT_EXECUTED,"# result={'TorchFMQA': None, 'AnnealFMQA': array([0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1,
+#        1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0,
+#        0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0,
+#        1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1,
+#        1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0])}
+"
+code/qudas-v0328/a_maxcut.py,PASS,"classical cut: 5.0 groups: {'group_a': [1, 3], 'group_b': [0, 2]}
+dimod cut: 5.0
+qaoa cut: 3.5 note=approximate_algorithm
+- classical.exact: obj=5.0 time=0.000087s feasible=True
+- annealing.dimod_exact: obj=5.0 time=0.000650s feasible=True
+decoded cut: 5.0"
+code/qudas-v0328/b_pipeline.py,PASS,"style=v0.3.28-typed-pipeline-maxcut
+run cut_value: 5.0
+validate_errors: []
+rerun cut_value: 5.0
+envelope_keys: ['backend_requirements', 'dependencies', 'domain_model_refs', 'input_schema', 'metadata', 'model_type', 'output_schema', 'parameters', 'payload', 'provenance', 'schema_version']
+reproducibility: exact compatible: True"
+code/qudas-v0328/d_algorithm_reuse.py,PASS,"estimated_probability: 0.22000000000000003
+FMQA class file: /Users/kei/Desktop/python/quantum programming/nedo/qudas/qudas/algorithms/fmqa.py
+feature_selection: None
+BinaryDesignOptimization file shares FMQA import: True
+AA class file: /Users/kei/Desktop/python/quantum programming/nedo/qudas/qudas/algorithms/amplitude_amplification.py
+boolean_search found= True assignment= {'x0': 0, 'x1': 1, 'x2': 0}"
+code/qudas-v0328/e_validation_cases.py,PASS,"unknown_node: detected=True exc=ApplicationValidationError
+nan_weight: detected=True exc=ApplicationValidationError
+incompatible_algorithm_problem: detected=True exc=ContractViolationError
+secret_in_model: detected=True exc=AttributeError
+valid_input_should_pass: detected=True exc=None
+detection_rate=6/6"
+code/direct-sdk/b1_maxcut_dimod.py,PASS,"style=direct-dimod-maxcut
+energy=-5.0 cut=5.0 exact_opt=5.0
+brute_force_opt=5.0
+groups={0:[n for n,b in assignment.items() if b==0],1:[...]}
+partition_groups=[1, 3],[0, 2]"
+code/direct-sdk/b1_maxcut_qiskit_qaoa.py,PASS,"style=direct-qiskit-qaoa-maxcut
+best_bitstring=0101 cut=5.0 opt_success=False nfev=5
+note=qaoa_is_approximate_not_exact"
+code/direct-sdk/b2_pipeline_manual.py,PASS,"style=direct-manual-pipeline-maxcut
+cut_value: 5.0 energy: -5.0
+reloaded_cut: 5.0
+note=no_contract_validation_no_registry_no_reproducibility_api"
+code/direct-sdk/b3_quantum_kernel_sklearn.py,PASS,"style=direct-sklearn-pennylane-kernel
+classical_rbf_acc=1.0 pred=[0, 1]
+pennylane_kernel_acc=1.0 pred=[0, 1]
+note=no_common_result_schema_no_pipeline_exchange"
+code/direct-sdk/b4_probability_classical.py,PASS,"style=direct-classical-probability
+analytic_event_probability=0.22
+note=IQAE_estimates_same_probability_with_confidence_intervals"
+code/direct-sdk/b5_boolean_classical.py,PASS,"style=direct-classical-boolean
+num_solutions=6 solutions=[(0, 0, 0), (0, 0, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1)]
+note=Grover/BBHT_search_same_feasibility_space_with_different_algorithm"
+code/sdk-switch/c_qudas_qaoa_switch.py,PASS,"style=qudas-qaoa-sdk-switch
+qiskit: {'backend': 'qiskit', 'objective': 5.0, 'energy': -5.0, 'status': 'ok', 'algorithm': 'qaoa.qiskit'}
+pennylane: {'backend': 'pennylane', 'objective': 2.5, 'energy': -2.5, 'status': 'ok', 'algorithm': 'qaoa.qiskit'}
+user_code_diff_lines≈1 (backend= argument only)"
+code/sdk-switch/c_direct_qaoa_qiskit.py,PASS,"style=direct-qiskit-qaoa-switch-side
+{'backend': 'qiskit', 'best': '1010', 'cut': 5.0, 'nfev': np.int64(5)}"
+code/sdk-switch/c_direct_qaoa_pennylane.py,PASS,"style=direct-pennylane-qaoa-switch-side
+{'backend': 'pennylane', 'best': np.str_('1001'), 'cut': 2.5, 'nfev': np.int64(5)}"

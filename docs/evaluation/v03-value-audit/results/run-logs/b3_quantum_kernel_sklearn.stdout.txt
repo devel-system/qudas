@@ -1,0 +1,4 @@
+style=direct-sklearn-pennylane-kernel
+classical_rbf_acc=1.0 pred=[0, 1]
+pennylane_kernel_acc=1.0 pred=[0, 1]
+note=no_common_result_schema_no_pipeline_exchange

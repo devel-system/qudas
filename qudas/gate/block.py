@@ -4,7 +4,18 @@ from qudas.gate.gate_ir import QdGateIR
 
 # 量子回路ブロック（SDK 非依存・構造表現用）
 class QdGateBlock:
-    """量子回路ブロック（SDK 非依存・構造表現用）。"""
+    """量子回路ブロック（SDK 非依存・構造表現用）。
+
+    Examples
+    --------
+    >>> from qudas.gate import QdGateIR, QdGateBlock
+    >>> block = QdGateBlock(
+    ...     [QdGateIR("h", targets=[0]), QdGateIR("cx", controls=[0], targets=[1])],
+    ...     label="bell",
+    ... )
+    >>> block.num_qubits
+    2
+    """
 
     def __init__(
         self,

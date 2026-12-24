@@ -1,0 +1,8 @@
+invalid_type: detected=True exc=ApplicationValidationError
+self_loop: detected=True exc=ApplicationValidationError
+unknown_node: detected=True exc=ApplicationValidationError
+nan_weight: detected=True exc=ApplicationValidationError
+incompatible_algorithm_problem: detected=True exc=ContractViolationError
+secret_in_model: detected=True exc=AttributeError
+valid_input_should_pass: detected=True exc=None
+detection_rate=6/6

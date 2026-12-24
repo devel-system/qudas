@@ -1,6 +1,6 @@
 [project]
 name = "qudas"
-version = "0.2.6"
+version = "0.3.28"
 authors = [
   { name="Keiichiro Higa", email="keiichiro.higa@devel-q.com" },
 ]
@@ -9,6 +9,11 @@ readme = "README.md"
 requires-python = ">=3.8"
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
 ]
@@ -19,34 +24,64 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# 量子ゲート（Qiskit）
+# 量子ゲート（Qiskit）+ IQAE 統計（scipy）
+# note: IterativeAmplitudeEstimation は martingale CS のため scipy を要求する
 gate = [
     "qiskit>=1.0",
     "qiskit-aer>=0.14",
+    "scipy>=1.10",
+]
+# 量子ゲート（PennyLane 追加相互運用）+ IQAE 統計（scipy）
+# note: Qiskit を不要に要求しない（pennylane 単独で IQAE / Grover を実行可能）
+pennylane = [
+    "pennylane>=0.38",
+    "scipy>=1.10",
 ]
 # アニーリング・データ変換一式（matplotlib はコアに含む）
 annealing = [
     "dimod>=0.12",
-    "amplify>=1.0",
+    # amplify 1.7.2+ は同一プロセスで qiskit と併用するとネイティブ segfault する既知問題がある
+    "amplify>=1.0,<1.7",
     "pyqubo>=1.4",
-    "PuLP>=2.7",
+    "PuLP>=2.7,<4",
     "pandas>=2.0",
     "networkx>=3.1",
     "sympy>=1.12",
     "scipy>=1.10",
 ]
-# 全機能（gate + annealing）
-all = [
-    "qiskit>=1.0",
-    "qiskit-aer>=0.14",
-    "dimod>=0.12",
-    "amplify>=1.0",
-    "pyqubo>=1.4",
-    "PuLP>=2.7",
+# データ変換（annealing 実行 SDK なし）。コア機能の変換層検証向け
+transform = [
     "pandas>=2.0",
     "networkx>=3.1",
     "sympy>=1.12",
     "scipy>=1.10",
+]
+# 機械学習 Application（QuantumKernelClassification 等）
+ml = [
+    "scikit-learn>=1.3",
+]
+# Benchmark / 比較可視化の追加依存（現状はコア + ml で足りるが名前を明示）
+benchmark = [
+    "scikit-learn>=1.3",
+]
+# 全機能（gate + pennylane + annealing + ml）
+# note: amplify は <1.7 に固定（qiskit 同一プロセスでの既知 segfault 回避）
+# note: 全 Python バージョンで無条件に全 SDK が成立するとは限らない。
+#       特に amplify と新 qiskit のネイティブ競合、PennyLane の Python 上限に注意。
+#       互換しない組み合わせは実行時に構造化 ImportError で拒否する。
+all = [
+    "qiskit>=1.0",
+    "qiskit-aer>=0.14",
+    "pennylane>=0.38",
+    "dimod>=0.12",
+    "amplify>=1.0,<1.7",
+    "pyqubo>=1.4",
+    "PuLP>=2.7,<4",
+    "pandas>=2.0",
+    "networkx>=3.1",
+    "sympy>=1.12",
+    "scipy>=1.10",
+    "scikit-learn>=1.3",
 ]
 dev = [
     "black>=24.8",
@@ -58,7 +93,7 @@ dev = [
     "sphinx>=7.1",
     "sphinx-basic-ng>=1.0.0b2",
     "furo>=2024.1",
-    "twine>=5.1",
+    "twine>=6.1",
     "readme_renderer>=43",
 ]
 test = [

@@ -15,6 +15,18 @@ class QdGateExecutor(QdExecutorBase):
 
     * デフォルトでは ``qiskit_simulator`` を用いて実行します。
     * :py:meth:`run_split` によりブロック毎に backend を切り替えた並列実行も可能です。
+    * 上位の Algorithm 比較では ``backend=`` 付きの Gate Algorithm を優先してください。
+
+    Examples
+    --------
+    >>> from qudas.gate import QdGateIR, QdGateBlock, QdGateInput, QdGateExecutor  # doctest: +SKIP
+    >>> block = QdGateBlock(  # doctest: +SKIP
+    ...     [QdGateIR("h", targets=[0]), QdGateIR("measure", targets=[0], clbits=[0])],
+    ...     label="block0",
+    ... )
+    >>> out = QdGateExecutor(provider="qiskit").run(QdGateInput([block]))  # doctest: +SKIP
+    >>> sorted(out.results["block0"]["counts"]), out.results["block0"]["shots"]  # doctest: +SKIP
+    (['0', '1'], 1024)
     """
 
     # --------------------------------------------------------------
@@ -46,7 +58,20 @@ class QdGateExecutor(QdExecutorBase):
     def run(
         self, input_data: QdGateInput
     ) -> QdGateOutput:  # noqa: D401 – simple method name
-        """単一の :class:`QdGateInput` を実行し、 ``QdGateOutput`` を返却。"""
+        """単一の :class:`QdGateInput` を実行し、``QdGateOutput`` を返す。
+
+        Parameters
+        ----------
+        input_data : QdGateInput
+            実行対象の量子回路ブロックを含む入力。
+
+        Returns
+        -------
+        QdGateOutput
+            ブロック名をキーにした実行結果を ``results`` に保持する。
+            各ブロック辞書で主に読むキーは ``counts`` / ``shots`` / ``solution``
+            （詳細は ``QdGateOutput``）。
+        """
         block = input_data.block
         provider = self.resolve_provider(block.label)
         config = self.resolve_provider_config(block.label)
@@ -66,7 +91,8 @@ class QdGateExecutor(QdExecutorBase):
         Returns
         -------
         QdGateOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する
+            （``run`` と同じ契約。各ブロックは ``counts`` / ``shots`` など）。
         """
 
         if not hasattr(input_data, "blocks"):
@@ -108,6 +134,8 @@ class QdGateExecutor(QdExecutorBase):
                 circuit = self._ensure_qiskit_circuit(getattr(block, "circuit", None))
 
             result = self._run_qiskit(circuit, **kwargs)
+        elif provider == "pennylane":
+            result = self._run_pennylane(block, **kwargs)
         else:
             raise NotImplementedError(f"Provider '{provider}' は未サポートです。")
 
@@ -118,57 +146,57 @@ class QdGateExecutor(QdExecutorBase):
     # ------------------------------------------------------------------
     @staticmethod
     def _block_to_qiskit(block):
-        """QuantumCircuitBlock を Qiskit ``QuantumCircuit`` へ変換する簡易実装。"""
+        """QuantumCircuitBlock を Qiskit ``QuantumCircuit`` へ変換する。"""
 
         try:
             from qiskit import QuantumCircuit  # type: ignore
-
-            has_measure = any(
-                g.gate.lower() == "measure" for g in block.gates
-            )
-            # measure_all() は classical レジスタ未確保時のみ呼ぶ。
-            # 先に c レジスタを作ると meas レジスタが追加され二重測定になる。
-            if has_measure:
-                qc = QuantumCircuit(block.num_qubits, block.num_qubits)
-            else:
-                qc = QuantumCircuit(block.num_qubits)
-
-            for gate_ir in block.gates:
-                # ゲート名に応じてダイナミックにメソッド呼び出し
-                gate_name = gate_ir.gate.lower()
-
-                # 制御ゲート (cx, cz など) は controls + targets を結合して渡す
-                qargs = gate_ir.controls + gate_ir.targets
-
-                # パラメータ付きゲート (rx, ry, rz ...) は params を先頭に
-                try:
-                    method = getattr(qc, gate_name)
-                except AttributeError:
-                    # 未対応ゲートはスキップ (必要に応じて追加実装)
-                    continue
-
-                # measure は Qiskit 1.x で qargs/cargs が分離されるため個別処理
-                if gate_name == "measure":
-                    if len(qargs) == 1:
-                        qc.measure(qargs[0], qargs[0])
-                    else:
-                        qc.measure(qargs[0], qargs[1])
-                    continue
-
-                # 呼び出し引数を組み立て
-                if gate_ir.params:
-                    method(*gate_ir.params, *qargs)
-                else:
-                    method(*qargs)
-
-            # 測定ゲートが無い場合のみ measure_all を追加
-            if not has_measure:
-                qc.measure_all()
-
-            return qc
-        except Exception:
-            # qiskit import error or conversion error → fallback
+        except ImportError:
             return QdGateExecutor._ir_to_qiskit(None)
+
+        has_measure = any(
+            g.gate.lower() == "measure" for g in block.gates
+        )
+        max_clbit = max(
+            (
+                max(g.clbits)
+                for g in block.gates
+                if getattr(g, "clbits", None)
+            ),
+            default=-1,
+        )
+        if has_measure:
+            num_clbits = max(block.num_qubits, max_clbit + 1)
+            qc = QuantumCircuit(block.num_qubits, num_clbits)
+        else:
+            qc = QuantumCircuit(block.num_qubits)
+
+        for gate_ir in block.gates:
+            gate_name = gate_ir.gate.lower()
+            qargs = gate_ir.controls + gate_ir.targets
+
+            if gate_name == "measure":
+                clbits = getattr(gate_ir, "clbits", None)
+                if clbits:
+                    for q_idx, c_idx in zip(qargs, clbits):
+                        qc.measure(q_idx, c_idx)
+                else:
+                    for q_idx in qargs:
+                        qc.measure(q_idx, q_idx)
+                continue
+
+            if not hasattr(qc, gate_name):
+                raise ValueError(f"Unsupported gate in QdGateExecutor: {gate_ir.gate!r}")
+
+            method = getattr(qc, gate_name)
+            if gate_ir.params:
+                method(*gate_ir.params, *qargs)
+            else:
+                method(*qargs)
+
+        if not has_measure:
+            qc.measure_all()
+
+        return qc
 
     # ------------------------------------------------------------------
     # backend 実装
@@ -181,15 +209,46 @@ class QdGateExecutor(QdExecutorBase):
             from qiskit_aer import AerSimulator  # type: ignore
 
             run_kwargs = {k: v for k, v in kwargs.items() if k != "backend"}
-            shots = run_kwargs.pop("shots", 1024)
+            shots = int(run_kwargs.pop("shots", 1024))
             backend = AerSimulator()
             result = backend.run(circuit, shots=shots, **run_kwargs).result()
             counts = result.get_counts()
-            return {"counts": dict(counts), "device": "qiskit_simulator"}
+            return {
+                "counts": dict(counts),
+                "shots": shots,
+                "bit_order": "little_endian",
+                "device": "qiskit_simulator",
+            }
 
         except Exception:  # noqa: BLE001 – ImportError or runtime errors
             # qiskit 非インストール or その他エラー → naive fallback
             return QdGateExecutor._run_naive(device="qiskit_simulator(fallback)")
+
+    @staticmethod
+    def _run_pennylane(block, **kwargs):
+        """PennyLane (`default.qubit`) を用いてブロックを実行し共通スキーマへ正規化。"""
+        from qudas.exchange.pennylane_io import run_ir_counts_pennylane
+        from qudas.gate.ir import QdAlgorithmIR
+
+        if hasattr(block, "gates"):
+            ir = QdAlgorithmIR(
+                gates=list(block.gates),
+                num_qubits=getattr(block, "num_qubits", None),
+            )
+        elif getattr(block, "circuit", None) is not None:
+            ir = QdAlgorithmIR.from_qasm(block.circuit)
+        else:
+            raise ValueError("PennyLane provider requires QdGateBlock with 'gates' or convertible 'circuit'")
+
+        shots = int(kwargs.get("shots", 1024))
+        seed = kwargs.get("seed", kwargs.get("seed_simulator", None))
+        counts = run_ir_counts_pennylane(ir, shots=shots, seed=seed)
+        return {
+            "counts": dict(counts),
+            "shots": shots,
+            "bit_order": "little_endian",
+            "device": "pennylane_default_qubit",
+        }
 
     # ------------------------------------------------------------------
     # フォールバック実装
@@ -204,7 +263,12 @@ class QdGateExecutor(QdExecutorBase):
             stacklevel=2,
         )
         # とりあえず半々のビット列が得られたと仮定
-        return {"counts": {"00": 512, "11": 512}, "device": device}
+        return {
+            "counts": {"00": 512, "11": 512},
+            "shots": 1024,
+            "bit_order": "little_endian",
+            "device": device,
+        }
 
     # ------------------------------------------------------------------
     # 変換ユーティリティ

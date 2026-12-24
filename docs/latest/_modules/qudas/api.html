@@ -1,0 +1,1219 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>qudas.api - Qudas 0.3.28 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a
+  class="sidebar-brand"
+  href="../../index.html"
+>
+   
+  <span class="sidebar-brand-text"
+    >Qudas 0.3.28 documentation</span
+  > 
+</a><form
+  class="sidebar-search-container"
+  method="get"
+  action="../../search.html"
+  role="search"
+>
+  <input class="sidebar-search" placeholder="Search" name="q"
+  aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes" />
+  <input type="hidden" name="area" value="default" />
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guides/api_examples.html">API 使用例の読み方</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../application/catalog.html">Application Catalog</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../pipeline/steps/base.html">BaseStep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">参照</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../references.html">Indices and tables</a></li>
+</ul>
+</div> </div> 
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for qudas.api</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""利用者向け高レベル API。</span>
+
+<span class="sd">初心者: Problem → Algorithm クラス / 文字列 ID → 実行 → 比較 → 可視化</span>
+<span class="sd">上級者: Pipeline / Pipeline Model / Algorithm Package を直接操作</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithm.package</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlgorithmPackage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithm.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_algorithm</span><span class="p">,</span> <span class="n">list_algorithms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithm.runners</span><span class="w"> </span><span class="kn">import</span> <span class="n">_problem_provenance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdAlgorithm</span><span class="p">,</span> <span class="n">list_algorithm_classes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.builtins</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">feasibility</span> <span class="k">as</span> <span class="n">_m_feasibility</span><span class="p">,</span>
+    <span class="n">problem_objective</span> <span class="k">as</span> <span class="n">_m_problem_objective</span><span class="p">,</span>
+    <span class="n">total_time</span> <span class="k">as</span> <span class="n">_m_total_time</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_metric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricSpec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_problems</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.result.benchmark</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdBenchmarkResult</span><span class="p">,</span> <span class="n">run_benchmark</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.result.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdExperimentResult</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.result.compare</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdComparisonResult</span><span class="p">,</span> <span class="n">compare_results</span>
+
+<span class="n">AlgorithmLike</span> <span class="o">=</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span>
+    <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="n">AlgorithmLike</span> <span class="o">=</span> <span class="s2">"classical.exact"</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">params</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QdExperimentResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""問題を指定 Algorithm（クラスインスタンスまたは文字列 ID）で解く。</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    QdExperimentResult</span>
+<span class="sd">        共通実験結果（``QdAlgorithm.run`` と同じ契約）。主に読む属性:</span>
+
+<span class="sd">        - ``status`` / ``problem_objective`` / ``solution``</span>
+<span class="sd">        - ``feasibility`` / ``timing`` / ``resources``</span>
+<span class="sd">        - ``algorithm`` / ``backend``</span>
+
+<span class="sd">        ``solution`` の形は Algorithm 依存（各 Algorithm クラス docstring 参照）。</span>
+<span class="sd">        フィールドの正本は ``QdExperimentResult``。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import solve</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; result = solve(problem, "classical.exact")</span>
+<span class="sd">    &gt;&gt;&gt; result.status, result.problem_objective</span>
+<span class="sd">    ('ok', 2.0)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">algorithm</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">algorithm</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">algorithm</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">get_algorithm</span><span class="p">(</span><span class="n">algorithm</span><span class="p">)</span>
+        <span class="n">pkg</span> <span class="o">=</span> <span class="n">AlgorithmPackage</span><span class="o">.</span><span class="n">from_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pkg</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"algorithm must be a QdAlgorithm instance or str algorithm_id, "</span>
+        <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">algorithm</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="solve_many">
+<a class="viewcode-back" href="../../result/compare_visualize.html#qudas.api.solve_many">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_many</span><span class="p">(</span>
+    <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">algorithms</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">AlgorithmLike</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">common_params</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""複数 Algorithm（クラスインスタンスまたは文字列 ID）で解き、Result リストを返す。</span>
+
+<span class="sd">    個別失敗は例外にせず ``status="error"`` の Result として残す。</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of QdExperimentResult</span>
+<span class="sd">        各要素は ``solve`` / ``QdAlgorithm.run`` と同じ契約。</span>
+<span class="sd">        失敗した要素もリストに残り、``status="error"`` になる。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import solve_many</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; results = solve_many(</span>
+<span class="sd">    ...     problem, algorithms=[ClassicalExact(), "classical.exact"]</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; [r.status for r in results]</span>
+<span class="sd">    ['ok', 'ok']</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">algorithms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"classical.exact"</span><span class="p">,</span> <span class="s2">"annealing.dimod_exact"</span><span class="p">]</span>
+        <span class="c1"># qaoa は MaxCut かつ qiskit があるときのみ</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"problem_id"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"maxcut"</span><span class="p">:</span>
+            <span class="n">algorithms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">algorithms</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"qaoa.qiskit"</span><span class="p">]</span>
+
+    <span class="n">results</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">alg</span> <span class="ow">in</span> <span class="n">algorithms</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">alg</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">):</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">alg</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="o">**</span><span class="n">common_params</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">solve</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">alg</span><span class="p">,</span> <span class="o">**</span><span class="n">common_params</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.model.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="n">collect_execution_environment</span><span class="p">,</span> <span class="n">sanitize_parameters</span>
+
+            <span class="n">alg_id</span> <span class="o">=</span> <span class="n">alg</span><span class="o">.</span><span class="n">algorithm_id</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">alg</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">alg</span><span class="p">)</span>
+            <span class="n">alg_params</span> <span class="o">=</span> <span class="n">sanitize_parameters</span><span class="p">(</span>
+                <span class="n">alg</span><span class="o">.</span><span class="n">get_parameters</span><span class="p">()</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">alg</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">)</span>
+                <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">common_params</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">QdExperimentResult</span><span class="p">(</span>
+                    <span class="n">status</span><span class="o">=</span><span class="s2">"error"</span><span class="p">,</span>
+                    <span class="n">message</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span>
+                    <span class="n">algorithm</span><span class="o">=</span><span class="n">alg_id</span><span class="p">,</span>
+                    <span class="n">parameters</span><span class="o">=</span><span class="n">alg_params</span><span class="p">,</span>
+                    <span class="n">sense</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"sense"</span><span class="p">,</span> <span class="s2">"maximize"</span><span class="p">),</span>
+                    <span class="n">provenance</span><span class="o">=</span><span class="p">{</span>
+                        <span class="o">**</span><span class="n">_problem_provenance</span><span class="p">(</span><span class="n">problem</span><span class="p">),</span>
+                        <span class="s2">"environment"</span><span class="p">:</span> <span class="n">collect_execution_environment</span><span class="p">(),</span>
+                        <span class="s2">"failure_info"</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"error"</span><span class="p">,</span>
+                            <span class="s2">"error_type"</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                            <span class="s2">"message"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span>
+                        <span class="p">},</span>
+                    <span class="p">},</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<div class="viewcode-block" id="compare_experiments">
+<a class="viewcode-back" href="../../result/compare_visualize.html#qudas.api.compare_experiments">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compare_experiments</span><span class="p">(</span>
+    <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">algorithms</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">AlgorithmLike</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">common_params</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QdComparisonResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""複数 Algorithm を同一 Problem 上で実行し、型付き ``QdComparisonResult`` を返す。</span>
+
+<span class="sd">    ``algorithms`` にはクラスインスタンスと文字列 ID を混在できる。</span>
+<span class="sd">    ``**common_params`` は各 Algorithm の ``run`` / Package 実行へ共通転送される。</span>
+<span class="sd">    比較結果の操作は ``QdComparisonResult.best`` / ``summary_table`` を参照。</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    QdComparisonResult</span>
+<span class="sd">        複数 Result の比較コンテナ。主に ``best`` / ``summary_table`` / ``visualize``。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import compare_experiments</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; comparison = compare_experiments(</span>
+<span class="sd">    ...     problem,</span>
+<span class="sd">    ...     algorithms=[ClassicalExact(), "classical.exact"],</span>
+<span class="sd">    ...     metrics=[metrics.problem_objective, metrics.total_time],</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; comparison.best("problem_objective").algorithm</span>
+<span class="sd">    'classical.exact'</span>
+<span class="sd">    &gt;&gt;&gt; comparison.summary_table()[0]["problem_objective"]</span>
+<span class="sd">    2.0</span>
+<span class="sd">    """</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">solve_many</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="n">algorithms</span><span class="p">,</span> <span class="o">**</span><span class="n">common_params</span><span class="p">)</span>
+    <span class="n">default_metrics</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">[</span><span class="n">resolve_metric</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">metrics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="p">[</span><span class="n">_m_problem_objective</span><span class="p">,</span> <span class="n">_m_total_time</span><span class="p">,</span> <span class="n">_m_feasibility</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">QdComparisonResult</span><span class="p">(</span>
+        <span class="n">results</span><span class="o">=</span><span class="n">results</span><span class="p">,</span>
+        <span class="n">default_metrics</span><span class="o">=</span><span class="n">default_metrics</span><span class="p">,</span>
+        <span class="n">problem_id</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"problem_id"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+        <span class="n">sense</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="s2">"sense"</span><span class="p">,</span> <span class="s2">"maximize"</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compare">
+<a class="viewcode-back" href="../../result/compare_visualize.html#qudas.api.compare">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compare</span><span class="p">(</span>
+    <span class="n">problem</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">algorithms</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">AlgorithmLike</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">params</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""複数 Algorithm の比較結果を辞書で返す（v0.3.0 後方互換 API）。</span>
+
+<span class="sd">    内部では `compare_experiments()` / `QdComparisonResult` と比較処理を共通化している。</span>
+<span class="sd">    新規コードでは型付きの ``compare_experiments`` を推奨する。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import compare</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; report = compare(problem, algorithms=["classical.exact"])</span>
+<span class="sd">    &gt;&gt;&gt; sorted(report.keys())</span>
+<span class="sd">    ['comparison', 'results']</span>
+<span class="sd">    &gt;&gt;&gt; report["results"][0]["status"]</span>
+<span class="sd">    'ok'</span>
+<span class="sd">    """</span>
+    <span class="n">comparison</span> <span class="o">=</span> <span class="n">compare_experiments</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="n">algorithms</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"results"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">comparison</span><span class="o">.</span><span class="n">results</span><span class="p">],</span>
+        <span class="s2">"comparison"</span><span class="p">:</span> <span class="n">comparison</span><span class="o">.</span><span class="n">to_legacy_comparison_dict</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"problem_objective"</span><span class="p">),</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="benchmark">
+<a class="viewcode-back" href="../../result/compare_visualize.html#qudas.api.benchmark">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">benchmark</span><span class="p">(</span>
+    <span class="n">problems</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span>
+    <span class="n">algorithms</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">AlgorithmLike</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">seeds</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="n">reference_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classical.exact"</span><span class="p">,</span>
+    <span class="n">problem_sizes</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">exact_single_trial</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">common_params</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QdBenchmarkResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""複数 Problem / サイズ・複数 Algorithm・複数 seed で統計ベンチマークを実行する。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import benchmark</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; bench = benchmark(</span>
+<span class="sd">    ...     problem,</span>
+<span class="sd">    ...     algorithms=["classical.exact"],</span>
+<span class="sd">    ...     seeds=(0,),</span>
+<span class="sd">    ...     exact_single_trial=True,</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; len(bench.comparisons) &gt;= 1</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+    <span class="n">algs</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">list</span><span class="p">(</span><span class="n">algorithms</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">algorithms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="p">[</span><span class="s2">"classical.exact"</span><span class="p">,</span> <span class="s2">"annealing.dimod_exact"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">run_benchmark</span><span class="p">(</span>
+        <span class="n">problems</span><span class="p">,</span>
+        <span class="n">algs</span><span class="p">,</span>
+        <span class="n">seeds</span><span class="o">=</span><span class="n">seeds</span><span class="p">,</span>
+        <span class="n">reference_algorithm</span><span class="o">=</span><span class="n">reference_algorithm</span><span class="p">,</span>
+        <span class="n">problem_sizes</span><span class="o">=</span><span class="n">problem_sizes</span><span class="p">,</span>
+        <span class="n">exact_single_trial</span><span class="o">=</span><span class="n">exact_single_trial</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">common_params</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="n">_ALGORITHM_CATALOG_META</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"classical.exact"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"classical_exact"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy_exact"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_variables"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Exponential complexity O(2^n); capped at small binary problems."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Exact baseline verification for small combinatorial optimization instances."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import ClassicalExact</span><span class="se">\n</span><span class="s2">res = ClassicalExact().run(problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"annealing.dimod_exact"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"annealing_exact"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"dimod"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"dimod_exact"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"minimized_energy"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Exact BQM enumeration restricted to small variable counts (n &lt;= 14)."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Exact QUBO baseline and FM-&gt;QUBO formulation verification."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import DimodExact</span><span class="se">\n</span><span class="s2">res = DimodExact().run(problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"annealing.simulated_annealing"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"annealing_heuristic"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"dimod"</span><span class="p">,</span> <span class="s2">"dwave-neal"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"dwave_neal_sa"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"minimized_energy"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_reads"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Stochastic heuristic sampler; global optimality is not guaranteed."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Medium-scale QUBO sampling without requiring cloud QPU credentials."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import SimulatedAnnealing</span><span class="se">\n</span><span class="s2">res = SimulatedAnnealing(num_reads=100, seed=42).run(problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"qaoa.qiskit"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"variational_gate"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"qiskit-aer"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"gate_count"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Supports both Qiskit (qiskit_aer / Statevector) and PennyLane (default.qubit) via shared QUBO-&gt;Ising Hamiltonian and QdAlgorithmIR."</span><span class="p">,</span>
+            <span class="s2">"Default problem_scope='maxcut' restricts inputs to MaxCut; set problem_scope='general_qubo' for small Knapsack (items + capacity slack &lt;= max_qubits) or TSP (N&lt;=3, 9 qubits) within max_qubits (default 12)."</span><span class="p">,</span>
+            <span class="s2">"Variational heuristic with standard X-mixer; constraint-preserving XY-mixer QAOA and N&gt;=4 TSP QUBO simulation are unimplemented."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Gate-based QAOA benchmarking with Qiskit/PennyLane portability on MaxCut and small QUBO instances."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import QAOA</span><span class="se">\n</span><span class="s2">res = QAOA(p=2, shots=1024, backend='pennylane', seed=42).run(maxcut_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"vqe.qiskit"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"variational_gate"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"qiskit-aer"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"vqe_exact_gap"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"gate_count"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Small-qubit simulator focus; variational parameters do not guarantee global ground state."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Pauli Hamiltonian ground-state estimation with Qiskit/PennyLane backend portability."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import VQE</span><span class="se">\n</span><span class="s2">res = VQE(ansatz='two_local', reps=2, expectation_mode='exact', seed=42).run(hamiltonian_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"qae.iterative"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"amplitude_estimation"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"qiskit-aer"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"estimation_error_bound"</span><span class="p">,</span> <span class="s2">"absolute_estimation_error"</span><span class="p">,</span> <span class="s2">"oracle_queries"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Discrete distributions up to 64 outcomes (num_state_qubits &lt;= 6)."</span><span class="p">,</span>
+            <span class="s2">"Default ci_method='martingale_cs' guarantees finite-sample simultaneous &gt;= confidence coverage across adaptive k pooling and stopping under noiseless ideal circuits; reaching half_width &lt;= epsilon depends on total budget (shots * max_iterations)."</span><span class="p">,</span>
+            <span class="s2">"Legacy ci_method='clopper_pearson_bonferroni' does not guarantee overall coverage under adaptive pooling/stopping."</span><span class="p">,</span>
+            <span class="s2">"VaR / CVaR not implemented."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Discrete event probability and normalized expected-loss estimation with SDK portability."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import IterativeAmplitudeEstimation</span><span class="se">\n</span><span class="s2">res = IterativeAmplitudeEstimation(backend='pennylane', epsilon=0.02, confidence=0.95, seed=42).run(ae_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"aa.grover"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"amplitude_amplification"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"qiskit-aer"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"success_probability"</span><span class="p">,</span> <span class="s2">"theoretical_success_probability"</span><span class="p">,</span> <span class="s2">"oracle_applications"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Search over marked-state or structurally synthesized CNF oracles (up to 12 state qubits + clause ancillas + 1 flag)."</span><span class="p">,</span>
+            <span class="s2">"solution_count='known' (default) selects optimal k from M; solution_count='unknown' runs BBHT without using M for iteration choice."</span><span class="p">,</span>
+            <span class="s2">"Oracle applications per circuit are 2k+1 (flag-qubit construction reusing the IQAE Grover operator)."</span><span class="p">,</span>
+            <span class="s2">"M=0 / BBHT budget exhaustion returns found=False without proving unsatisfiability; M=N is trivially satisfied."</span><span class="p">,</span>
+            <span class="s2">"truth_table synthesis enumerates marked states classically; reversible_cnf synthesizes from CNF without 2^n enumeration. Query complexity ≠ gate complexity; no quantum advantage is claimed."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Small-scale Grover / BBHT verification across Qiskit and PennyLane."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import AmplitudeAmplification</span><span class="se">\n</span><span class="s2">res = AmplitudeAmplification(execution_mode='exact', backend='pennylane', solution_count='unknown', max_oracle_queries=64, seed=42).run(grover_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"quantum_kernel.qiskit"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"quantum_kernel"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"qiskit-aer"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"kernel_alignment"</span><span class="p">,</span> <span class="s2">"kernel_min_eigenvalue"</span><span class="p">,</span> <span class="s2">"kernel_psd_delta"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"gate_count"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">,</span> <span class="s2">"shots"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Pairwise circuit scaling O(N^2); recommended for small/medium tabular datasets."</span><span class="p">,</span>
+            <span class="s2">"Shot noise may yield non-PSD K_train; enforce_psd projects square K_train only (never K_test)."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Reusable quantum kernel estimation for clustering and supervised SVM classification."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import QuantumKernel</span><span class="se">\n</span><span class="s2">res = QuantumKernel(feature_map='zz_feature_map', reps=2, execution_mode='exact').run(kernel_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fmqa.hybrid"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"hybrid_annealing"</span><span class="p">,</span>
+        <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="s2">"scipy"</span><span class="p">,</span> <span class="s2">"dimod"</span><span class="p">,</span> <span class="s2">"dwave-neal"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"simulated_annealing"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"random_search"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"fm_qubo_mismatch"</span><span class="p">,</span> <span class="s2">"blackbox_evaluations"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_variables"</span><span class="p">,</span> <span class="s2">"num_reads"</span><span class="p">],</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Surrogate-assisted heuristic optimizer; does not guarantee global black-box optimality."</span><span class="p">,</span>
+            <span class="s2">"dimod_exact sampler restricted to num_variables &lt;= 14."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Black-box binary optimization (feature selection, discrete engineering design)."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.algorithms import FMQA</span><span class="se">\n</span><span class="s2">res = FMQA(latent_dim=4, max_iterations=15, seed=42).run(blackbox_problem)"</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="n">_APPLICATION_CATALOG_META</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"maxcut.network_partition"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"combinatorial_optimization"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"classical.exact"</span><span class="p">,</span> <span class="s2">"annealing.dimod_exact"</span><span class="p">,</span> <span class="s2">"annealing.simulated_annealing"</span><span class="p">,</span> <span class="s2">"qaoa.qiskit"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy_exact"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"dwave_neal_sa"</span><span class="p">,</span> <span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="s2">"circuit_depth"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Graph partitioning over weighted undirected graphs."</span><span class="p">,</span>
+            <span class="s2">"QAOA runs on Qiskit or PennyLane within max_qubits (default 12); business constraints use QUBO penalties in constraint_mode='constrained' and post-hoc evaluation/filtering."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Network partitioning and multi-paradigm solver / multi-SDK QAOA benchmarking."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.application import MaxCutNetworkPartitionAdapter</span><span class="se">\n</span><span class="s2">out = MaxCutNetworkPartitionAdapter().execute(app_input, algorithm='qaoa.qiskit', backend='pennylane', p=2, seed=42)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"knapsack.resource_allocation"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"combinatorial_optimization"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"classical.exact"</span><span class="p">,</span> <span class="s2">"annealing.dimod_exact"</span><span class="p">,</span> <span class="s2">"annealing.simulated_annealing"</span><span class="p">],</span>
+        <span class="s2">"opt_in_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qaoa.qiskit (problem_scope='general_qubo', total qubits &lt;= 12)"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy_exact"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"dwave_neal_sa"</span><span class="p">,</span> <span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Integer capacity constraint encoded via slack variables in QUBO penalty or post-hoc filtering."</span><span class="p">,</span>
+            <span class="s2">"Default supported_algorithms cover classical/annealing solvers for arbitrary small/medium capacity."</span><span class="p">,</span>
+            <span class="s2">"QAOA (Qiskit/PennyLane) is opt-in only via explicit problem_scope='general_qubo' and requires total qubits (items + capacity slack bits) &lt;= 12."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Budget/resource allocation under capacity constraints."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.application import KnapsackResourceAllocationAdapter</span><span class="se">\n</span><span class="s2">out = KnapsackResourceAllocationAdapter().execute(app_input, algorithm='classical.exact')"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"tsp.route_optimization"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"combinatorial_optimization"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"classical.exact"</span><span class="p">,</span> <span class="s2">"annealing.dimod_exact"</span><span class="p">,</span> <span class="s2">"annealing.simulated_annealing"</span><span class="p">],</span>
+        <span class="s2">"opt_in_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qaoa.qiskit (problem_scope='general_qubo', N &lt;= 3 cities / 9 qubits)"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"numpy_exact"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"dwave_neal_sa"</span><span class="p">,</span> <span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Tour constraints increase variables O(N^2); classical/annealing best suited to N &lt;= 6 locally."</span><span class="p">,</span>
+            <span class="s2">"Default supported_algorithms cover classical/annealing solvers (N &gt;= 4 QAOA is unimplemented)."</span><span class="p">,</span>
+            <span class="s2">"QAOA (Qiskit/PennyLane) is opt-in only via explicit problem_scope='general_qubo' for N &lt;= 3 (9 qubits &lt;= 12); N &gt;= 4 TSP is rejected cleanly."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Routing optimization with symmetric or asymmetric distance matrices."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.application import TSPRouteOptimizationAdapter</span><span class="se">\n</span><span class="s2">out = TSPRouteOptimizationAdapter().execute(app_input, algorithm='classical.exact')"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"probability.risk_estimation"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"probability_estimation"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qae.iterative"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"estimation_error_bound"</span><span class="p">,</span> <span class="s2">"absolute_estimation_error"</span><span class="p">,</span> <span class="s2">"oracle_queries"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="s2">"Single-threshold / event / expected-loss modes serialize as a 3-node Pipeline; "</span>
+                <span class="s2">"multi_threshold serializes as Parallel Sub-Pipelines + Join + Aggregate "</span>
+                <span class="s2">"with Bonferroni (or none) alpha allocation recorded in simultaneous_coverage."</span>
+            <span class="p">),</span>
+        <span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Supports event_probability, expected_loss, threshold_exceedance, multi_threshold, and var_cvar (discrete support, fixed-grid Bonferroni)."</span><span class="p">,</span>
+            <span class="s2">"Certified VaR/CVaR intervals require a pre-fixed finite loss support; adaptive threshold search is out of scope."</span><span class="p">,</span>
+            <span class="s2">"CVaR uses Rockafellar–Uryasev min g(η); it is not E[L|L&gt;VaR] in general."</span><span class="p">,</span>
+            <span class="s2">"Bonferroni joint coverage applies only to a pre-fixed finite threshold/support set."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Failure/stockout/loss event probability, expected loss, threshold exceedance, multi-threshold screens, and discrete VaR/CVaR with classical exact comparison."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import ProbabilityEstimation</span><span class="se">\n</span><span class="s2">out = ProbabilityEstimation(outcomes=..., mode='var_cvar', alpha=0.95, delta=0.05).solve(backend='pennylane', epsilon=0.02, seed=42)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"search.boolean_feasibility"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"aa.grover"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"success_probability"</span><span class="p">,</span> <span class="s2">"theoretical_success_probability"</span><span class="p">,</span> <span class="s2">"oracle_applications"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Supports declarative oracle_spec and registered oracle_id; runtime Python callables refused for JSON save."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Up to 12 Boolean variables. oracle_synthesis='truth_table' (default) enumerates 2^n classically; 'reversible_cnf' builds a structural reversible oracle (no synthesis-time enumeration). No quantum advantage is claimed."</span><span class="p">,</span>
+            <span class="s2">"Declarative oracle kinds: cnf, truth_table, linear_threshold/cardinality, parity, expression (AST; no eval/exec). BooleanOracleSpec supports CNF + structural AMO/EO constraints."</span><span class="p">,</span>
+            <span class="s2">"Grover/BBHT candidates are re-verified classically; budget exhaustion does not prove unsatisfiability."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Boolean feasibility / small SAT-style assignment search with optional structural CNF oracles."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import BooleanFeasibilitySearch</span><span class="se">\n</span><span class="s2">out = BooleanFeasibilitySearch(num_variables=3, oracle_spec={'kind': 'cnf', 'clauses': [[1, 2], [-1, 3]]}, oracle_synthesis='reversible_cnf').solve(solution_count='unknown', max_oracle_queries=64, backend='pennylane', seed=42)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"clustering.quantum_kernel"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"clustering"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"quantum_kernel.qiskit"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"kernel_alignment"</span><span class="p">,</span> <span class="s2">"kernel_min_eigenvalue"</span><span class="p">,</span> <span class="s2">"kernel_psd_delta"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Includes classical RBF/k-means reference baseline; no assumed quantum speedup."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Kernel spectral/agglomerative clustering on small tabular feature datasets."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import QuantumKernelClustering</span><span class="se">\n</span><span class="s2">out = QuantumKernelClustering(features=..., n_clusters=2).solve(backend='pennylane')"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"classification.quantum_kernel"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"classification"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"quantum_kernel.qiskit"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"classification_accuracy"</span><span class="p">,</span> <span class="s2">"classification_f1"</span><span class="p">,</span> <span class="s2">"kernel_alignment"</span><span class="p">,</span> <span class="s2">"kernel_min_eigenvalue"</span><span class="p">,</span> <span class="s2">"kernel_psd_delta"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Re-trains precomputed SVC on pipeline re-run; no pickled scikit-learn weights."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"Decision scores are uncalibrated margins unless probability=True (Platt CV calibration)."</span><span class="p">,</span>
+            <span class="s2">"PSD projection applies strictly to square K_train, never K_test."</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Supervised tabular binary/multi-class classification comparing Qiskit, PennyLane, and RBF SVM."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import QuantumKernelClassification</span><span class="se">\n</span><span class="s2">out = QuantumKernelClassification(X_train, y_train, X_test, y_test=y_test).solve(backend='qiskit')"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"vqe.ground_state"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"variational_eigenvalue"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"vqe.qiskit"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="s2">"pennylane"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"vqe_exact_gap"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Small Pauli Hamiltonians; exact classical diagonalization reference for small qubits."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Variational ground-state estimation across Qiskit and PennyLane."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import VQEGroundState</span><span class="se">\n</span><span class="s2">out = VQEGroundState(pauli_terms={'Z': 0.5, 'X': 0.5}).solve(backend='pennylane')"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fmqa.feature_selection"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"feature_selection"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"fmqa.hybrid"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"simulated_annealing"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"random_search"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"fm_qubo_mismatch"</span><span class="p">,</span> <span class="s2">"blackbox_evaluations"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_variables"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Supports declarative evaluator_spec and registered evaluator_id; runtime Python callables refused for JSON save."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Heuristic black-box surrogate search; exact brute-force baseline included for &lt;=12 features."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Feature subset selection under cardinality and domain constraints."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import FeatureSelection</span><span class="se">\n</span><span class="s2">out = FeatureSelection(features=X, targets=y, constraints={'max_features': 3}).solve(seed=42)"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fmqa.design_optimization"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"design_optimization"</span><span class="p">,</span>
+        <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"fmqa.hybrid"</span><span class="p">],</span>
+        <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"simulated_annealing"</span><span class="p">,</span> <span class="s2">"dimod_exact"</span><span class="p">,</span> <span class="s2">"random_search"</span><span class="p">],</span>
+        <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"problem_objective"</span><span class="p">,</span> <span class="s2">"feasibility"</span><span class="p">,</span> <span class="s2">"fm_qubo_mismatch"</span><span class="p">,</span> <span class="s2">"blackbox_evaluations"</span><span class="p">,</span> <span class="s2">"total_time"</span><span class="p">,</span> <span class="s2">"num_variables"</span><span class="p">],</span>
+        <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Supports declarative evaluator_spec and registered evaluator_id; runtime Python callables refused for JSON save."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Heuristic surrogate optimizer; linear/implication/mutual-exclusion constraints enforced via penalty + report."</span><span class="p">],</span>
+        <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Binary discrete design configuration under business and engineering constraints."</span><span class="p">],</span>
+        <span class="s2">"sample_code"</span><span class="p">:</span> <span class="s2">"from qudas.applications import BinaryDesignOptimization</span><span class="se">\n</span><span class="s2">out = BinaryDesignOptimization(variables=['a','b','c'], evaluator_spec={'kind':'quadratic_binary','linear':[-1,2,-1]}).solve(seed=42)"</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_extract_typed_parameters</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">default_params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+
+    <span class="n">out</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="fm">__init__</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">pname</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">sig</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">pname</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"self"</span><span class="p">,</span> <span class="s2">"args"</span><span class="p">,</span> <span class="s2">"kwargs"</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">ann</span> <span class="o">=</span> <span class="n">param</span><span class="o">.</span><span class="n">annotation</span>
+            <span class="n">ann_str</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s2">"Any"</span>
+                <span class="k">if</span> <span class="n">ann</span> <span class="ow">is</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span>
+                <span class="k">else</span> <span class="p">(</span><span class="n">ann</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ann</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">ann</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ann</span><span class="p">)))</span>
+            <span class="p">)</span>
+            <span class="n">default_val</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">default_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pname</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">pname</span> <span class="ow">in</span> <span class="n">default_params</span>
+                <span class="k">else</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span> <span class="k">else</span> <span class="n">param</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">pname</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">ann_str</span><span class="p">),</span>
+                <span class="s2">"default"</span><span class="p">:</span> <span class="n">default_val</span><span class="p">,</span>
+            <span class="p">}</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
+        <span class="k">for</span> <span class="n">pname</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">default_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">pname</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">:</span> <span class="n">val</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="n">_PARTIAL_OR_UNIMPLEMENTED_CATALOG</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"iqae.noisy_hardware_statistical_guarantee"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"IQAE Statistical Guarantee under Hardware Noise"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"Default ci_method='martingale_cs' (Beta-Binomial Jeffreys mixture supermartingale "</span>
+            <span class="s2">"plus distinct-k epoch Bonferroni) strictly guarantees finite-sample simultaneous "</span>
+            <span class="s2">"coverage under ideal noiseless Bernoulli circuits; hardware noise/readout bias "</span>
+            <span class="s2">"mitigation for statistical guarantees is deferred beyond v0.3.x."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"classification.trained_svm_weight_persistence"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Inference-Only Trained SVM Weight Persistence"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"Pipeline specifications save/restore safely in JSON and re-train precomputed SVM on re-run; "</span>
+            <span class="s2">"pickling trained scikit-learn estimator weights is intentionally omitted for security."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"fmqa.arbitrary_callable_json_persistence"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Arbitrary Python Callable JSON Serialization"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"Arbitrary runtime callables run in-memory only and are refused during JSON Pipeline export; "</span>
+            <span class="s2">"declarative evaluator_spec or registered evaluator_id must be used for Model Exchange."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"probability.var_cvar.adaptive_threshold_search"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Adaptive-threshold certified VaR/CVaR"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"Fixed discrete-support VaR/CVaR with Bonferroni simultaneous bands is available via "</span>
+            <span class="s2">"mode='var_cvar'. Adaptive threshold selection / stopping rules remain out of scope."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"aa.grover.quantum_counting"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Quantum Counting"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"BBHT unknown-M search is available via AmplitudeAmplification(solution_count='unknown'). "</span>
+            <span class="s2">"Full quantum counting remains deferred. Structural reversible_cnf oracles avoid synthesis-time 2^n enumeration; "</span>
+            <span class="s2">"truth_table path still enumerates marked states."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"gate.cudaq_backend"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"CUDA-Q Execution Backend"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Deferred; Qiskit and PennyLane are the supported local gate backends."</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"qaoa.large_and_constraint_preserving_mixers"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"QAOA Large-Qubit Combinatorial &amp; Constraint-Preserving XY-Mixer"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"QAOA supports Qiskit and PennyLane via penalty QUBO/Ising and standard X-mixer "</span>
+            <span class="s2">"up to max_qubits (default 12; e.g. TSP N&lt;=3, small integer-capacity Knapsack). "</span>
+            <span class="s2">"TSP N&gt;=4, large Knapsack slack circuits, and constraint-preserving XY-mixers are unimplemented."</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"cloud.qpu_live_execution"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Live Cloud QPU Job Submission"</span><span class="p">,</span>
+        <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"unimplemented"</span><span class="p">,</span>
+        <span class="s2">"notes"</span><span class="p">:</span> <span class="s2">"Prohibited in v0.3 local verification scope; local simulators and normalized metadata fixtures are used."</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+
+<div class="viewcode-block" id="catalog">
+<a class="viewcode-back" href="../../application/catalog.html#qudas.api.catalog">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">catalog</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""登録済みの実装済み Problem / Algorithm / Application / Metrics の詳細カタログを返す。</span>
+
+<span class="sd">    実 Runner が登録されていない未実装 Algorithm は利用可能として表示しない。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import catalog</span>
+<span class="sd">    &gt;&gt;&gt; cat = catalog()</span>
+<span class="sd">    &gt;&gt;&gt; "algorithm_catalog" in cat and "application_catalog" in cat</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; any(a["algorithm_id"] == "classical.exact" for a in cat["algorithm_catalog"])</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithm.runners</span><span class="w"> </span><span class="kn">import</span> <span class="n">has_runner</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALGORITHM_CLASS_REGISTRY</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.application</span><span class="w"> </span><span class="kn">import</span> <span class="n">APPLICATION_ADAPTER_REGISTRY</span><span class="p">,</span> <span class="n">list_application_adapters</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_metrics</span>
+
+    <span class="n">alg_entries</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">aid</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ALGORITHM_CLASS_REGISTRY</span><span class="p">):</span>
+        <span class="c1"># 実装済み Runner が存在する Algorithm のみ公開カタログへ収録</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">has_runner</span><span class="p">(</span><span class="n">aid</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="bp">cls</span> <span class="o">=</span> <span class="n">ALGORITHM_CLASS_REGISTRY</span><span class="p">[</span><span class="n">aid</span><span class="p">]</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">build_spec</span><span class="p">()</span>
+        <span class="n">meta</span> <span class="o">=</span> <span class="n">_ALGORITHM_CATALOG_META</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">aid</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">io_c</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">()</span><span class="o">.</span><span class="n">io_contract</span>
+        <span class="n">alg_entries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"algorithm_id"</span><span class="p">:</span> <span class="n">aid</span><span class="p">,</span>
+                <span class="s2">"class_name"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">version</span><span class="p">,</span>
+                <span class="s2">"category"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"category"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">,</span> <span class="s2">"optimization"</span><span class="p">)),</span>
+                <span class="s2">"description"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+                <span class="s2">"compatible_problems"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">compatible_problems</span><span class="p">),</span>
+                <span class="s2">"conditional_problems"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"conditional_problems"</span><span class="p">,</span> <span class="p">())</span> <span class="ow">or</span> <span class="p">()),</span>
+                <span class="s2">"support_conditions"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"support_conditions"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}),</span>
+                <span class="s2">"supported_frameworks"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"supported_frameworks"</span><span class="p">,</span> <span class="bp">cls</span><span class="o">.</span><span class="n">backend_requirements</span><span class="p">)),</span>
+                <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"supported_backends"</span><span class="p">,</span> <span class="bp">cls</span><span class="o">.</span><span class="n">backend_requirements</span><span class="p">)),</span>
+                <span class="s2">"backend_requirements"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">backend_requirements</span><span class="p">),</span>
+                <span class="c1"># 既定 backend 向け（後方互換）。backend 別は required_dependencies_by_backend。</span>
+                <span class="s2">"required_dependencies"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">required_dependencies</span><span class="p">),</span>
+                <span class="s2">"required_dependencies_by_backend"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">list</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">dict</span><span class="p">(</span>
+                        <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"required_dependencies_by_backend"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+                    <span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="p">},</span>
+                <span class="s2">"default_parameters"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span>
+                <span class="s2">"typed_parameters"</span><span class="p">:</span> <span class="n">_extract_typed_parameters</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">parameters</span><span class="p">)),</span>
+                <span class="s2">"io_contract"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"input"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"layer"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                        <span class="s2">"data_kind"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">data_kind</span><span class="p">,</span>
+                        <span class="s2">"schema_version"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">schema_version</span><span class="p">,</span>
+                    <span class="p">}</span>
+                    <span class="k">if</span> <span class="n">io_c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"output"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"layer"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                        <span class="s2">"data_kind"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">data_kind</span><span class="p">,</span>
+                        <span class="s2">"schema_version"</span><span class="p">:</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">schema_version</span><span class="p">,</span>
+                    <span class="p">}</span>
+                    <span class="k">if</span> <span class="n">io_c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"available_metrics"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_metrics"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"total_time"</span><span class="p">])),</span>
+                <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_metrics"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"total_time"</span><span class="p">])),</span>
+                <span class="s2">"persistence"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"supports_algorithm_package_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                    <span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                    <span class="s2">"stores_trained_runtime_state"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"constraints_and_limitations"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_uses"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"implemented"</span><span class="p">,</span>
+                <span class="s2">"sample_code"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sample_code"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
+    <span class="n">app_entries</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">app_id</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">APPLICATION_ADAPTER_REGISTRY</span><span class="p">):</span>
+        <span class="bp">cls</span> <span class="o">=</span> <span class="n">APPLICATION_ADAPTER_REGISTRY</span><span class="p">[</span><span class="n">app_id</span><span class="p">]</span>
+        <span class="n">inst</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">()</span>
+        <span class="n">meta</span> <span class="o">=</span> <span class="n">_APPLICATION_CATALOG_META</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">app_id</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">app_entries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"adapter_id"</span><span class="p">:</span> <span class="n">app_id</span><span class="p">,</span>
+                <span class="s2">"class_name"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="n">app_id</span><span class="p">,</span>
+                <span class="s2">"category"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"category"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">,</span> <span class="s2">"optimization"</span><span class="p">)),</span>
+                <span class="s2">"problem_id"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"problem_id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+                <span class="s2">"schema_version"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"schema_version"</span><span class="p">,</span> <span class="s2">"1.0.0"</span><span class="p">),</span>
+                <span class="s2">"default_algorithm"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"default_algorithm"</span><span class="p">,</span> <span class="s2">"classical.exact"</span><span class="p">),</span>
+                <span class="s2">"supported_algorithms"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"supported_algorithms"</span><span class="p">,</span> <span class="p">[</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="s2">"default_algorithm"</span><span class="p">,</span> <span class="s2">"classical.exact"</span><span class="p">)])),</span>
+                <span class="s2">"opt_in_algorithms"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"opt_in_algorithms"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"supported_backends"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"supported_backends"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"io_schema"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">input_schema</span><span class="p">,</span>
+                    <span class="s2">"output_schema"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">output_schema</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"io_contract"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"input"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"layer"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                        <span class="s2">"data_kind"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">data_kind</span><span class="p">,</span>
+                        <span class="s2">"schema_version"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">schema_version</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="s2">"problem"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"layer"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">problem_contract</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                        <span class="s2">"data_kind"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">problem_contract</span><span class="o">.</span><span class="n">data_kind</span><span class="p">,</span>
+                        <span class="s2">"schema_version"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">problem_contract</span><span class="o">.</span><span class="n">schema_version</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="s2">"output"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"layer"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                        <span class="s2">"data_kind"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">data_kind</span><span class="p">,</span>
+                        <span class="s2">"schema_version"</span><span class="p">:</span> <span class="n">inst</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">schema_version</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">},</span>
+                <span class="s2">"available_metrics"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_metrics"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"total_time"</span><span class="p">])),</span>
+                <span class="s2">"recommended_metrics"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_metrics"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"total_time"</span><span class="p">])),</span>
+                <span class="s2">"persistence"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span>
+                    <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                        <span class="s2">"persistence"</span><span class="p">,</span>
+                        <span class="p">{</span><span class="s2">"supports_pipeline_json"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"supports_trained_state_persistence"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+                    <span class="p">)</span>
+                <span class="p">),</span>
+                <span class="s2">"constraints_and_limitations"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"constraints_and_limitations"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"recommended_uses"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recommended_uses"</span><span class="p">,</span> <span class="p">[])),</span>
+                <span class="s2">"implementation_status"</span><span class="p">:</span> <span class="s2">"implemented"</span><span class="p">,</span>
+                <span class="s2">"sample_code"</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sample_code"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.application.fmqa_evaluators</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_blackbox_evaluators</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"problems"</span><span class="p">:</span> <span class="n">list_problems</span><span class="p">(),</span>
+        <span class="s2">"algorithms"</span><span class="p">:</span> <span class="n">list_algorithms</span><span class="p">(),</span>
+        <span class="s2">"algorithm_classes"</span><span class="p">:</span> <span class="n">list_algorithm_classes</span><span class="p">(),</span>
+        <span class="s2">"application_adapters"</span><span class="p">:</span> <span class="n">list_application_adapters</span><span class="p">(),</span>
+        <span class="s2">"registered_blackbox_evaluators"</span><span class="p">:</span> <span class="n">list_blackbox_evaluators</span><span class="p">(),</span>
+        <span class="s2">"algorithm_catalog"</span><span class="p">:</span> <span class="n">alg_entries</span><span class="p">,</span>
+        <span class="s2">"application_catalog"</span><span class="p">:</span> <span class="n">app_entries</span><span class="p">,</span>
+        <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">list_metrics</span><span class="p">(),</span>
+        <span class="s2">"partial_or_unimplemented"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">_PARTIAL_OR_UNIMPLEMENTED_CATALOG</span><span class="p">),</span>
+        <span class="s2">"implementation_status_summary"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"implemented_algorithms"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">alg_entries</span><span class="p">),</span>
+            <span class="s2">"implemented_applications"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">app_entries</span><span class="p">),</span>
+            <span class="s2">"partial_items"</span><span class="p">:</span> <span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">_PARTIAL_OR_UNIMPLEMENTED_CATALOG</span> <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"implementation_status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"partial"</span><span class="p">],</span>
+            <span class="s2">"unimplemented_items"</span><span class="p">:</span> <span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">_PARTIAL_OR_UNIMPLEMENTED_CATALOG</span> <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"implementation_status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"unimplemented"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">}</span></div>
+
+
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"solve"</span><span class="p">,</span>
+    <span class="s2">"solve_many"</span><span class="p">,</span>
+    <span class="s2">"compare"</span><span class="p">,</span>
+    <span class="s2">"compare_experiments"</span><span class="p">,</span>
+    <span class="s2">"benchmark"</span><span class="p">,</span>
+    <span class="s2">"catalog"</span><span class="p">,</span>
+<span class="p">]</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2024 - 2026, DEVEL Co., Ltd.
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=11b5e5c7"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

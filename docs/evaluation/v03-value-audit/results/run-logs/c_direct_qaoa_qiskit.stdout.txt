@@ -1,0 +1,2 @@
+style=direct-qiskit-qaoa-switch-side
+{'backend': 'qiskit', 'best': '1010', 'cut': 5.0, 'nfev': np.int64(5)}

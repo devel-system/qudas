@@ -1,0 +1,1214 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="FMQA Algorithm" href="fmqa.html"><link rel="prev" title="Classical / Annealing Algorithm" href="classical_annealing.html">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel） - Qudas 0.3.28 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a
+  class="sidebar-brand"
+  href="../index.html"
+>
+   
+  <span class="sidebar-brand-text"
+    >Qudas 0.3.28 documentation</span
+  > 
+</a><form
+  class="sidebar-search-container"
+  method="get"
+  action="../search.html"
+  role="search"
+>
+  <input class="sidebar-search" placeholder="Search" name="q"
+  aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes" />
+  <input type="hidden" name="area" value="default" />
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/api_examples.html">API 使用例の読み方</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/catalog.html">Application Catalog</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/base.html">BaseStep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">参照</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../references.html">Indices and tables</a></li>
+</ul>
+</div> </div> 
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/algorithm/gate.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="gate-algorithm-qaoa-vqe-iqae-quantumkernel">
+<h1>Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）<a class="headerlink" href="#gate-algorithm-qaoa-vqe-iqae-quantumkernel" title="Link to this heading">¶</a></h1>
+<section id="id1">
+<h2>いつ使うか<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>ゲート方式の変分・推定・カーネル手法を、Qiskit / PennyLane の <code class="docutils literal notranslate"><span class="pre">backend=</span></code> 切替付きで使いたいとき。</p>
+</section>
+<section id="id2">
+<h2>制限<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>有限ショット最適化の数値は、SDK 間で一致するとは限りません</p></li>
+<li><p>QAOA の規模や mixer 種別には上限・未実装範囲があります（Catalog を確認）</p></li>
+</ul>
+</section>
+<section id="qaoagate-sdk">
+<h2>代表例（QAOA・Gate SDK が必要）<a class="headerlink" href="#qaoagate-sdk" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">QAOA</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxCutProblem</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">QAOA</span><span class="p">(</span>
+    <span class="n">p</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">opt_steps</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="n">expectation_mode</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">MaxCutProblem</span><span class="o">.</span><span class="n">from_edge_list</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">solution</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>実行結果の例:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ok</span> <span class="mf">2.0</span> <span class="p">{</span><span class="s1">'x0'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'x1'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'x2'</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>VQE / IQAE / QuantumKernel も <code class="docutils literal notranslate"><span class="pre">QdExperimentResult</span></code> を返し、目的値や
+<code class="docutils literal notranslate"><span class="pre">solution</span></code> 内の推定値・カーネル診断を確認できます（各クラス <code class="docutils literal notranslate"><span class="pre">Examples</span></code> 参照）。</p>
+</section>
+<section id="api">
+<h2>API<a class="headerlink" href="#api" title="Link to this heading">¶</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">qudas.algorithms.solvers.</span></span><span class="sig-name descname"><span class="pre">QAOA</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">p</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shots</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">512</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_steps</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'qiskit'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expectation_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'shots'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'finite_diff'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problem_scope</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'maxcut'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_qubits</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qudas/algorithms/solvers.html#QAOA"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.solvers.QAOA" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">QdAlgorithm</span></code></p>
+<p>Qiskit / PennyLane 両対応の QAOA (<code class="docutils literal notranslate"><span class="pre">qaoa.qiskit</span></code>)。</p>
+<p><code class="docutils literal notranslate"><span class="pre">QdAlgorithmIR</span></code> を介して Qiskit と PennyLane で同一の Ising ハミルトニアン・
+回路構造（初期 <code class="docutils literal notranslate"><span class="pre">|+&gt;^n</span></code> 状態、各層 <code class="docutils literal notranslate"><span class="pre">exp(-i</span> <span class="pre">gamma</span> <span class="pre">H_C)</span></code> と <code class="docutils literal notranslate"><span class="pre">exp(-i</span> <span class="pre">beta</span> <span class="pre">H_M)</span></code>）を
+共有し、有限ショット測定（<code class="docutils literal notranslate"><span class="pre">expectation_mode=&quot;shots&quot;</span></code>）または厳密期待値
+（<code class="docutils literal notranslate"><span class="pre">expectation_mode=&quot;exact&quot;</span></code>）により最適化する。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>p</strong> (<em>int</em><em>, </em><em>default=1</em>) – QAOA 回路のレイヤー数（1 以上の整数）。</p></li>
+<li><p><strong>shots</strong> (<em>int</em><em>, </em><em>default=512</em>) – 測定ショット数（1 以上の整数）。</p></li>
+<li><p><strong>opt_steps</strong> (<em>int</em><em>, </em><em>default=20</em>) – 古典パラメータ更新ステップ数（1 以上の整数）。</p></li>
+<li><p><strong>lr</strong> (<em>float</em><em>, </em><em>default=0.4</em>) – <code class="docutils literal notranslate"><span class="pre">optimizer=&quot;finite_diff&quot;</span></code> 時の学習率（正の有限実数）。</p></li>
+<li><p><strong>seed</strong> (<em>int</em><em> | </em><em>None</em><em>, </em><em>default=None</em>) – 乱数シード（0 以上の整数または None）。</p></li>
+<li><p><strong>backend</strong> (<em>str</em><em>, </em><em>default=&quot;qiskit&quot;</em>) – 実行 Gate SDK（<code class="docutils literal notranslate"><span class="pre">&quot;qiskit&quot;</span></code> または <code class="docutils literal notranslate"><span class="pre">&quot;pennylane&quot;</span></code>）。</p></li>
+<li><p><strong>expectation_mode</strong> (<em>str</em><em>, </em><em>default=&quot;shots&quot;</em>) – 期待値評価モード（<code class="docutils literal notranslate"><span class="pre">&quot;shots&quot;</span></code> または <code class="docutils literal notranslate"><span class="pre">&quot;exact&quot;</span></code>）。</p></li>
+<li><p><strong>optimizer</strong> (<em>str</em><em>, </em><em>default=&quot;finite_diff&quot;</em>) – 古典最適化器（<code class="docutils literal notranslate"><span class="pre">&quot;finite_diff&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cobyla&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;powell&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;nelder-mead&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;spsa&quot;</span></code>）。</p></li>
+<li><p><strong>init_params</strong> (<em>Sequence</em><em>[</em><em>float</em><em>] </em><em>| </em><em>None</em><em>, </em><em>default=None</em>) – 初期パラメータ <code class="docutils literal notranslate"><span class="pre">[gamma_0..gamma_{p-1},</span> <span class="pre">beta_0..beta_{p-1}]</span></code> （長さ <code class="docutils literal notranslate"><span class="pre">2*p</span></code>）。</p></li>
+<li><p><strong>problem_scope</strong> (<em>str</em><em>, </em><em>default=&quot;maxcut&quot;</em>) – 対象問題の互換範囲（<code class="docutils literal notranslate"><span class="pre">&quot;maxcut&quot;</span></code> 既定、または <code class="docutils literal notranslate"><span class="pre">&quot;general_qubo&quot;</span></code> で
+小規模 Knapsack / TSP / BinaryOptimization も許可）。</p></li>
+<li><p><strong>max_qubits</strong> (<em>int</em><em>, </em><em>default=12</em>) – シミュレーションを許可する最大量子ビット数（既定 12）。</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> は <code class="docutils literal notranslate"><span class="pre">QdExperimentResult</span></code> を返す。<code class="docutils literal notranslate"><span class="pre">solution</span></code> は変数名 → 0/1 の割当 dict。
+収束履歴などは <code class="docutils literal notranslate"><span class="pre">raw</span></code>。目的値は <code class="docutils literal notranslate"><span class="pre">problem_objective</span></code>。</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">QAOA</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxCutProblem</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">problem</span> <span class="o">=</span> <span class="n">MaxCutProblem</span><span class="o">.</span><span class="n">from_edge_list</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">)])</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">QAOA</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="n">p</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">opt_steps</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="n">expectation_mode</span><span class="o">=</span><span class="s2">"exact"</span>
+<span class="gp">... </span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">solution</span>  
+<span class="go">('ok', 2.0, {'x0': 1, 'x1': 0, 'x2': 0})</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.algorithm_id">
+<span class="sig-name descname"><span class="pre">algorithm_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qaoa.qiskit'</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.algorithm_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.backend">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.backend_requirements">
+<span class="sig-name descname"><span class="pre">backend_requirements</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('gate',</span> <span class="pre">'qiskit')</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.backend_requirements" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.compatible_problems">
+<span class="sig-name descname"><span class="pre">compatible_problems</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('maxcut',)</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.compatible_problems" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.conditional_problems">
+<span class="sig-name descname"><span class="pre">conditional_problems</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('knapsack',</span> <span class="pre">'tsp',</span> <span class="pre">'binary_optimization')</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.conditional_problems" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.description">
+<span class="sig-name descname"><span class="pre">description</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Gate-based</span> <span class="pre">QAOA</span> <span class="pre">supporting</span> <span class="pre">Qiskit</span> <span class="pre">and</span> <span class="pre">PennyLane</span> <span class="pre">backends</span> <span class="pre">via</span> <span class="pre">shared</span> <span class="pre">QUBO-&gt;Ising</span> <span class="pre">Hamiltonian</span> <span class="pre">and</span> <span class="pre">QdAlgorithmIR</span> <span class="pre">circuit</span> <span class="pre">representation.'</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.description" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.expectation_mode">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">expectation_mode</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.expectation_mode" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.init_params">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">init_params</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.init_params" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.io_semantics">
+<span class="sig-name descname"><span class="pre">io_semantics</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'bit_order':</span> <span class="pre">'little_endian'}</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.io_semantics" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.lr">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">lr</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.lr" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.max_qubits">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_qubits</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.max_qubits" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'QAOA</span> <span class="pre">(Qiskit</span> <span class="pre">/</span> <span class="pre">PennyLane)'</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.name" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.opt_steps">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">opt_steps</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.opt_steps" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.optimizer">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">optimizer</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.optimizer" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.p">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">p</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.p" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.pipeline_step_type_id">
+<span class="sig-name descname"><span class="pre">pipeline_step_type_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qudas.algorithm.qaoa_qiskit'</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.pipeline_step_type_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.problem_scope">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">problem_scope</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.problem_scope" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.required_dependencies">
+<span class="sig-name descname"><span class="pre">required_dependencies</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('qiskit',</span> <span class="pre">'qiskit-aer',</span> <span class="pre">'numpy')</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.required_dependencies" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.required_dependencies_by_backend">
+<span class="sig-name descname"><span class="pre">required_dependencies_by_backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'pennylane':</span> <span class="pre">('pennylane',</span> <span class="pre">'numpy'),</span> <span class="pre">'qiskit':</span> <span class="pre">('qiskit',</span> <span class="pre">'qiskit-aer',</span> <span class="pre">'numpy')}</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.required_dependencies_by_backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.required_problem_attrs">
+<span class="sig-name descname"><span class="pre">required_problem_attrs</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('evaluate',</span> <span class="pre">'nodes',</span> <span class="pre">'edges',</span> <span class="pre">'cut_value')</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.required_problem_attrs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.seed">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">seed</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.seed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.shots">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">shots</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.shots" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.support_conditions">
+<span class="sig-name descname"><span class="pre">support_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'binary_optimization':</span> <span class="pre">&quot;problem_scope='general_qubo';</span> <span class="pre">number</span> <span class="pre">of</span> <span class="pre">qubits</span> <span class="pre">&lt;=</span> <span class="pre">max_qubits</span> <span class="pre">(default</span> <span class="pre">12)&quot;,</span> <span class="pre">'knapsack':</span> <span class="pre">&quot;problem_scope='general_qubo';</span> <span class="pre">total</span> <span class="pre">qubits</span> <span class="pre">(items</span> <span class="pre">+</span> <span class="pre">capacity</span> <span class="pre">slack)</span> <span class="pre">&lt;=</span> <span class="pre">max_qubits</span> <span class="pre">(default</span> <span class="pre">12)&quot;,</span> <span class="pre">'tsp':</span> <span class="pre">&quot;problem_scope='general_qubo';</span> <span class="pre">N</span> <span class="pre">&lt;=</span> <span class="pre">3</span> <span class="pre">cities</span> <span class="pre">(9</span> <span class="pre">qubits)</span> <span class="pre">and</span> <span class="pre">&lt;=</span> <span class="pre">max_qubits</span> <span class="pre">(default</span> <span class="pre">12);</span> <span class="pre">N</span> <span class="pre">&gt;=</span> <span class="pre">4</span> <span class="pre">is</span> <span class="pre">rejected&quot;}</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.support_conditions" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.validate_parameters">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/qudas/algorithms/solvers.html#QAOA.validate_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.validate_parameters" title="Link to this definition">¶</a></dt>
+<dd><p>パラメータを検証し正規化済み辞書を返す。サブクラスで上書き可能。</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.solvers.QAOA.version">
+<span class="sig-name descname"><span class="pre">version</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'0.2.0'</span></em><a class="headerlink" href="#qudas.algorithms.solvers.QAOA.version" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="qudas.algorithms.qaoa.run_qaoa">
+<span class="sig-prename descclassname"><span class="pre">qudas.algorithms.qaoa.</span></span><span class="sig-name descname"><span class="pre">run_qaoa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../result/experiment_result.html#qudas.result.common.QdExperimentResult" title="qudas.result.common.QdExperimentResult"><span class="pre">QdExperimentResult</span></a></span></span><a class="reference internal" href="../_modules/qudas/algorithms/qaoa.html#run_qaoa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.qaoa.run_qaoa" title="Link to this definition">¶</a></dt>
+<dd><p>Qiskit / PennyLane 両対応 QAOA 共通 Runner。</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">qudas.algorithms.vqe.</span></span><span class="sig-name descname"><span class="pre">VQE</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ansatz</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'two_local'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reps</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'cobyla'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expectation_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'exact'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shots</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">80</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'qiskit'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qudas/algorithms/vqe.html#VQE"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.vqe.VQE" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">QdAlgorithm</span></code></p>
+<p>変分量子固有値ソルバー（Variational Quantum Eigensolver, <code class="docutils literal notranslate"><span class="pre">vqe.qiskit</span></code>）。</p>
+<p><code class="docutils literal notranslate"><span class="pre">HamiltonianProblem</span></code> を受け取り、Ansatz 回路と古典最適化器による
+量子・古典ハイブリッド反復で基底状態エネルギーを推定する。</p>
+<p class="rubric">Notes</p>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> は <code class="docutils literal notranslate"><span class="pre">QdExperimentResult</span></code> を返す。<code class="docutils literal notranslate"><span class="pre">solution</span></code> で主に読むキー:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ground_energy</span></code> / <code class="docutils literal notranslate"><span class="pre">optimal_parameters</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">exact_ground_energy</span></code> / <code class="docutils literal notranslate"><span class="pre">gap_to_exact</span></code> （参照可能な場合）</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">global_optimality_guaranteed</span></code></p></li>
+</ul>
+<p>推定エネルギーは <code class="docutils literal notranslate"><span class="pre">problem_objective</span></code> にも入る。</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">VQE</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem</span><span class="w"> </span><span class="kn">import</span> <span class="n">HamiltonianProblem</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">problem</span> <span class="o">=</span> <span class="n">HamiltonianProblem</span><span class="p">({</span><span class="s2">"Z"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"X"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">})</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">VQE</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="n">ansatz</span><span class="o">=</span><span class="s2">"two_local"</span><span class="p">,</span> <span class="n">reps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">expectation_mode</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">max_iter</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"qiskit"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  
+<span class="go">('ok', -1.12)</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.algorithm_id">
+<span class="sig-name descname"><span class="pre">algorithm_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'vqe.qiskit'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.algorithm_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.ansatz">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ansatz</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.ansatz" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.backend">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.backend_requirements">
+<span class="sig-name descname"><span class="pre">backend_requirements</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('gate',</span> <span class="pre">'qiskit')</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.backend_requirements" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.category">
+<span class="sig-name descname"><span class="pre">category</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'variational_gate'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.category" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.compatible_problems">
+<span class="sig-name descname"><span class="pre">compatible_problems</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('hamiltonian',)</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.compatible_problems" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.description">
+<span class="sig-name descname"><span class="pre">description</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Variational</span> <span class="pre">Quantum</span> <span class="pre">Eigensolver</span> <span class="pre">for</span> <span class="pre">Pauli</span> <span class="pre">Hamiltonians</span> <span class="pre">supporting</span> <span class="pre">exact</span> <span class="pre">statevector</span> <span class="pre">and</span> <span class="pre">shot-based</span> <span class="pre">expectation</span> <span class="pre">estimation.'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.description" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.expectation_mode">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">expectation_mode</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.expectation_mode" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.io_semantics">
+<span class="sig-name descname"><span class="pre">io_semantics</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'bit_order':</span> <span class="pre">'little_endian',</span> <span class="pre">'objective_sense':</span> <span class="pre">'minimize'}</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.io_semantics" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.max_iter">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_iter</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.max_iter" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Variational</span> <span class="pre">Quantum</span> <span class="pre">Eigensolver</span> <span class="pre">(VQE)'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.name" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.optimizer">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">optimizer</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.optimizer" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.pipeline_step_type_id">
+<span class="sig-name descname"><span class="pre">pipeline_step_type_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qudas.algorithm.runner'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.pipeline_step_type_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.problem_data_kind">
+<span class="sig-name descname"><span class="pre">problem_data_kind</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'hamiltonian_problem'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.problem_data_kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.reps">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">reps</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.reps" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.required_dependencies">
+<span class="sig-name descname"><span class="pre">required_dependencies</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('qiskit',</span> <span class="pre">'scipy')</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.required_dependencies" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.required_dependencies_by_backend">
+<span class="sig-name descname"><span class="pre">required_dependencies_by_backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'pennylane':</span> <span class="pre">('pennylane',</span> <span class="pre">'scipy'),</span> <span class="pre">'qiskit':</span> <span class="pre">('qiskit',</span> <span class="pre">'scipy')}</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.required_dependencies_by_backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.required_problem_attrs">
+<span class="sig-name descname"><span class="pre">required_problem_attrs</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('validate',</span> <span class="pre">'to_dict',</span> <span class="pre">'q0_left_terms')</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.required_problem_attrs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.seed">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">seed</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.seed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.shots">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">shots</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.shots" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.validate_parameters">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/qudas/algorithms/vqe.html#VQE.validate_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.vqe.VQE.validate_parameters" title="Link to this definition">¶</a></dt>
+<dd><p>パラメータを検証し正規化済み辞書を返す。サブクラスで上書き可能。</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.VQE.version">
+<span class="sig-name descname"><span class="pre">version</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'0.1.0'</span></em><a class="headerlink" href="#qudas.algorithms.vqe.VQE.version" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="qudas.algorithms.vqe.run_vqe">
+<span class="sig-prename descclassname"><span class="pre">qudas.algorithms.vqe.</span></span><span class="sig-name descname"><span class="pre">run_vqe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../result/experiment_result.html#qudas.result.common.QdExperimentResult" title="qudas.result.common.QdExperimentResult"><span class="pre">QdExperimentResult</span></a></span></span><a class="reference internal" href="../_modules/qudas/algorithms/vqe.html#run_vqe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.vqe.run_vqe" title="Link to this definition">¶</a></dt>
+<dd><p>VQE 実行 Runner（exact / shots 両モード対応・収束履歴・独立固有値検算付き）。</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">qudas.algorithms.amplitude_estimation.</span></span><span class="sig-name descname"><span class="pre">IterativeAmplitudeEstimation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">epsilon</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.02</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shots</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">execution_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'shots'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compare_classical_mc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'qiskit'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci_method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'martingale_cs'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qudas/algorithms/amplitude_estimation.html#IterativeAmplitudeEstimation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">QdAlgorithm</span></code></p>
+<p>反復量子振幅推定（Iterative Quantum Amplitude Estimation, <code class="docutils literal notranslate"><span class="pre">qae.iterative</span></code>）。</p>
+<p>Qiskit / PennyLane 両バックエンドに対応し、共通推定ロジックを共有する。
+既定の <code class="docutils literal notranslate"><span class="pre">ci_method=&quot;martingale_cs&quot;</span></code> では、Jeffreys Beta(0.5, 0.5) 混合超マルチンゲール
+信頼列と distinct-k エポック Bonferroni 配分により、同一 k の適応的プーリングや
+早期停止を含めて有限標本での全体同時被覆率 <code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">confidence</span></code> を保証する。</p>
+<p class="rubric">Notes</p>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> は <code class="docutils literal notranslate"><span class="pre">QdExperimentResult</span></code> を返す。<code class="docutils literal notranslate"><span class="pre">solution</span></code> で主に読むキー:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">estimated_probability</span></code> / <code class="docutils literal notranslate"><span class="pre">confidence_interval</span></code> / <code class="docutils literal notranslate"><span class="pre">estimation_error_bound</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">exact_probability</span></code> / <code class="docutils literal notranslate"><span class="pre">target_epsilon_achieved</span></code> / <code class="docutils literal notranslate"><span class="pre">exact_within_ci</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">estimated_expected_value</span></code> （payoff がある場合）</p></li>
+</ul>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">IterativeAmplitudeEstimation</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem</span><span class="w"> </span><span class="kn">import</span> <span class="n">AmplitudeEstimationProblem</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">problem</span> <span class="o">=</span> <span class="n">AmplitudeEstimationProblem</span><span class="p">([</span><span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">],</span> <span class="n">good_states</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">IterativeAmplitudeEstimation</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="n">epsilon</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">confidence</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"qiskit"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span>
+<span class="gp">... </span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">solution</span><span class="p">[</span><span class="s2">"exact_probability"</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">solution</span><span class="p">[</span><span class="s2">"target_epsilon_achieved"</span><span class="p">]</span>  
+<span class="go">(0.25, True)</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.algorithm_id">
+<span class="sig-name descname"><span class="pre">algorithm_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qae.iterative'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.algorithm_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend_requirements">
+<span class="sig-name descname"><span class="pre">backend_requirements</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('gate',</span> <span class="pre">'qiskit')</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend_requirements" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.category">
+<span class="sig-name descname"><span class="pre">category</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'amplitude_estimation'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.category" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.ci_method">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ci_method</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.ci_method" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.compatible_problems">
+<span class="sig-name descname"><span class="pre">compatible_problems</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('amplitude_estimation',)</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.compatible_problems" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.confidence">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">confidence</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.confidence" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.description">
+<span class="sig-name descname"><span class="pre">description</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Iterative</span> <span class="pre">Quantum</span> <span class="pre">Amplitude</span> <span class="pre">Estimation</span> <span class="pre">(Grinko</span> <span class="pre">et</span> <span class="pre">al.,</span> <span class="pre">2021)</span> <span class="pre">with</span> <span class="pre">finite-sample</span> <span class="pre">Beta-Binomial</span> <span class="pre">martingale</span> <span class="pre">confidence</span> <span class="pre">sequence</span> <span class="pre">guarantees</span> <span class="pre">across</span> <span class="pre">adaptive</span> <span class="pre">k</span> <span class="pre">pooling.'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.description" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.epsilon">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">epsilon</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.epsilon" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.execution_mode">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">execution_mode</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.execution_mode" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.io_semantics">
+<span class="sig-name descname"><span class="pre">io_semantics</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'bit_order':</span> <span class="pre">'little_endian',</span> <span class="pre">'task':</span> <span class="pre">'probability_estimation'}</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.io_semantics" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.max_iterations">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_iterations</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.max_iterations" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Iterative</span> <span class="pre">Quantum</span> <span class="pre">Amplitude</span> <span class="pre">Estimation</span> <span class="pre">(IQAE)'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.name" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.pipeline_step_type_id">
+<span class="sig-name descname"><span class="pre">pipeline_step_type_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qudas.algorithm.runner'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.pipeline_step_type_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.problem_data_kind">
+<span class="sig-name descname"><span class="pre">problem_data_kind</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'amplitude_estimation_problem'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.problem_data_kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies">
+<span class="sig-name descname"><span class="pre">required_dependencies</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('qiskit',</span> <span class="pre">'qiskit-aer',</span> <span class="pre">'scipy')</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies_by_backend">
+<span class="sig-name descname"><span class="pre">required_dependencies_by_backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'pennylane':</span> <span class="pre">('pennylane',</span> <span class="pre">'scipy'),</span> <span class="pre">'qiskit':</span> <span class="pre">('qiskit',</span> <span class="pre">'qiskit-aer',</span> <span class="pre">'scipy')}</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies_by_backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_problem_attrs">
+<span class="sig-name descname"><span class="pre">required_problem_attrs</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('validate',</span> <span class="pre">'build_state_preparation_circuit',</span> <span class="pre">'exact_probability')</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_problem_attrs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.seed">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">seed</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.seed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.shots">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">shots</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.shots" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.validate_parameters">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/qudas/algorithms/amplitude_estimation.html#IterativeAmplitudeEstimation.validate_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.validate_parameters" title="Link to this definition">¶</a></dt>
+<dd><p>パラメータを検証し正規化済み辞書を返す。サブクラスで上書き可能。</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.version">
+<span class="sig-name descname"><span class="pre">version</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'0.2.0'</span></em><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.version" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="qudas.algorithms.amplitude_estimation.run_iterative_amplitude_estimation">
+<span class="sig-prename descclassname"><span class="pre">qudas.algorithms.amplitude_estimation.</span></span><span class="sig-name descname"><span class="pre">run_iterative_amplitude_estimation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../result/experiment_result.html#qudas.result.common.QdExperimentResult" title="qudas.result.common.QdExperimentResult"><span class="pre">QdExperimentResult</span></a></span></span><a class="reference internal" href="../_modules/qudas/algorithms/amplitude_estimation.html#run_iterative_amplitude_estimation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.amplitude_estimation.run_iterative_amplitude_estimation" title="Link to this definition">¶</a></dt>
+<dd><p>Iterative Quantum Amplitude Estimation (IQAE) Runner（Qiskit / PennyLane 共通アルゴリズム本体）。</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">qudas.algorithms.quantum_kernel.</span></span><span class="sig-name descname"><span class="pre">QuantumKernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">feature_map</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'zz_feature_map'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reps</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">execution_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'exact'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shots</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enforce_psd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">classical_baseline</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'rbf'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'qiskit'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qudas/algorithms/quantum_kernel.html#QuantumKernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">QdAlgorithm</span></code></p>
+<p>Fidelity 量子カーネル計算アルゴリズム（<code class="docutils literal notranslate"><span class="pre">quantum_kernel.qiskit</span></code>）。</p>
+<p class="rubric">Notes</p>
+<p><code class="docutils literal notranslate"><span class="pre">run</span></code> は <code class="docutils literal notranslate"><span class="pre">QdExperimentResult</span></code> を返す。<code class="docutils literal notranslate"><span class="pre">solution</span></code> で主に読むキー:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">kernel_matrix</span></code> / <code class="docutils literal notranslate"><span class="pre">test_kernel_matrix</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">diagnostics</span></code> （例: <code class="docutils literal notranslate"><span class="pre">shape</span></code> / <code class="docutils literal notranslate"><span class="pre">is_psd</span></code>）</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">classical_comparison</span></code> / <code class="docutils literal notranslate"><span class="pre">train_sample_ids</span></code> / <code class="docutils literal notranslate"><span class="pre">test_sample_ids</span></code></p></li>
+</ul>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumKernel</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.problem</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumKernelProblem</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">problem</span> <span class="o">=</span> <span class="n">QuantumKernelProblem</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="n">X_train</span><span class="o">=</span><span class="p">[[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.4</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.5</span><span class="p">,</span> <span class="mf">2.3</span><span class="p">]],</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">QuantumKernel</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="n">feature_map</span><span class="o">=</span><span class="s2">"zz_feature_map"</span><span class="p">,</span> <span class="n">reps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">execution_mode</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"qiskit"</span>
+<span class="gp">... </span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">solution</span><span class="p">[</span><span class="s2">"diagnostics"</span><span class="p">][</span><span class="s2">"shape"</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">solution</span><span class="p">[</span><span class="s2">"diagnostics"</span><span class="p">][</span><span class="s2">"is_psd"</span><span class="p">]</span>  
+<span class="go">([4, 4], True)</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.algorithm_id">
+<span class="sig-name descname"><span class="pre">algorithm_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'quantum_kernel.qiskit'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.algorithm_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.backend">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.backend_requirements">
+<span class="sig-name descname"><span class="pre">backend_requirements</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('gate',</span> <span class="pre">'qiskit')</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.backend_requirements" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.category">
+<span class="sig-name descname"><span class="pre">category</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'quantum_kernel'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.category" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.compatible_problems">
+<span class="sig-name descname"><span class="pre">compatible_problems</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('quantum_kernel',)</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.compatible_problems" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.description">
+<span class="sig-name descname"><span class="pre">description</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Fidelity</span> <span class="pre">quantum</span> <span class="pre">kernel</span> <span class="pre">matrix</span> <span class="pre">estimator</span> <span class="pre">supporting</span> <span class="pre">ZZFeatureMap/AngleRY/PauliXYZ,</span> <span class="pre">exact</span> <span class="pre">and</span> <span class="pre">shot-based</span> <span class="pre">execution,</span> <span class="pre">PSD</span> <span class="pre">diagnostics,</span> <span class="pre">and</span> <span class="pre">train/test</span> <span class="pre">separation.'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.description" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.enforce_psd">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">enforce_psd</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.enforce_psd" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.execution_mode">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">execution_mode</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.execution_mode" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.feature_map">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">feature_map</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.feature_map" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.io_semantics">
+<span class="sig-name descname"><span class="pre">io_semantics</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'quantum_role':</span> <span class="pre">'kernel_matrix_only',</span> <span class="pre">'task':</span> <span class="pre">'kernel_estimation'}</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.io_semantics" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Quantum</span> <span class="pre">Fidelity</span> <span class="pre">Kernel'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.name" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.pipeline_step_type_id">
+<span class="sig-name descname"><span class="pre">pipeline_step_type_id</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'qudas.algorithm.runner'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.pipeline_step_type_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.problem_data_kind">
+<span class="sig-name descname"><span class="pre">problem_data_kind</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'quantum_kernel_problem'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.problem_data_kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.reps">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">reps</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.reps" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies">
+<span class="sig-name descname"><span class="pre">required_dependencies</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('qiskit',</span> <span class="pre">'numpy')</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies_by_backend">
+<span class="sig-name descname"><span class="pre">required_dependencies_by_backend</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'pennylane':</span> <span class="pre">('pennylane',</span> <span class="pre">'numpy'),</span> <span class="pre">'qiskit':</span> <span class="pre">('qiskit',</span> <span class="pre">'numpy')}</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies_by_backend" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.required_problem_attrs">
+<span class="sig-name descname"><span class="pre">required_problem_attrs</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('validate',</span> <span class="pre">'X_train',</span> <span class="pre">'train_sample_ids')</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_problem_attrs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.seed">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">seed</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.seed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.shots">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">shots</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.shots" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.validate_parameters">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/qudas/algorithms/quantum_kernel.html#QuantumKernel.validate_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.validate_parameters" title="Link to this definition">¶</a></dt>
+<dd><p>パラメータを検証し正規化済み辞書を返す。サブクラスで上書き可能。</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.QuantumKernel.version">
+<span class="sig-name descname"><span class="pre">version</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'0.1.0'</span></em><a class="headerlink" href="#qudas.algorithms.quantum_kernel.QuantumKernel.version" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="qudas.algorithms.quantum_kernel.run_quantum_kernel">
+<span class="sig-prename descclassname"><span class="pre">qudas.algorithms.quantum_kernel.</span></span><span class="sig-name descname"><span class="pre">run_quantum_kernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../result/experiment_result.html#qudas.result.common.QdExperimentResult" title="qudas.result.common.QdExperimentResult"><span class="pre">QdExperimentResult</span></a></span></span><a class="reference internal" href="../_modules/qudas/algorithms/quantum_kernel.html#run_quantum_kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.algorithms.quantum_kernel.run_quantum_kernel" title="Link to this definition">¶</a></dt>
+<dd><p>Fidelity Quantum Kernel Runner。</p>
+</dd></dl>
+
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="fmqa.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">FMQA Algorithm</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="classical_annealing.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Classical / Annealing Algorithm</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2024 - 2026, DEVEL Co., Ltd.
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a><ul>
+<li><a class="reference internal" href="#id1">いつ使うか</a></li>
+<li><a class="reference internal" href="#id2">制限</a></li>
+<li><a class="reference internal" href="#qaoagate-sdk">代表例（QAOA・Gate SDK が必要）</a></li>
+<li><a class="reference internal" href="#api">API</a><ul>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA"><code class="docutils literal notranslate"><span class="pre">QAOA</span></code></a><ul>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.algorithm_id"><code class="docutils literal notranslate"><span class="pre">QAOA.algorithm_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.backend"><code class="docutils literal notranslate"><span class="pre">QAOA.backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.backend_requirements"><code class="docutils literal notranslate"><span class="pre">QAOA.backend_requirements</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.compatible_problems"><code class="docutils literal notranslate"><span class="pre">QAOA.compatible_problems</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.conditional_problems"><code class="docutils literal notranslate"><span class="pre">QAOA.conditional_problems</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.description"><code class="docutils literal notranslate"><span class="pre">QAOA.description</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.expectation_mode"><code class="docutils literal notranslate"><span class="pre">QAOA.expectation_mode</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.init_params"><code class="docutils literal notranslate"><span class="pre">QAOA.init_params</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.io_semantics"><code class="docutils literal notranslate"><span class="pre">QAOA.io_semantics</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.lr"><code class="docutils literal notranslate"><span class="pre">QAOA.lr</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.max_qubits"><code class="docutils literal notranslate"><span class="pre">QAOA.max_qubits</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.name"><code class="docutils literal notranslate"><span class="pre">QAOA.name</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.opt_steps"><code class="docutils literal notranslate"><span class="pre">QAOA.opt_steps</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.optimizer"><code class="docutils literal notranslate"><span class="pre">QAOA.optimizer</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.p"><code class="docutils literal notranslate"><span class="pre">QAOA.p</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.pipeline_step_type_id"><code class="docutils literal notranslate"><span class="pre">QAOA.pipeline_step_type_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.problem_scope"><code class="docutils literal notranslate"><span class="pre">QAOA.problem_scope</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.required_dependencies"><code class="docutils literal notranslate"><span class="pre">QAOA.required_dependencies</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.required_dependencies_by_backend"><code class="docutils literal notranslate"><span class="pre">QAOA.required_dependencies_by_backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.required_problem_attrs"><code class="docutils literal notranslate"><span class="pre">QAOA.required_problem_attrs</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.seed"><code class="docutils literal notranslate"><span class="pre">QAOA.seed</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.shots"><code class="docutils literal notranslate"><span class="pre">QAOA.shots</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.support_conditions"><code class="docutils literal notranslate"><span class="pre">QAOA.support_conditions</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.validate_parameters"><code class="docutils literal notranslate"><span class="pre">QAOA.validate_parameters()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.solvers.QAOA.version"><code class="docutils literal notranslate"><span class="pre">QAOA.version</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#qudas.algorithms.qaoa.run_qaoa"><code class="docutils literal notranslate"><span class="pre">run_qaoa()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE"><code class="docutils literal notranslate"><span class="pre">VQE</span></code></a><ul>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.algorithm_id"><code class="docutils literal notranslate"><span class="pre">VQE.algorithm_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.ansatz"><code class="docutils literal notranslate"><span class="pre">VQE.ansatz</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.backend"><code class="docutils literal notranslate"><span class="pre">VQE.backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.backend_requirements"><code class="docutils literal notranslate"><span class="pre">VQE.backend_requirements</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.category"><code class="docutils literal notranslate"><span class="pre">VQE.category</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.compatible_problems"><code class="docutils literal notranslate"><span class="pre">VQE.compatible_problems</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.description"><code class="docutils literal notranslate"><span class="pre">VQE.description</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.expectation_mode"><code class="docutils literal notranslate"><span class="pre">VQE.expectation_mode</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.io_semantics"><code class="docutils literal notranslate"><span class="pre">VQE.io_semantics</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.max_iter"><code class="docutils literal notranslate"><span class="pre">VQE.max_iter</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.name"><code class="docutils literal notranslate"><span class="pre">VQE.name</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.optimizer"><code class="docutils literal notranslate"><span class="pre">VQE.optimizer</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.pipeline_step_type_id"><code class="docutils literal notranslate"><span class="pre">VQE.pipeline_step_type_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.problem_data_kind"><code class="docutils literal notranslate"><span class="pre">VQE.problem_data_kind</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.reps"><code class="docutils literal notranslate"><span class="pre">VQE.reps</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.required_dependencies"><code class="docutils literal notranslate"><span class="pre">VQE.required_dependencies</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.required_dependencies_by_backend"><code class="docutils literal notranslate"><span class="pre">VQE.required_dependencies_by_backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.required_problem_attrs"><code class="docutils literal notranslate"><span class="pre">VQE.required_problem_attrs</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.seed"><code class="docutils literal notranslate"><span class="pre">VQE.seed</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.shots"><code class="docutils literal notranslate"><span class="pre">VQE.shots</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.validate_parameters"><code class="docutils literal notranslate"><span class="pre">VQE.validate_parameters()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.VQE.version"><code class="docutils literal notranslate"><span class="pre">VQE.version</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#qudas.algorithms.vqe.run_vqe"><code class="docutils literal notranslate"><span class="pre">run_vqe()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation</span></code></a><ul>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.algorithm_id"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.algorithm_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.backend_requirements"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.backend_requirements</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.category"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.category</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.ci_method"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.ci_method</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.compatible_problems"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.compatible_problems</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.confidence"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.confidence</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.description"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.description</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.epsilon"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.epsilon</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.execution_mode"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.execution_mode</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.io_semantics"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.io_semantics</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.max_iterations"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.max_iterations</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.name"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.name</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.pipeline_step_type_id"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.pipeline_step_type_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.problem_data_kind"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.problem_data_kind</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.required_dependencies</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_dependencies_by_backend"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.required_dependencies_by_backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.required_problem_attrs"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.required_problem_attrs</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.seed"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.seed</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.shots"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.shots</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.validate_parameters"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.validate_parameters()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.IterativeAmplitudeEstimation.version"><code class="docutils literal notranslate"><span class="pre">IterativeAmplitudeEstimation.version</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#qudas.algorithms.amplitude_estimation.run_iterative_amplitude_estimation"><code class="docutils literal notranslate"><span class="pre">run_iterative_amplitude_estimation()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel"><code class="docutils literal notranslate"><span class="pre">QuantumKernel</span></code></a><ul>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.algorithm_id"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.algorithm_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.backend"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.backend_requirements"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.backend_requirements</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.category"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.category</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.compatible_problems"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.compatible_problems</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.description"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.description</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.enforce_psd"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.enforce_psd</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.execution_mode"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.execution_mode</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.feature_map"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.feature_map</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.io_semantics"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.io_semantics</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.name"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.name</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.pipeline_step_type_id"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.pipeline_step_type_id</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.problem_data_kind"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.problem_data_kind</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.reps"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.reps</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.required_dependencies</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_dependencies_by_backend"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.required_dependencies_by_backend</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.required_problem_attrs"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.required_problem_attrs</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.seed"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.seed</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.shots"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.shots</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.validate_parameters"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.validate_parameters()</span></code></a></li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.QuantumKernel.version"><code class="docutils literal notranslate"><span class="pre">QuantumKernel.version</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#qudas.algorithms.quantum_kernel.run_quantum_kernel"><code class="docutils literal notranslate"><span class="pre">run_quantum_kernel()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=11b5e5c7"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

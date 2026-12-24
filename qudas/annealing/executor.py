@@ -13,7 +13,26 @@ from .output import QdAnnealingOutput
 
 
 class QdAnnealingExecutor(QdExecutorBase):
-    """複数デバイスへの並列実行をサポートするアニーリング用 Executor。"""
+    """複数デバイスへの並列実行をサポートするアニーリング用 Executor。
+
+    変換だけの場合は :class:`~qudas.annealing.QdAnnealingIR` /
+    :class:`~qudas.qudata.QuData` を使い、比較実験は Algorithm 層を優先する。
+
+    Examples
+    --------
+    >>> from qudas.annealing import (  # doctest: +SKIP
+    ...     QdAnnealingIR,
+    ...     QdAnnealingBlock,
+    ...     QdAnnealingInput,
+    ...     QdAnnealingExecutor,
+    ... )
+    >>> ir = QdAnnealingIR({("q0", "q0"): 1.0, ("q0", "q1"): -1.0})  # doctest: +SKIP
+    >>> out = QdAnnealingExecutor(provider="dimod").run(  # doctest: +SKIP
+    ...     QdAnnealingInput(blocks=[QdAnnealingBlock(ir, label="block0")])
+    ... )
+    >>> out.get_block_solution("block0"), out.results["block0"]["energy"]  # doctest: +SKIP
+    ({'q0': 0, 'q1': 0}, 0.0)
+    """
 
     # --------------------------------------------------------------
     # コンストラクタ / パラメータ
@@ -54,14 +73,19 @@ class QdAnnealingExecutor(QdExecutorBase):
         Returns
         -------
         QdAnnealingOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する。
+            各ブロック辞書で主に読むキーは ``solution`` / ``energy`` / ``device``
+            （詳細は ``QdAnnealingOutput``）。
         """
         block = input_data.block
         provider = self.resolve_provider(block.label)
         config = self.resolve_provider_config(block.label)
 
         _, raw = self._run_single_block(block, provider, config)
-        out = QdAnnealingOutput.from_sdk_format(raw, target=provider)
+        target = "dimod" if provider in ("neal", "simulated_annealing") else provider
+        out = QdAnnealingOutput.from_sdk_format(raw, target=target)
+        if provider in ("neal", "simulated_annealing") and "block0" in out.results:
+            out.results["block0"]["device"] = "neal"
         if block.label != "block0" and "block0" in out.results:
             out.results[block.label] = out.results.pop("block0")
 
@@ -70,7 +94,7 @@ class QdAnnealingExecutor(QdExecutorBase):
     def run_split(
         self, input_data: QdAnnealingInput
     ) -> QdAnnealingOutput:  # noqa: D401 – simple method name
-        """与えられた複数ブロックを並列実行し、結果を ``QdAnnealingOutput`` で返却。
+        """与えられた複数ブロックを並列実行し、結果を ``QdAnnealingOutput`` で返す。
 
         Parameters
         ----------
@@ -80,7 +104,8 @@ class QdAnnealingExecutor(QdExecutorBase):
         Returns
         -------
         QdAnnealingOutput
-            ブロック名をキー、各 backend の実行結果を値とする辞書を ``results`` として保持します。
+            ブロック名をキーにした実行結果を ``results`` に保持する
+            （``run`` と同じ契約。各ブロックは ``solution`` / ``energy`` など）。
         """
 
         if not hasattr(input_data, "blocks"):
@@ -104,8 +129,11 @@ class QdAnnealingExecutor(QdExecutorBase):
                 label = future_map[future]
                 _, raw = future.result()
                 provider = self.resolve_provider(label)
+                target = "dimod" if provider in ("neal", "simulated_annealing") else provider
 
-                out = QdAnnealingOutput.from_sdk_format(raw, target=provider)
+                out = QdAnnealingOutput.from_sdk_format(raw, target=target)
+                if provider in ("neal", "simulated_annealing") and "block0" in out.results:
+                    out.results["block0"]["device"] = "neal"
                 # label に揃える
                 if label != "block0" and "block0" in out.results:
                     out.results[label] = out.results.pop("block0")
@@ -119,11 +147,14 @@ class QdAnnealingExecutor(QdExecutorBase):
     # --------------------------------------------------------------
     def _run_single_block(self, block, provider: str, kwargs: Dict[str, Any]):
         """1 ブロック分の QUBO を指定バックエンドで解く。"""
+        offset = float(getattr(block.qubo, "offset", 0.0))
 
         if provider == "amplify":
-            raw = self._run_amplify(block.qubo, **kwargs)
+            raw = self._run_amplify(block.qubo, offset=offset, **kwargs)
         elif provider in ("dimod", "default"):
-            raw = self._run_dimod(block.qubo, **kwargs)
+            raw = self._run_dimod(block.qubo, offset=offset, **kwargs)
+        elif provider in ("neal", "simulated_annealing"):
+            raw = self._run_neal(block.qubo, offset=offset, **kwargs)
         else:
             raise NotImplementedError(f"Provider '{provider}' は未サポートです。")
 
@@ -132,6 +163,32 @@ class QdAnnealingExecutor(QdExecutorBase):
     # ------------------------------------------------------------------
     # backend 実装
     # ------------------------------------------------------------------
+    @staticmethod
+    def _run_neal(qubo: Dict[Tuple[str, str], float], **kwargs):
+        """dwave-neal (SimulatedAnnealingSampler) を用いて QUBO を解く。"""
+        import dimod  # type: ignore
+        import neal  # type: ignore
+
+        linear: Dict[Any, float] = {}
+        quadratic: Dict[Tuple[Any, Any], float] = {}
+        for (i, j), coeff in qubo.items():
+            if i == j:
+                linear[i] = linear.get(i, 0.0) + float(coeff)
+            else:
+                quadratic[(i, j)] = quadratic.get((i, j), 0.0) + float(coeff)
+
+        offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+        bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
+        sample_kwargs: Dict[str, Any] = {
+            "num_reads": int(kwargs.get("num_reads", 100)),
+            "num_sweeps": int(kwargs.get("num_sweeps", 1000)),
+        }
+        if kwargs.get("beta_range") is not None:
+            sample_kwargs["beta_range"] = tuple(float(x) for x in kwargs["beta_range"])
+        if kwargs.get("seed") is not None:
+            sample_kwargs["seed"] = int(kwargs["seed"])
+        sampler = neal.SimulatedAnnealingSampler()
+        return sampler.sample(bqm, **sample_kwargs)
     @staticmethod
     def _run_amplify(qubo: Dict[Tuple[str, str], float], **kwargs):
         """Fixstars Amplify を用いて QUBO を解く。(トークン未設定時はフォールバック)"""
@@ -153,6 +210,9 @@ class QdAnnealingExecutor(QdExecutorBase):
                 for var_name in key:
                     term *= variables[var_name]
                 poly += coeff * term
+            offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            if offset != 0.0:
+                poly = poly + offset
 
             model = Model(poly)
 
@@ -178,16 +238,19 @@ class QdAnnealingExecutor(QdExecutorBase):
             quadratic = {}
             for (i, j), coeff in qubo.items():
                 if i == j:
-                    linear[i] = coeff
+                    linear[i] = linear.get(i, 0.0) + coeff
                 else:
-                    quadratic[(i, j)] = coeff
+                    quadratic[(i, j)] = quadratic.get((i, j), 0.0) + coeff
 
-            bqm = dimod.BinaryQuadraticModel(linear, quadratic, 0.0, vartype="BINARY")
+            offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
             sampler = dimod.ExactSolver()
             return sampler.sample(bqm)
 
         except Exception:  # noqa: BLE001 – ImportError or others
-            return QdAnnealingExecutor._run_naive_with_stats(qubo, device="dimod(fallback)")
+            return QdAnnealingExecutor._run_naive_with_stats(
+                qubo, device="dimod(fallback)", offset=float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+            )
 
 
     # ------------------------------------------------------------------
@@ -205,7 +268,7 @@ class QdAnnealingExecutor(QdExecutorBase):
         for key in qubo.keys():
             vars_set.update(key)
         solution = {v: 0 for v in vars_set}
-        energy = 0.0
+        energy = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
         energies_list = energies if energies is not None else [energy]
 
         stats = {

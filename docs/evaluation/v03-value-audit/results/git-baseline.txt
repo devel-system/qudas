@@ -1,0 +1,7 @@
+evaluation_branch=analysis/v03-value-and-architecture-evaluation
+base_head=dc90b67b4b9d2e1c716be3da90406fc0503950e7
+version=0.3.28
+compare_v030=ca88c03
+compare_v036=72c2ac8
+compare_v026_tag=v0.2.6
+note=no_v0.3.x_git_tags_exist;_used_VERSION_file_commits

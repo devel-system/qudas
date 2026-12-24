@@ -30,8 +30,30 @@ extensions = [
     'sphinx.ext.githubpages',
 ]
 
+# Dataclass fields are already documented via autodoc :members:, so render
+# Napoleon Attributes sections as :ivar: fields to avoid duplicate py:attribute entries.
+napoleon_use_ivar = True
+
+autodoc_mock_imports = [
+    'pennylane',
+    'pennylane_lightning',
+    'qiskit',
+    'qiskit_aer',
+    'amplify',
+    'dimod',
+    'neal',
+    'pyqubo',
+    'pulp',
+]
+
 templates_path = ['_templates']
-exclude_patterns = []
+# 旧 api/ 袋と旧入口ページは再編済みのためビルド対象外（内容は guides / 各層へ移動）
+exclude_patterns = [
+    "api",
+    "api/*",
+    "quickstart.rst",
+    "user_guide.rst",
+]
 
 language = 'en'
 

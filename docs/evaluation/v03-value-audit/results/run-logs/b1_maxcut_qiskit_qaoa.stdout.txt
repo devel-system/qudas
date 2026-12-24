@@ -1,0 +1,3 @@
+style=direct-qiskit-qaoa-maxcut
+best_bitstring=0101 cut=5.0 opt_success=False nfev=5
+note=qaoa_is_approximate_not_exact

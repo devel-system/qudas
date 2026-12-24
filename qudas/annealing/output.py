@@ -1,7 +1,8 @@
 from qudas.core.output_base import QdOutputBase, QdOutputBaseData
 from qudas.core.statistics import energy_statistics
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 # 依存ライブラリはローカル import で遅延読み込み
 # NOTE: 旧 API 互換を保ちつつ多ブロック対応させる。
@@ -81,10 +82,23 @@ class QdAnnealingOutput(QdOutputBase):
     """アニーリング系の計算結果を保持するアウトプットクラス。
 
     1 ブロックにつき 1 つの結果辞書を保持し、複数ブロック分を
-    `results` という大域辞書で管理する設計とする。
+    ``results`` という大域辞書で管理する。
+    ``QuData.output()`` の既定返り値でもある。
 
-    Example
-    -------
+    Notes
+    -----
+    ``results[block_label]`` で主に読むキー:
+
+    - ``solution`` … 変数割当 dict
+    - ``energy`` … 目的値 / エネルギー
+    - ``device`` … 実行プロバイダ名
+    - ``statistics`` … 付与される場合の統計
+
+    ``QdAnnealingExecutor.run`` / ``run_split`` の返り値もこのクラス。
+    ヘルパ: ``get_block_solution(label)``。
+
+    Examples
+    --------
     >>> results = {
     ...     "blockA": {
     ...         "solution": {"x0": 1, "x1": 0},
@@ -268,6 +282,11 @@ class QdAnnealingOutput(QdOutputBase):
         out = cls()
 
         energies = [float(e) for e in result.record.energy.tolist()]
+        num_reads = (
+            int(sum(result.record.num_occurrences.tolist()))
+            if hasattr(result.record, "num_occurrences")
+            else len(energies)
+        )
         stats = {
             "energy": energy_statistics(energies),
             "bitstring": {
@@ -281,6 +300,8 @@ class QdAnnealingOutput(QdOutputBase):
             float(result.first.energy),
             energies=energies,
             statistics=stats,
+            num_reads=num_reads,
+            bit_order="variable_keyed",
             device='dimod'
         )
 
@@ -345,30 +366,40 @@ class QdAnnealingOutput(QdOutputBase):
         )
         return result
 
-    def visualize(self):
-        """結果を可視化します。"""
+    def visualize(
+        self,
+        *,
+        show: bool = True,
+        save_path: Optional[Union[str, Path]] = None,
+    ):
+        """結果を可視化します。
+
+        Parameters
+        ----------
+        show : bool, default=True
+            True の場合は ``matplotlib.pyplot.show()`` を呼ぶ。
+        save_path : str | Path | None, default=None
+            指定時は描画した Figure を保存する（複数ブロック時は末尾 Figure）。
+
+        Returns
+        -------
+        matplotlib.figure.Figure | list[Figure] | None
+            作成した Figure（単一ブロックなら Figure、複数なら list、描画対象なしは None）。
+        """
         try:
             import matplotlib.pyplot as plt  # type: ignore
 
+            figures: List[Any] = []
             for label, res in self.results.items():
-                plt.figure()
-
                 energies = res.get("energies")
-                stats = res.get("statistics", {}).get("energy")
+                stats = (res.get("statistics") or {}).get("energy")
 
                 # -----------------------------
                 # ヒストグラム描画
                 # -----------------------------
                 if energies is not None and len(energies) > 0:
-                    # plt.hist(
-                    #     energies,
-                    #     bins="auto",
-                    #     color="skyblue",
-                    #     edgecolor="black",
-                    #     alpha=0.7,
-                    #     label="energy distribution",
-                    # )
-                    plt.hist(
+                    fig, ax = plt.subplots()
+                    ax.hist(
                         energies,
                         bins="auto",
                         edgecolor="black",
@@ -383,21 +414,21 @@ class QdAnnealingOutput(QdOutputBase):
                         sd = stats.get("std")
 
                         if mu is not None:
-                            plt.axvline(
+                            ax.axvline(
                                 mu,
                                 color="red",
                                 linewidth=2,
                                 label="mean",
                             )
                         if mu is not None and sd is not None:
-                            plt.axvline(
+                            ax.axvline(
                                 mu - sd,
                                 color="green",
                                 linestyle="--",
                                 linewidth=2,
                                 label="-1 std",
                             )
-                            plt.axvline(
+                            ax.axvline(
                                 mu + sd,
                                 color="green",
                                 linestyle="--",
@@ -406,27 +437,39 @@ class QdAnnealingOutput(QdOutputBase):
                             )
                             title += f" (mean={mu:.3f}, std={sd:.3f})"
 
-                    plt.title(title)
-                    plt.xlabel("energy")
-                    plt.ylabel("frequency")
+                    ax.set_title(title)
+                    ax.set_xlabel("energy")
+                    ax.set_ylabel("frequency")
+                    figures.append(fig)
                     continue
 
                 # energies が無い場合は従来通り1本バー（フォールバック表示）
                 energy = res.get("energy")
                 if energy is not None:
-                    yerr = stats["std"] if stats else None
-                    plt.bar(["energy"], [energy], yerr=yerr)
+                    fig, ax = plt.subplots()
+                    yerr = stats["std"] if stats and stats.get("std") is not None else None
+                    ax.bar(["energy"], [energy], yerr=yerr)
                     title = label
-                    if stats:
+                    if stats and stats.get("std") is not None:
                         title += f" (std={stats['std']:.3f})"
-                    plt.title(title)
+                    ax.set_title(title)
+                    figures.append(fig)
 
-            plt.show()
+            if save_path is not None and figures:
+                figures[-1].savefig(save_path, bbox_inches="tight")
+
+            if show and figures:
+                plt.show()
+
+            if len(figures) == 1:
+                return figures[0]
+            return figures if figures else None
 
         except Exception:
             # matplotlib 無い場合、テキスト表示にフォールバック
             print("Annealing visualize fallback:")
             print(self.results)
+            return None
 
 
 # エイリアス（旧クラス名を残しておく）

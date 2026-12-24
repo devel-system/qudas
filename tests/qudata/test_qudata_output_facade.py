@@ -15,13 +15,20 @@ from qudas.annealing import QdAnnealingOutput
 
 def test_output_from_pulp_uses_block_contract():
     pulp = pytest.importorskip("pulp")
-    from pulp import LpMinimize, LpProblem, LpVariable
+    from pulp import LpMinimize, LpProblem, LpVariable, PulpError
 
-    prob = LpProblem("Test Problem", LpMinimize)
-    x = LpVariable("x", lowBound=0, upBound=1, cat="Binary")
-    y = LpVariable("y", lowBound=0, upBound=1, cat="Binary")
+    prob = LpProblem("Test_Problem", LpMinimize)
+    if hasattr(prob, "add_variable"):
+        x = prob.add_variable("x", lowBound=0, upBound=1, cat="Binary")
+        y = prob.add_variable("y", lowBound=0, upBound=1, cat="Binary")
+    else:
+        x = LpVariable("x", lowBound=0, upBound=1, cat="Binary")
+        y = LpVariable("y", lowBound=0, upBound=1, cat="Binary")
     prob += 2 * x - y
-    prob.solve()
+    try:
+        prob.solve()
+    except PulpError as exc:
+        pytest.skip(f"PuLP solver unavailable in this environment: {exc}")
 
     out = QuData.output().from_pulp(prob)
     assert isinstance(out, QdAnnealingOutput)

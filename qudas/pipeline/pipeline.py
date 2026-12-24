@@ -1,7 +1,10 @@
 # qudas/pipeline/pipeline.py
 from __future__ import annotations
 
+import sys
 from typing import Sequence, Dict, Any, Tuple, Optional, Iterable, List, MutableMapping
+
+from qudas.core.contract import ContractViolationError, StepIOContract
 
 from .artifacts import ArtifactBase
 from .blocks.base_block import BaseBlock
@@ -14,19 +17,34 @@ StepTuple = Tuple[str, QdBaseStep]
 
 
 class QdPipeline(QdBaseEstimator):
-    """
-    名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。
+    """名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。
 
     公式にサポートする操作:
 
     - steps / named_steps
     - fit / optimize / predict / get_results / get_models
     - set_context / get_context（および互換の global_params 系）
+    - validate_contracts（型付き Step の入出力・変換整合性検証）
 
     未サポート（実装しない）:
 
     - 公開メソッドとしての transform / fit_transform
     - set_params(step__param=...) 形式のネスト解決
+
+    Examples
+    --------
+    >>> from qudas import QdPipeline
+    >>> from qudas.algorithms import ClassicalExact
+    >>> from qudas.problem import MaxCutProblem
+    >>> problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
+    >>> pipeline = QdPipeline([("solver", ClassicalExact())])
+    >>> pipeline.set_context({"run_id": "demo"})
+    >>> result = pipeline.optimize(problem)["solver"]
+    >>> result.problem_objective, pipeline.get_context()["run_id"], list(pipeline.get_results())
+    (2.0, 'demo', ['solver'])
+
+    3 階層（encode / solve / decode）の手組みは ``TypedPipeline`` または
+    ``build_pipeline_model`` を使う（Sphinx Pipeline ガイド参照）。
     """
 
     def __init__(
@@ -50,6 +68,7 @@ class QdPipeline(QdBaseEstimator):
         super().__init__(**kwargs)
         self.steps: List[StepTuple] = self._validate_steps(list(steps))
         self.named_steps: MutableMapping[str, QdBaseStep] = {n: s for n, s in self.steps}
+        self._step_contracts: Dict[str, StepIOContract] = {}
 
         if not hasattr(self, "models") or getattr(self, "models", None) is None:
             self.models = {}
@@ -82,6 +101,23 @@ class QdPipeline(QdBaseEstimator):
         """
         return self.global_params
 
+    def validate_contracts(
+        self,
+        *,
+        strict: bool = False,
+        allow_approximate: bool = False,
+        allow_problem_level: bool = False,
+    ) -> Any:
+        """ステップ列の型付き Contract 整合性を検証する。"""
+        from .typed import validate_pipeline_contracts
+
+        return validate_pipeline_contracts(
+            self,
+            strict=strict,
+            allow_approximate=allow_approximate,
+            allow_problem_level=allow_problem_level,
+        )
+
     def _assign_global_params(self, step_instance):
         """ステップが global_params を自動的に持つようにする"""
         if not hasattr(step_instance, 'set_global_params'):
@@ -97,6 +133,11 @@ class QdPipeline(QdBaseEstimator):
         """パラメータを更新"""
         if hasattr(step_instance, 'get_global_params'):
             self.global_params = step_instance.get_global_params()
+
+    def _resolve_step_contract(self, step_name: str, step_instance: Any) -> Optional[StepIOContract]:
+        from .typed import resolve_step_io_contract
+
+        return self._step_contracts.get(step_name) or resolve_step_io_contract(step_instance)
 
     def _process_step(self, step: Tuple[str, Any], X: Any, y: Any, mode: str) -> Any:
         """
@@ -126,12 +167,22 @@ class QdPipeline(QdBaseEstimator):
 
             expected_type = step_instance.expected_input_type
 
-            # Artifact の自動変換
-            X_converted = ArtifactConverterRegistry.convert(X, expected_type)
+            # Artifact の安全な自動変換（APPROXIMATE / UNSUPPORTED は無条件に自動適用しない）
+            if isinstance(X, expected_type):
+                X_converted = X
+            elif ArtifactConverterRegistry.can_convert(type(X), expected_type):
+                X_converted = ArtifactConverterRegistry.safe_convert(
+                    X, expected_type, allow_approximate=False
+                )
+            else:
+                raise TypeError(
+                    f"No Artifact converter registered: {type(X).__name__} -> {expected_type.__name__}"
+                )
 
             # Block 実行（artifact -> artifact）
             return step_instance.run(X_converted)
 
+        step_contract = self._resolve_step_contract(step_name, step_instance)
 
         # ============================================================
         # 既存の pipeline の挙動
@@ -148,15 +199,38 @@ class QdPipeline(QdBaseEstimator):
         # モデルがない場合、通常のステップ処理
         if mode == 'transform':
             if hasattr(step_instance, 'transform'):
+                if step_contract is not None and not hasattr(step_instance, 'optimize'):
+                    if type(step_instance).transform is not QdBaseStep.transform:
+                        step_contract.assert_valid_input(X, context=f"step:{step_name}:input")
+                        out = step_instance.transform(X)
+                        step_contract.assert_valid_output(out, context=f"step:{step_name}:output")
+                        return out
                 return step_instance.transform(X)
             else:
                 return X
 
         elif mode == 'fit' and hasattr(step_instance, 'fit'):
+            if step_contract is not None and X is not None:
+                step_contract.assert_valid_input(X, context=f"step:{step_name}:fit_input")
             return step_instance.fit(X, y)
 
         elif mode == 'optimize' and hasattr(step_instance, 'optimize'):
-            return step_instance.optimize(X, y)
+            if step_contract is not None:
+                candidate = X
+                if candidate is None and isinstance(self.global_params, dict):
+                    candidate = self.global_params.get("problem")
+                    if candidate is None and isinstance(self.global_params.get("params"), dict):
+                        candidate = self.global_params["params"].get("problem")
+                if candidate is not None:
+                    step_contract.assert_valid_input(
+                        candidate, context=f"step:{step_name}:input"
+                    )
+                else:
+                    step_contract.assert_valid_input(X, context=f"step:{step_name}:input")
+            out = step_instance.optimize(X, y)
+            if step_contract is not None:
+                step_contract.assert_valid_output(out, context=f"step:{step_name}:output")
+            return out
 
         return None
 
@@ -185,6 +259,15 @@ class QdPipeline(QdBaseEstimator):
             if step is None:
                 raise TypeError(f"steps[{i}].step must not be None.")
 
+            # QdAlgorithm インスタンスは薄い AlgorithmStepAdapter へラップして
+            # Algorithm 設定と Pipeline 実行状態を分離する
+            from qudas.algorithms.base import QdAlgorithm
+
+            if isinstance(step, QdAlgorithm):
+                from .algorithm_adapter import AlgorithmStepAdapter
+
+                step = AlgorithmStepAdapter(step)
+
             # 実行可能性の最低限チェック（Step/Block 両対応）
             if not any(hasattr(step, m) for m in ("fit", "transform", "predict", "optimize", "run")):
                 raise TypeError(
@@ -201,7 +284,7 @@ class QdPipeline(QdBaseEstimator):
 
         return validated
 
-    def fit(self, X: Any, y: Any = None) -> 'Pipeline':
+    def fit(self, X: Any, y: Any = None) -> 'QdPipeline':
         """
         各ステップを順に適用してデータを訓練する。
 
@@ -210,7 +293,7 @@ class QdPipeline(QdBaseEstimator):
             y (Any): ターゲットデータ。
 
         Returns:
-            Pipeline: パイプラインオブジェクト自身。
+            QdPipeline: パイプラインオブジェクト自身。
 
         Raises:
             RuntimeError: 最後のステップに fit メソッドがない場合。
@@ -271,7 +354,6 @@ class QdPipeline(QdBaseEstimator):
                             self._update_params(step_instance)
 
                         else:
-                            # optimize メソッドが見つからなかった場合のエラー
                             raise RuntimeError(
                                 "パイプラインの最後のステップに fit メソッドが見つかりませんでした。"
                             )
@@ -326,11 +408,20 @@ class QdPipeline(QdBaseEstimator):
             y (Any): ターゲットデータ。
 
         Returns:
-            Dict[str, Any]: 各ステップの最適化結果。
+            Dict[str, Any]: ステップ名 → そのステップの最適化結果。
+            Algorithm ステップでは多くの場合 ``QdExperimentResult``。
+            実行後は ``get_results()`` でも同じ辞書を参照できる。
 
         Raises:
             RuntimeError: 最後のステップに optimize メソッドがない場合。
         """
+        contract_report = self.validate_contracts()
+        if not contract_report.valid:
+            raise ContractViolationError(
+                "Pipeline contract validation failed: "
+                + "; ".join(contract_report.errors),
+                violations=contract_report.errors,
+            )
 
         # 全体のglobal_iteratorのループ回数を取得
         global_loop_num = getattr(self.global_iterator, 'loop_num', 1)
@@ -341,7 +432,7 @@ class QdPipeline(QdBaseEstimator):
             for step in self.steps:
                 step_name, step_instance = step
 
-                # 各ステップのループ回数を取得 (IteratorMixinのloop_num)
+                # 各ステップごとのループ回数を取得 (IteratorMixinのloop_num)
                 step_loop_num = getattr(step_instance, 'loop_num', 1)
 
                 while step_loop_num > 0:
@@ -383,6 +474,11 @@ class QdPipeline(QdBaseEstimator):
 
                             return self.results
 
+                        elif isinstance(step_instance, BaseBlock):
+                            # BaseBlock は transform フェーズで run(artifact) を実行済み
+                            self.results[step_name] = X
+                            return self.results
+
                         else:
                             # optimize メソッドが見つからなかった場合のエラー
                             raise RuntimeError(
@@ -403,6 +499,8 @@ class QdPipeline(QdBaseEstimator):
                             # パラメータをstepと共有（処理後）
                             step_instance.results = self.results
                             self._update_params(step_instance)
+                        elif isinstance(step_instance, BaseBlock):
+                            self.results[step_name] = X
 
                     # next_params が定義されていれば、次のパラメータを取得
                     if hasattr(step_instance, 'next_params'):
@@ -455,7 +553,7 @@ class QdPipeline(QdBaseEstimator):
             for step in self.steps:
                 step_name, step_instance = step
 
-                # 各ステップのループ回数を取得 (IteratorMixinのloop_num)
+                # 各ステップごとのループ回数を取得 (IteratorMixinのloop_num)
                 step_loop_num = getattr(step_instance, 'loop_num', 1)
 
                 # 全ステップを step_loop_num 回繰り返す
@@ -555,10 +653,11 @@ class QdPipeline(QdBaseEstimator):
 
     def get_results(self) -> Dict[str, Any]:
         """
-        最適化結果を取得する。
+        直近の ``optimize`` 結果を取得する。
 
         Returns:
-            Dict[str, Any]: 各ステップごとの最適化結果。
+            Dict[str, Any]: ステップ名 → 結果（``optimize`` の返り値と同じ契約）。
+            キー一覧は ``list(pipe.get_results())`` で得られる。
         """
         return self.results
 
@@ -570,3 +669,90 @@ class QdPipeline(QdBaseEstimator):
             Dict[str, Any]: 各ステップごとのモデル。
         """
         return self.models
+
+    def to_model(self, name: str = "pipeline") -> "Any":
+        """登録済み Step / `QdAlgorithm` から永続化可能な `QdPipelineModel` を生成する。
+
+        シリアライズ不能な任意 Python Step が含まれる場合は明示的に ``TypeError`` を送出する。
+        """
+        import qudas
+        from .algorithm_adapter import AlgorithmStepAdapter
+        from .model import ControlFlowSpec, QdPipelineModel
+        from .typed import resolve_step_io_contract
+
+        loop_num = int(getattr(self.global_iterator, "loop_num", 1) or 1)
+        cf_kind = "loop" if loop_num > 1 else "sequential"
+        model = QdPipelineModel(
+            name=name,
+            control_flow=ControlFlowSpec(kind=cf_kind, iterations=loop_num),
+            execution_requirements={
+                "python": f">={sys.version_info.major}.{sys.version_info.minor}",
+                "qudas_version": qudas.__version__,
+            },
+        )
+
+        prev_id: Optional[str] = None
+        deps: List[str] = ["qudas"]
+
+        for step_name, step_instance in self.steps:
+            if isinstance(step_instance, AlgorithmStepAdapter):
+                node = step_instance.to_pipeline_node(step_name)
+                io_c = step_instance.io_contract
+                model.add_node(
+                    node.id,
+                    node.type_id,
+                    parameters=node.parameters,
+                    metadata=node.metadata,
+                    input_contract=io_c.input_contract,
+                    output_contract=io_c.output_contract,
+                )
+                for dep in step_instance.algorithm.required_dependencies:
+                    if dep not in deps:
+                        deps.append(dep)
+                if model.input_schema is None:
+                    model.input_schema = io_c.input_contract.to_schema_dict()
+                model.output_schema = io_c.output_contract.to_schema_dict()
+            elif hasattr(step_instance, "_qudas_type_id"):
+                type_id = str(getattr(step_instance, "_qudas_type_id"))
+                raw_params = getattr(step_instance, "params", None)
+                if raw_params is None and hasattr(step_instance, "algorithm_id"):
+                    raw_params = {
+                        "algorithm_id": getattr(step_instance, "algorithm_id"),
+                        "algorithm_params": dict(
+                            getattr(step_instance, "algorithm_params", {}) or {}
+                        ),
+                    }
+                elif raw_params is None and hasattr(step_instance, "adapter_id"):
+                    raw_params = {
+                        "adapter_id": getattr(step_instance, "adapter_id"),
+                        "adapter_params": dict(
+                            getattr(step_instance, "adapter_params", {}) or {}
+                        ),
+                    }
+                    if getattr(step_instance, "app_input", None) is not None:
+                        raw_params["app_input"] = getattr(step_instance, "app_input")
+                io_c = resolve_step_io_contract(step_instance)
+                model.add_node(
+                    step_name,
+                    type_id,
+                    parameters=dict(raw_params or {}),
+                    input_contract=io_c.input_contract if io_c else None,
+                    output_contract=io_c.output_contract if io_c else None,
+                )
+                if io_c is not None:
+                    if model.input_schema is None:
+                        model.input_schema = io_c.input_contract.to_schema_dict()
+                    model.output_schema = io_c.output_contract.to_schema_dict()
+            else:
+                raise TypeError(
+                    f"Step '{step_name}' ({type(step_instance).__name__}) is not "
+                    "serializable to QdPipelineModel. Use a QdAlgorithm or a "
+                    "ComponentRegistry-registered step."
+                )
+
+            if prev_id is not None:
+                model.add_edge(prev_id, step_name)
+            prev_id = step_name
+
+        model.dependencies = deps
+        return model
