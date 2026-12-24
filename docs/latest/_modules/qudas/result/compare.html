@@ -1,0 +1,1263 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>qudas.result.compare - Qudas 0.3.28 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a
+  class="sidebar-brand"
+  href="../../../index.html"
+>
+   
+  <span class="sidebar-brand-text"
+    >Qudas 0.3.28 documentation</span
+  > 
+</a><form
+  class="sidebar-search-container"
+  method="get"
+  action="../../../search.html"
+  role="search"
+>
+  <input class="sidebar-search" placeholder="Search" name="q"
+  aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes" />
+  <input type="hidden" name="area" value="default" />
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/api_examples.html">API 使用例の読み方</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/catalog.html">Application Catalog</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/base.html">BaseStep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">参照</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../references.html">Indices and tables</a></li>
+</ul>
+</div> </div> 
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for qudas.result.compare</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""複数 Result の型付き比較（QdComparisonResult）と互換関数 compare_results。</span>
+
+<span class="sd">比較ロジックは `QdComparisonResult` へ一本化し、既存の `compare_results()` は</span>
+<span class="sd">同一の内部処理を再利用して後方互換辞書を返す。</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">statistics</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.builtins</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">compute_optimality_gap</span><span class="p">,</span>
+    <span class="n">feasibility</span> <span class="k">as</span> <span class="n">_m_feasibility</span><span class="p">,</span>
+    <span class="n">problem_objective</span> <span class="k">as</span> <span class="n">_m_problem_objective</span><span class="p">,</span>
+    <span class="n">total_time</span> <span class="k">as</span> <span class="n">_m_total_time</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_metric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.metrics.spec</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">MetricSpec</span><span class="p">,</span>
+    <span class="n">infer_paradigm</span><span class="p">,</span>
+    <span class="n">validate_metric_comparison</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdExperimentResult</span>
+
+
+<span class="n">_T_CRIT_95_TABLE</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="mi">1</span><span class="p">:</span> <span class="mf">12.706204736432095</span><span class="p">,</span>
+    <span class="mi">2</span><span class="p">:</span> <span class="mf">4.302652729911275</span><span class="p">,</span>
+    <span class="mi">3</span><span class="p">:</span> <span class="mf">3.182446305284263</span><span class="p">,</span>
+    <span class="mi">4</span><span class="p">:</span> <span class="mf">2.7764451051977987</span><span class="p">,</span>
+    <span class="mi">5</span><span class="p">:</span> <span class="mf">2.5705818366147395</span><span class="p">,</span>
+    <span class="mi">6</span><span class="p">:</span> <span class="mf">2.4469118487916806</span><span class="p">,</span>
+    <span class="mi">7</span><span class="p">:</span> <span class="mf">2.3646242510102993</span><span class="p">,</span>
+    <span class="mi">8</span><span class="p">:</span> <span class="mf">2.3060041350333704</span><span class="p">,</span>
+    <span class="mi">9</span><span class="p">:</span> <span class="mf">2.2621571627409915</span><span class="p">,</span>
+    <span class="mi">10</span><span class="p">:</span> <span class="mf">2.2281388519649385</span><span class="p">,</span>
+    <span class="mi">11</span><span class="p">:</span> <span class="mf">2.200985160082949</span><span class="p">,</span>
+    <span class="mi">12</span><span class="p">:</span> <span class="mf">2.1788128296634177</span><span class="p">,</span>
+    <span class="mi">13</span><span class="p">:</span> <span class="mf">2.1603686564610127</span><span class="p">,</span>
+    <span class="mi">14</span><span class="p">:</span> <span class="mf">2.1447866879169273</span><span class="p">,</span>
+    <span class="mi">15</span><span class="p">:</span> <span class="mf">2.131449545559323</span><span class="p">,</span>
+    <span class="mi">16</span><span class="p">:</span> <span class="mf">2.1199052992210112</span><span class="p">,</span>
+    <span class="mi">17</span><span class="p">:</span> <span class="mf">2.1098155778331806</span><span class="p">,</span>
+    <span class="mi">18</span><span class="p">:</span> <span class="mf">2.10092204024096</span><span class="p">,</span>
+    <span class="mi">19</span><span class="p">:</span> <span class="mf">2.093024054408263</span><span class="p">,</span>
+    <span class="mi">20</span><span class="p">:</span> <span class="mf">2.0859634472658364</span><span class="p">,</span>
+    <span class="mi">21</span><span class="p">:</span> <span class="mf">2.079613844727662</span><span class="p">,</span>
+    <span class="mi">22</span><span class="p">:</span> <span class="mf">2.0738730679040147</span><span class="p">,</span>
+    <span class="mi">23</span><span class="p">:</span> <span class="mf">2.0686576104190406</span><span class="p">,</span>
+    <span class="mi">24</span><span class="p">:</span> <span class="mf">2.0638985616280205</span><span class="p">,</span>
+    <span class="mi">25</span><span class="p">:</span> <span class="mf">2.059538552753294</span><span class="p">,</span>
+    <span class="mi">26</span><span class="p">:</span> <span class="mf">2.055529438642871</span><span class="p">,</span>
+    <span class="mi">27</span><span class="p">:</span> <span class="mf">2.0518305164802833</span><span class="p">,</span>
+    <span class="mi">28</span><span class="p">:</span> <span class="mf">2.048407141795244</span><span class="p">,</span>
+    <span class="mi">29</span><span class="p">:</span> <span class="mf">2.045229642132703</span><span class="p">,</span>
+    <span class="mi">30</span><span class="p">:</span> <span class="mf">2.0422724563012373</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_t_critical_95</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">df</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">t</span> <span class="k">as</span> <span class="n">_scipy_t</span>  <span class="c1"># type: ignore</span>
+
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">_scipy_t</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mf">0.975</span><span class="p">,</span> <span class="n">df</span><span class="p">))</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
+        <span class="k">pass</span>
+    <span class="k">if</span> <span class="n">df</span> <span class="ow">in</span> <span class="n">_T_CRIT_95_TABLE</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_T_CRIT_95_TABLE</span><span class="p">[</span><span class="n">df</span><span class="p">]</span>
+    <span class="k">return</span> <span class="mf">1.959963984540054</span> <span class="o">+</span> <span class="p">(</span><span class="mf">2.372</span> <span class="o">/</span> <span class="n">df</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">infer_convergence_guarantee</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">QdExperimentResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Algorithm ID と方式から収束保証区分を明示的に分類する。</span>
+
+<span class="sd">    QAOA / VQE / FMQA 等の発見的確率アルゴリズムを Classical Exact と同列に扱わない。</span>
+<span class="sd">    """</span>
+    <span class="n">alg</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">algorithm</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">backend</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">backend</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">paradigm</span> <span class="o">=</span> <span class="n">infer_paradigm</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"classical.exact"</span> <span class="ow">in</span> <span class="n">alg</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"exact"</span> <span class="ow">in</span> <span class="n">alg</span> <span class="ow">and</span> <span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"classical"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"exact_deterministic"</span>
+    <span class="k">if</span> <span class="s2">"dimod_exact"</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"exact_qubo_solver"</span>
+    <span class="k">if</span> <span class="s2">"fmqa"</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"stochastic_surrogate_heuristic"</span>
+    <span class="k">if</span> <span class="s2">"qae"</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"exact_statevector"</span> <span class="k">if</span> <span class="s2">"exact"</span> <span class="ow">in</span> <span class="n">backend</span> <span class="k">else</span> <span class="s2">"probabilistic_confidence_interval"</span>
+    <span class="k">if</span> <span class="s2">"quantum_kernel"</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"exact_kernel_evaluation"</span> <span class="k">if</span> <span class="s2">"exact"</span> <span class="ow">in</span> <span class="n">backend</span> <span class="k">else</span> <span class="s2">"statistical_shot_estimation"</span>
+    <span class="k">if</span> <span class="s2">"qaoa"</span> <span class="ow">in</span> <span class="n">alg</span> <span class="ow">or</span> <span class="s2">"vqe"</span> <span class="ow">in</span> <span class="n">alg</span> <span class="ow">or</span> <span class="p">(</span><span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"gate"</span> <span class="ow">and</span> <span class="s2">"exact"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"stochastic_variational_heuristic"</span>
+    <span class="k">if</span> <span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"annealing"</span> <span class="ow">and</span> <span class="s2">"exact"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"stochastic_annealing_heuristic"</span>
+    <span class="k">if</span> <span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"classical"</span> <span class="ow">and</span> <span class="n">alg</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"classical_heuristic"</span>
+    <span class="k">return</span> <span class="s2">"unknown"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_extract_problem_id</span><span class="p">(</span><span class="n">results</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">provenance</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem_id"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">provenance</span><span class="p">[</span><span class="s2">"problem_id"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_extract_sense</span><span class="p">(</span><span class="n">results</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">ok</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"ok"</span><span class="p">]</span>
+    <span class="n">pool</span> <span class="o">=</span> <span class="n">ok</span> <span class="ow">or</span> <span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+    <span class="n">senses</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">sense</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">pool</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">sense</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">senses</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">senses</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">senses</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"mixed"</span>
+    <span class="k">return</span> <span class="s2">"maximize"</span>
+
+
+<div class="viewcode-block" id="QdComparisonResult">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">QdComparisonResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""複数アルゴリズムの実験結果を統一管理・比較・可視化する型付き結果クラス。</span>
+
+<span class="sd">    通常は ``qudas.api.compare_experiments`` 経由で得る。</span>
+<span class="sd">    代表操作は ``best`` / ``summary_table``。</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    results : list of QdExperimentResult</span>
+<span class="sd">        比較対象の実験結果。</span>
+<span class="sd">    default_metrics : list of MetricSpec</span>
+<span class="sd">        ``summary_table`` / ``visualize`` で metrics 省略時に使う指標。</span>
+<span class="sd">    problem_id : str or None</span>
+<span class="sd">        問題 ID（推定または明示）。</span>
+<span class="sd">    sense : str or None</span>
+<span class="sd">        目的の向き（``maximize`` / ``minimize`` など）。</span>
+<span class="sd">    metadata : dict</span>
+<span class="sd">        付加メタデータ。</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.api import compare_experiments</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; comparison = compare_experiments(problem, algorithms=[ClassicalExact()])</span>
+<span class="sd">    &gt;&gt;&gt; comparison.best("problem_objective").algorithm</span>
+<span class="sd">    'classical.exact'</span>
+<span class="sd">    &gt;&gt;&gt; [</span>
+<span class="sd">    ...     (row["algorithm"], row["problem_objective"])</span>
+<span class="sd">    ...     for row in comparison.summary_table([metrics.problem_objective])</span>
+<span class="sd">    ... ]</span>
+<span class="sd">    [('classical.exact', 2.0)]</span>
+<span class="sd">    """</span>
+
+    <span class="n">results</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">default_metrics</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">MetricSpec</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="n">_m_problem_objective</span><span class="p">,</span> <span class="n">_m_total_time</span><span class="p">,</span> <span class="n">_m_feasibility</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">problem_id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">sense</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">metadata</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">default_metrics</span> <span class="o">=</span> <span class="p">[</span><span class="n">resolve_metric</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_metrics</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">problem_id</span> <span class="o">=</span> <span class="n">_extract_problem_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sense</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">sense</span> <span class="o">=</span> <span class="n">_extract_sense</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
+
+<div class="viewcode-block" id="QdComparisonResult.metric_values">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult.metric_values">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">metric_values</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""指定 Metric に対する各 Result の値・状態・適用可否一覧を返す。"""</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">resolve_metric</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span>
+        <span class="n">validation</span> <span class="o">=</span> <span class="n">validate_metric_comparison</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">spec</span><span class="p">)</span>
+        <span class="n">entries</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="n">paradigm</span><span class="p">,</span> <span class="n">applicable</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span>
+            <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"paradigms"</span><span class="p">],</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"applicable_mask"</span><span class="p">])</span>
+        <span class="p">):</span>
+            <span class="n">val</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">res</span><span class="p">)</span>
+            <span class="n">entries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">"index"</span><span class="p">:</span> <span class="n">idx</span><span class="p">,</span>
+                    <span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span>
+                    <span class="s2">"backend"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+                    <span class="s2">"status"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">message</span><span class="p">,</span>
+                    <span class="s2">"paradigm"</span><span class="p">:</span> <span class="n">paradigm</span><span class="p">,</span>
+                    <span class="s2">"applicable"</span><span class="p">:</span> <span class="n">applicable</span><span class="p">,</span>
+                    <span class="s2">"value"</span><span class="p">:</span> <span class="n">val</span><span class="p">,</span>
+                    <span class="s2">"missing"</span><span class="p">:</span> <span class="n">val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"sense"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">entries</span></div>
+
+
+<div class="viewcode-block" id="QdComparisonResult.compare_metric">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult.compare_metric">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compare_metric</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""指定 Metric で Result 群を検証・比較し、順位付きレポートを返す。</span>
+
+<span class="sd">        - 欠損値（None）やエラー結果（status != "ok"）は 0 に変換せず順位末尾に分離する。</span>
+<span class="sd">        - 最大化問題と最小化問題で評価方向を自動切替する。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            主に読むキー:</span>
+
+<span class="sd">            - ``metric`` / ``validation``</span>
+<span class="sd">            - ``entries`` … 全 Result の値一覧</span>
+<span class="sd">            - ``ranked`` … 有効エントリ＋欠損/エラー（末尾）</span>
+<span class="sd">            - ``best`` … 最良エントリ（比較不能時は ``None``）</span>
+<span class="sd">            - ``valid_count`` / ``missing_or_error_count``</span>
+<span class="sd">        """</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">resolve_metric</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span>
+        <span class="n">validation</span> <span class="o">=</span> <span class="n">validate_metric_comparison</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">spec</span><span class="p">)</span>
+        <span class="n">entries</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">metric_values</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_is_valid_entry</span><span class="p">(</span><span class="n">e</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"ok"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">e</span><span class="p">[</span><span class="s2">"applicable"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">e</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">e</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">return</span> <span class="kc">True</span>
+
+        <span class="n">valid_entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="n">_is_valid_entry</span><span class="p">(</span><span class="n">e</span><span class="p">)]</span>
+        <span class="n">missing_or_error</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_valid_entry</span><span class="p">(</span><span class="n">e</span><span class="p">)]</span>
+
+        <span class="n">eff_dir</span> <span class="o">=</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"effective_direction"</span><span class="p">]</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_num_val</span><span class="p">(</span><span class="n">e</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">e</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span>
+
+        <span class="k">if</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"comparable"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">eff_dir</span> <span class="o">==</span> <span class="s2">"maximize"</span><span class="p">:</span>
+            <span class="n">ranked_valid</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">valid_entries</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">_num_val</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"comparable"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">eff_dir</span> <span class="o">==</span> <span class="s2">"minimize"</span><span class="p">:</span>
+            <span class="n">ranked_valid</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">valid_entries</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">_num_val</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">ranked_valid</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">valid_entries</span><span class="p">)</span>
+
+        <span class="n">best_entry</span> <span class="o">=</span> <span class="n">ranked_valid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="p">(</span><span class="n">ranked_valid</span> <span class="ow">and</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"comparable"</span><span class="p">])</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"metric"</span><span class="p">:</span> <span class="n">spec</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"validation"</span><span class="p">:</span> <span class="n">validation</span><span class="p">,</span>
+            <span class="s2">"entries"</span><span class="p">:</span> <span class="n">entries</span><span class="p">,</span>
+            <span class="s2">"ranked"</span><span class="p">:</span> <span class="n">ranked_valid</span> <span class="o">+</span> <span class="n">missing_or_error</span><span class="p">,</span>
+            <span class="s2">"valid_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">ranked_valid</span><span class="p">),</span>
+            <span class="s2">"missing_or_error_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">missing_or_error</span><span class="p">),</span>
+            <span class="s2">"best"</span><span class="p">:</span> <span class="n">best_entry</span><span class="p">,</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="QdComparisonResult.best">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult.best">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"problem_objective"</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""指定 Metric における最良 ``QdExperimentResult`` を返す。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        QdExperimentResult or None</span>
+<span class="sd">            最良結果。比較不能・全失敗時は ``None``。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import compare_experiments</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">        &gt;&gt;&gt; comparison = compare_experiments(problem, algorithms=[ClassicalExact()])</span>
+<span class="sd">        &gt;&gt;&gt; comparison.best("problem_objective").problem_objective</span>
+<span class="sd">        2.0</span>
+<span class="sd">        """</span>
+        <span class="n">report</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compare_metric</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span>
+        <span class="n">best_entry</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"best"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">best_entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">best_entry</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]]</span></div>
+
+
+<div class="viewcode-block" id="QdComparisonResult.summary_table">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult.summary_table">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">summary_table</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""各 Result の主要情報と指定 Metric 群をまとめた行リストを返す。</span>
+
+<span class="sd">        metrics を省略した場合は default_metrics</span>
+<span class="sd">        (problem_objective / total_time / feasibility など) を使う。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of dict</span>
+<span class="sd">            各行は少なくとも ``algorithm`` / ``backend`` / ``status`` / ``sense`` と、</span>
+<span class="sd">            指定 Metric の ``metric_id`` 列を含む。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import compare_experiments</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">        &gt;&gt;&gt; comparison = compare_experiments(problem, algorithms=[ClassicalExact()])</span>
+<span class="sd">        &gt;&gt;&gt; row = comparison.summary_table([metrics.problem_objective])[0]</span>
+<span class="sd">        &gt;&gt;&gt; row["algorithm"], row["problem_objective"]</span>
+<span class="sd">        ('classical.exact', 2.0)</span>
+<span class="sd">        """</span>
+        <span class="n">specs</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">[</span><span class="n">resolve_metric</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">metrics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_metrics</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">rows</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+            <span class="n">row</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span>
+                <span class="s2">"backend"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+                <span class="s2">"paradigm"</span><span class="p">:</span> <span class="n">infer_paradigm</span><span class="p">(</span><span class="n">r</span><span class="p">),</span>
+                <span class="s2">"status"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+                <span class="s2">"sense"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">specs</span><span class="p">:</span>
+                <span class="n">row</span><span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">metric_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">rows</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_legacy_comparison_dict</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"problem_objective"</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""v0.3.0 の `compare_results()` と完全互換な辞書構造を返す。"""</span>
+        <span class="n">rows</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span>
+                    <span class="s2">"backend"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+                    <span class="s2">"status"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+                    <span class="s2">"objective_value"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">objective_value</span><span class="p">,</span>
+                    <span class="s2">"problem_objective"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">,</span>
+                    <span class="s2">"minimized_energy"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">minimized_energy</span><span class="p">,</span>
+                    <span class="s2">"feasibility"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">feasibility</span><span class="p">,</span>
+                    <span class="s2">"sense"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+                    <span class="s2">"timing_total_s"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">timing</span><span class="o">.</span><span class="n">total_s</span><span class="p">,</span>
+                    <span class="s2">"resources"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+                    <span class="s2">"parameters"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span>
+                    <span class="s2">"random_seed"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">random_seed</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+
+        <span class="n">sense</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">sense</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="k">else</span> <span class="s2">"maximize"</span>
+        <span class="c1"># key が登録済み Metric の場合は方向を Metric 仕様に従わせる</span>
+        <span class="n">direction</span> <span class="o">=</span> <span class="s2">"maximize"</span> <span class="k">if</span> <span class="n">sense</span> <span class="o">==</span> <span class="s2">"maximize"</span> <span class="k">else</span> <span class="s2">"minimize"</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">spec</span> <span class="o">=</span> <span class="n">resolve_metric</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="n">eff</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">effective_direction</span><span class="p">(</span><span class="n">sense</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">eff</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"maximize"</span><span class="p">,</span> <span class="s2">"minimize"</span><span class="p">):</span>
+                <span class="n">direction</span> <span class="o">=</span> <span class="n">eff</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_is_finite_row</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"ok"</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">return</span> <span class="kc">True</span>
+
+        <span class="n">valid_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="n">_is_finite_row</span><span class="p">(</span><span class="n">row</span><span class="p">)]</span>
+        <span class="n">other_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_finite_row</span><span class="p">(</span><span class="n">row</span><span class="p">)]</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_val</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span>
+
+        <span class="n">ranked_valid</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">valid_rows</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">_val</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="p">(</span><span class="n">direction</span> <span class="o">==</span> <span class="s2">"maximize"</span><span class="p">))</span>
+        <span class="n">ranked</span> <span class="o">=</span> <span class="n">ranked_valid</span> <span class="o">+</span> <span class="n">other_rows</span>
+
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+            <span class="s2">"sort_key"</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span>
+            <span class="s2">"sense"</span><span class="p">:</span> <span class="n">sense</span><span class="p">,</span>
+            <span class="s2">"rows"</span><span class="p">:</span> <span class="n">ranked</span><span class="p">,</span>
+            <span class="s2">"best"</span><span class="p">:</span> <span class="n">ranked</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">ranked</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="n">specs</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">[</span><span class="n">resolve_metric</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">metrics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_metrics</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"problem_id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem_id</span><span class="p">,</span>
+            <span class="s2">"sense"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+            <span class="s2">"count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
+            <span class="s2">"results"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">],</span>
+            <span class="s2">"metrics"</span><span class="p">:</span> <span class="p">{</span><span class="n">spec</span><span class="o">.</span><span class="n">metric_id</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">compare_metric</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">specs</span><span class="p">},</span>
+            <span class="s2">"summary"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary_table</span><span class="p">(</span><span class="n">specs</span><span class="p">),</span>
+        <span class="p">}</span>
+
+<div class="viewcode-block" id="QdComparisonResult.visualize">
+<a class="viewcode-back" href="../../../result/compare_visualize.html#qudas.result.compare.QdComparisonResult.visualize">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">visualize</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">show</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">save_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">figsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""比較結果を Metric ごとに可視化する。</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        matplotlib.figure.Figure or list or None</span>
+<span class="sd">            作成した Figure。``save_path`` 指定時は PNG も書き出す。</span>
+<span class="sd">            欠損・エラーは 0 埋めせず注記表示する。</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">        &gt;&gt;&gt; from qudas import metrics</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.api import compare_experiments</span>
+<span class="sd">        &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">        &gt;&gt;&gt; comparison = compare_experiments(</span>
+<span class="sd">        ...     MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)]),</span>
+<span class="sd">        ...     algorithms=[ClassicalExact()],</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; [</span>
+<span class="sd">        ...     (row["algorithm"], row["problem_objective"])</span>
+<span class="sd">        ...     for row in comparison.summary_table([metrics.problem_objective])</span>
+<span class="sd">        ... ]</span>
+<span class="sd">        [('classical.exact', 2.0)]</span>
+<span class="sd">        &gt;&gt;&gt; with tempfile.TemporaryDirectory() as tmp:</span>
+<span class="sd">        ...     path = Path(tmp) / "result_compare_objective.png"</span>
+<span class="sd">        ...     _ = comparison.visualize(</span>
+<span class="sd">        ...         metrics=[metrics.problem_objective],</span>
+<span class="sd">        ...         show=False,</span>
+<span class="sd">        ...         save_path=path,</span>
+<span class="sd">        ...     )</span>
+<span class="sd">        ...     path.name, path.stat().st_size &gt; 0</span>
+<span class="sd">        ('result_compare_objective.png', True)</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.visualize</span><span class="w"> </span><span class="kn">import</span> <span class="n">visualize_comparison</span>
+
+        <span class="k">return</span> <span class="n">visualize_comparison</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">selected_metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
+            <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span>
+            <span class="n">save_path</span><span class="o">=</span><span class="n">save_path</span><span class="p">,</span>
+            <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">summarize_by_algorithm</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">metric</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"problem_objective"</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">reference_result</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_objective</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">small_sample_threshold</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+        <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""同一 Problem 上の複数試行結果を Algorithm ごとに統計集約する。</span>
+
+<span class="sd">        制約:</span>
+<span class="sd">        - ``strict=True`` のとき、``problem_fingerprint`` / ``problem_id`` / ``sense`` が</span>
+<span class="sd">          不一致の結果同士を無条件に比較しない（``ValueError`` を送出）。</span>
+<span class="sd">        - 実行失敗や欠損値（``None``）を ``0`` に変換せず、成功率と分離して集計する。</span>
+<span class="sd">        - QAOA 等の発見的手法と Classical Exact の収束保証区分を明示分離する。</span>
+<span class="sd">        - サンプル数が ``small_sample_threshold`` 未満の場合に警告フラグを付与する。</span>
+<span class="sd">        """</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">resolve_metric</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span>
+        <span class="n">validation</span> <span class="o">=</span> <span class="n">validate_metric_comparison</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">spec</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">strict</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"valid"</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">validation</span><span class="p">[</span><span class="s2">"errors"</span><span class="p">]))</span>
+
+        <span class="n">eff_dir</span> <span class="o">=</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"effective_direction"</span><span class="p">]</span>
+        <span class="n">sense</span> <span class="o">=</span> <span class="n">validation</span><span class="p">[</span><span class="s2">"sense"</span><span class="p">]</span>
+
+        <span class="c1"># 参照最適解の解決（同一 fingerprint を検証）</span>
+        <span class="n">resolved_ref_res</span> <span class="o">=</span> <span class="n">reference_result</span>
+        <span class="k">if</span> <span class="n">resolved_ref_res</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">reference_algorithm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="n">r</span><span class="o">.</span><span class="n">algorithm</span> <span class="o">==</span> <span class="n">reference_algorithm</span>
+                    <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"ok"</span>
+                    <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">problem_objective</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="p">):</span>
+                    <span class="n">resolved_ref_res</span> <span class="o">=</span> <span class="n">r</span>
+                    <span class="k">break</span>
+
+        <span class="n">resolved_ref_obj</span> <span class="o">=</span> <span class="n">reference_objective</span>
+        <span class="k">if</span> <span class="n">resolved_ref_res</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">resolved_ref_res</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="s2">"ok"</span> <span class="ow">or</span> <span class="n">resolved_ref_res</span><span class="o">.</span><span class="n">problem_objective</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"reference_result must have status=='ok' and problem_objective"</span><span class="p">)</span>
+            <span class="n">ref_fp</span> <span class="o">=</span> <span class="p">(</span><span class="n">resolved_ref_res</span><span class="o">.</span><span class="n">provenance</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem_fingerprint"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+                <span class="n">r_fp</span> <span class="o">=</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">provenance</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem_fingerprint"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">ref_fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">r_fp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ref_fp</span> <span class="o">!=</span> <span class="n">r_fp</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"reference_result problem_fingerprint </span><span class="si">{</span><span class="n">ref_fp</span><span class="si">!r}</span><span class="s2"> does not match "</span>
+                        <span class="sa">f</span><span class="s2">"result problem_fingerprint </span><span class="si">{</span><span class="n">r_fp</span><span class="si">!r}</span><span class="s2">"</span>
+                    <span class="p">)</span>
+            <span class="k">if</span> <span class="n">resolved_ref_obj</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">resolved_ref_obj</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">resolved_ref_res</span><span class="o">.</span><span class="n">problem_objective</span><span class="p">)</span>
+
+        <span class="c1"># Algorithm ごとにグループ化（順序保持）</span>
+        <span class="n">grouped</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">algorithm</span> <span class="ow">or</span> <span class="s2">"unknown"</span>
+            <span class="n">grouped</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+
+        <span class="n">groups_out</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">guarantees_seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">any_small_sample</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">duplicate_seed_algs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="k">for</span> <span class="n">alg_key</span><span class="p">,</span> <span class="n">runs</span> <span class="ow">in</span> <span class="n">grouped</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">num_trials</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">runs</span><span class="p">)</span>
+            <span class="n">ok_runs</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"ok"</span><span class="p">]</span>
+            <span class="n">num_ok</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ok_runs</span><span class="p">)</span>
+            <span class="n">num_failed</span> <span class="o">=</span> <span class="n">num_trials</span> <span class="o">-</span> <span class="n">num_ok</span>
+            <span class="n">exec_success_rate</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">num_ok</span> <span class="o">/</span> <span class="n">num_trials</span><span class="p">)</span> <span class="k">if</span> <span class="n">num_trials</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+
+            <span class="n">feas_evaluated</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">feasibility</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ok_runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">feasibility</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">feas_true_cnt</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">feas_evaluated</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="n">feasible_rate</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">feas_true_cnt</span> <span class="o">/</span> <span class="n">num_trials</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="n">num_trials</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">feas_evaluated</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">)</span>
+            <span class="n">feasible_rate_among_ok</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">feas_true_cnt</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">feas_evaluated</span><span class="p">))</span> <span class="k">if</span> <span class="n">feas_evaluated</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">)</span>
+
+            <span class="n">vals</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ok_runs</span><span class="p">:</span>
+                <span class="n">p</span> <span class="o">=</span> <span class="n">infer_paradigm</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">spec</span><span class="o">.</span><span class="n">is_applicable_to_paradigm</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">v</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">fval</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">fval</span><span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">vals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fval</span><span class="p">)</span>
+
+            <span class="n">valid_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span>
+            <span class="n">missing_or_error_count</span> <span class="o">=</span> <span class="n">num_trials</span> <span class="o">-</span> <span class="n">valid_count</span>
+            <span class="n">small_sample</span> <span class="o">=</span> <span class="n">valid_count</span> <span class="o">&lt;</span> <span class="n">small_sample_threshold</span>
+            <span class="k">if</span> <span class="n">small_sample</span><span class="p">:</span>
+                <span class="n">any_small_sample</span> <span class="o">=</span> <span class="kc">True</span>
+
+            <span class="k">if</span> <span class="n">valid_count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">mean_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">vals</span><span class="p">))</span>
+                <span class="n">median_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">vals</span><span class="p">))</span>
+                <span class="n">min_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">vals</span><span class="p">))</span>
+                <span class="n">max_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">vals</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">eff_dir</span> <span class="o">==</span> <span class="s2">"maximize"</span><span class="p">:</span>
+                    <span class="n">best_val</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">max_val</span>
+                    <span class="n">worst_val</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">min_val</span>
+                <span class="k">elif</span> <span class="n">eff_dir</span> <span class="o">==</span> <span class="s2">"minimize"</span><span class="p">:</span>
+                    <span class="n">best_val</span> <span class="o">=</span> <span class="n">min_val</span>
+                    <span class="n">worst_val</span> <span class="o">=</span> <span class="n">max_val</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">best_val</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">worst_val</span> <span class="o">=</span> <span class="kc">None</span>
+
+                <span class="k">if</span> <span class="n">valid_count</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
+                    <span class="n">std_val</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">stdev</span><span class="p">(</span><span class="n">vals</span><span class="p">))</span>
+                    <span class="n">se</span> <span class="o">=</span> <span class="n">std_val</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">valid_count</span><span class="p">)</span>
+                    <span class="n">t_crit</span> <span class="o">=</span> <span class="n">_t_critical_95</span><span class="p">(</span><span class="n">valid_count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                    <span class="n">ci_95</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+                        <span class="nb">float</span><span class="p">(</span><span class="n">mean_val</span> <span class="o">-</span> <span class="n">t_crit</span> <span class="o">*</span> <span class="n">se</span><span class="p">),</span>
+                        <span class="nb">float</span><span class="p">(</span><span class="n">mean_val</span> <span class="o">+</span> <span class="n">t_crit</span> <span class="o">*</span> <span class="n">se</span><span class="p">),</span>
+                    <span class="p">]</span>
+                    <span class="n">ci_method</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"student_t_95"</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">std_val</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">ci_95</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">ci_method</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">mean_val</span> <span class="o">=</span> <span class="n">median_val</span> <span class="o">=</span> <span class="n">min_val</span> <span class="o">=</span> <span class="n">max_val</span> <span class="o">=</span> <span class="n">best_val</span> <span class="o">=</span> <span class="n">worst_val</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="n">std_val</span> <span class="o">=</span> <span class="n">ci_95</span> <span class="o">=</span> <span class="n">ci_method</span> <span class="o">=</span> <span class="kc">None</span>
+
+            <span class="c1"># Optimality gap (problem_objective と参照最適値がある場合のみ)</span>
+            <span class="n">gap_stats</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">metric_id</span> <span class="o">==</span> <span class="s2">"problem_objective"</span> <span class="ow">and</span> <span class="n">resolved_ref_obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">abs_gaps</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="n">rel_gaps</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ok_runs</span><span class="p">:</span>
+                    <span class="n">g</span> <span class="o">=</span> <span class="n">compute_optimality_gap</span><span class="p">(</span>
+                        <span class="n">r</span><span class="p">,</span>
+                        <span class="n">resolved_ref_obj</span><span class="p">,</span>
+                        <span class="n">sense</span><span class="o">=</span><span class="n">sense</span> <span class="k">if</span> <span class="n">sense</span> <span class="o">!=</span> <span class="s2">"mixed"</span> <span class="k">else</span> <span class="n">r</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+                        <span class="n">reference_result</span><span class="o">=</span><span class="n">resolved_ref_res</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">g</span><span class="p">[</span><span class="s2">"absolute_gap"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">abs_gaps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="s2">"absolute_gap"</span><span class="p">]))</span>
+                    <span class="k">if</span> <span class="n">g</span><span class="p">[</span><span class="s2">"relative_gap"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">rel_gaps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="s2">"relative_gap"</span><span class="p">]))</span>
+                <span class="k">if</span> <span class="n">abs_gaps</span><span class="p">:</span>
+                    <span class="n">gap_stats</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="s2">"reference_objective"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">resolved_ref_obj</span><span class="p">),</span>
+                        <span class="s2">"mean"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">abs_gaps</span><span class="p">)),</span>
+                        <span class="s2">"std"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">stdev</span><span class="p">(</span><span class="n">abs_gaps</span><span class="p">))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">abs_gaps</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                        <span class="s2">"best"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">abs_gaps</span><span class="p">)),</span>
+                        <span class="s2">"worst"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">abs_gaps</span><span class="p">)),</span>
+                        <span class="s2">"relative_mean"</span><span class="p">:</span> <span class="p">(</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">rel_gaps</span><span class="p">))</span> <span class="k">if</span> <span class="n">rel_gaps</span> <span class="k">else</span> <span class="kc">None</span>
+                        <span class="p">),</span>
+                    <span class="p">}</span>
+
+            <span class="n">guarantee</span> <span class="o">=</span> <span class="n">infer_convergence_guarantee</span><span class="p">(</span><span class="n">runs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">guarantees_seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">guarantee</span><span class="p">)</span>
+
+            <span class="n">backends</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">str</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">backend</span><span class="p">})</span>
+            <span class="n">paradigms</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">infer_paradigm</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">})</span>
+            <span class="n">seeds</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">random_seed</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">random_seed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">shots_list</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">shots</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">shots</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+            <span class="p">)</span>
+            <span class="n">reads_list</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">num_reads</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">num_reads</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+            <span class="p">)</span>
+            <span class="n">envs</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">env_sigs</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">:</span>
+                <span class="n">env</span> <span class="o">=</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">provenance</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"environment"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                    <span class="n">env_sigs</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                        <span class="p">(</span>
+                            <span class="nb">str</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"python_version"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+                            <span class="nb">str</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"qudas_version"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+                            <span class="nb">str</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"platform"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">env</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">envs</span><span class="p">:</span>
+                        <span class="n">envs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">guarantee</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"stochastic_"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">seeds</span><span class="p">)):</span>
+                <span class="n">duplicate_seed_algs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">alg_key</span><span class="p">)</span>
+
+            <span class="n">groups_out</span><span class="p">[</span><span class="n">alg_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"algorithm"</span><span class="p">:</span> <span class="n">alg_key</span><span class="p">,</span>
+                <span class="s2">"backends"</span><span class="p">:</span> <span class="n">backends</span><span class="p">,</span>
+                <span class="s2">"paradigms"</span><span class="p">:</span> <span class="n">paradigms</span><span class="p">,</span>
+                <span class="s2">"convergence_guarantee"</span><span class="p">:</span> <span class="n">guarantee</span><span class="p">,</span>
+                <span class="s2">"num_trials"</span><span class="p">:</span> <span class="n">num_trials</span><span class="p">,</span>
+                <span class="s2">"num_ok"</span><span class="p">:</span> <span class="n">num_ok</span><span class="p">,</span>
+                <span class="s2">"num_failed"</span><span class="p">:</span> <span class="n">num_failed</span><span class="p">,</span>
+                <span class="s2">"execution_success_rate"</span><span class="p">:</span> <span class="n">exec_success_rate</span><span class="p">,</span>
+                <span class="s2">"feasible_count"</span><span class="p">:</span> <span class="n">feas_true_cnt</span><span class="p">,</span>
+                <span class="s2">"feasible_rate"</span><span class="p">:</span> <span class="n">feasible_rate</span><span class="p">,</span>
+                <span class="s2">"feasible_rate_among_ok"</span><span class="p">:</span> <span class="n">feasible_rate_among_ok</span><span class="p">,</span>
+                <span class="s2">"valid_count"</span><span class="p">:</span> <span class="n">valid_count</span><span class="p">,</span>
+                <span class="s2">"missing_or_error_count"</span><span class="p">:</span> <span class="n">missing_or_error_count</span><span class="p">,</span>
+                <span class="s2">"values"</span><span class="p">:</span> <span class="n">vals</span><span class="p">,</span>
+                <span class="s2">"mean"</span><span class="p">:</span> <span class="n">mean_val</span><span class="p">,</span>
+                <span class="s2">"std"</span><span class="p">:</span> <span class="n">std_val</span><span class="p">,</span>
+                <span class="s2">"median"</span><span class="p">:</span> <span class="n">median_val</span><span class="p">,</span>
+                <span class="s2">"min"</span><span class="p">:</span> <span class="n">min_val</span><span class="p">,</span>
+                <span class="s2">"max"</span><span class="p">:</span> <span class="n">max_val</span><span class="p">,</span>
+                <span class="s2">"best"</span><span class="p">:</span> <span class="n">best_val</span><span class="p">,</span>
+                <span class="s2">"worst"</span><span class="p">:</span> <span class="n">worst_val</span><span class="p">,</span>
+                <span class="s2">"ci_95"</span><span class="p">:</span> <span class="n">ci_95</span><span class="p">,</span>
+                <span class="s2">"ci_method"</span><span class="p">:</span> <span class="n">ci_method</span><span class="p">,</span>
+                <span class="s2">"small_sample_warning"</span><span class="p">:</span> <span class="n">small_sample</span><span class="p">,</span>
+                <span class="s2">"small_sample_note"</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Small sample size (valid_count=</span><span class="si">{</span><span class="n">valid_count</span><span class="si">}</span><span class="s2"> &lt; </span><span class="si">{</span><span class="n">small_sample_threshold</span><span class="si">}</span><span class="s2">): "</span>
+                    <span class="s2">"do not claim general performance superiority."</span>
+                    <span class="k">if</span> <span class="n">small_sample</span>
+                    <span class="k">else</span> <span class="kc">None</span>
+                <span class="p">),</span>
+                <span class="s2">"optimality_gap"</span><span class="p">:</span> <span class="n">gap_stats</span><span class="p">,</span>
+                <span class="s2">"execution_conditions"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"seeds"</span><span class="p">:</span> <span class="n">seeds</span><span class="p">,</span>
+                    <span class="s2">"unique_seed_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">seeds</span><span class="p">)),</span>
+                    <span class="s2">"environment_consistent"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">env_sigs</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="s2">"shots"</span><span class="p">:</span> <span class="n">shots_list</span><span class="p">,</span>
+                    <span class="s2">"num_reads"</span><span class="p">:</span> <span class="n">reads_list</span><span class="p">,</span>
+                    <span class="s2">"environments"</span><span class="p">:</span> <span class="n">envs</span><span class="p">,</span>
+                    <span class="s2">"sample_parameters"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">runs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">parameters</span> <span class="ow">or</span> <span class="p">{}),</span>
+                <span class="p">},</span>
+            <span class="p">}</span>
+
+        <span class="n">notes</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">validation</span><span class="p">[</span><span class="s2">"warnings"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">guarantees_seen</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"unknown"</span><span class="p">})</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Compared algorithms have different convergence guarantees "</span>
+                <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">guarantees_seen</span><span class="p">)</span><span class="si">}</span><span class="s2">); exact solvers and stochastic heuristics "</span>
+                <span class="s2">"must not be treated as having identical convergence guarantees."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">any_small_sample</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"At least one algorithm has fewer than </span><span class="si">{</span><span class="n">small_sample_threshold</span><span class="si">}</span><span class="s2"> valid trials; "</span>
+                <span class="s2">"interpret statistical estimates cautiously without claiming general superiority."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">duplicate_seed_algs</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Stochastic algorithm(s) </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">duplicate_seed_algs</span><span class="p">)</span><span class="si">}</span><span class="s2"> have duplicate random_seed values "</span>
+                <span class="s2">"across trials; verify trial independence."</span>
+            <span class="p">)</span>
+
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"metric"</span><span class="p">:</span> <span class="n">spec</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"problem_id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem_id</span><span class="p">,</span>
+            <span class="s2">"sense"</span><span class="p">:</span> <span class="n">sense</span><span class="p">,</span>
+            <span class="s2">"effective_direction"</span><span class="p">:</span> <span class="n">eff_dir</span><span class="p">,</span>
+            <span class="s2">"validation"</span><span class="p">:</span> <span class="n">validation</span><span class="p">,</span>
+            <span class="s2">"reference_objective"</span><span class="p">:</span> <span class="n">resolved_ref_obj</span><span class="p">,</span>
+            <span class="s2">"groups"</span><span class="p">:</span> <span class="n">groups_out</span><span class="p">,</span>
+            <span class="s2">"notes"</span><span class="p">:</span> <span class="n">notes</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">statistical_summary</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">reference_result</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_objective</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classical.exact"</span><span class="p">,</span>
+        <span class="n">small_sample_threshold</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+        <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""複数 Metric にわたる統計ベンチマーク要約を返す。"""</span>
+        <span class="n">specs</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">[</span><span class="n">resolve_metric</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">metrics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="p">[</span><span class="n">_m_problem_objective</span><span class="p">,</span> <span class="n">_m_total_time</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">per_metric</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">specs</span><span class="p">:</span>
+            <span class="n">per_metric</span><span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">metric_id</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summarize_by_algorithm</span><span class="p">(</span>
+                <span class="n">spec</span><span class="p">,</span>
+                <span class="n">reference_result</span><span class="o">=</span><span class="n">reference_result</span><span class="p">,</span>
+                <span class="n">reference_objective</span><span class="o">=</span><span class="n">reference_objective</span><span class="p">,</span>
+                <span class="n">reference_algorithm</span><span class="o">=</span><span class="n">reference_algorithm</span><span class="p">,</span>
+                <span class="n">small_sample_threshold</span><span class="o">=</span><span class="n">small_sample_threshold</span><span class="p">,</span>
+                <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"problem_id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem_id</span><span class="p">,</span>
+            <span class="s2">"sense"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sense</span><span class="p">,</span>
+            <span class="s2">"total_results"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
+            <span class="s2">"metrics"</span><span class="p">:</span> <span class="n">per_metric</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">visualize_distribution</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">metric</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MetricSpec</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"problem_objective"</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">reference_objective</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classical.exact"</span><span class="p">,</span>
+        <span class="n">show</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">save_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">figsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""複数試行の分布・平均・標準偏差・エラーバーを可視化する。"""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.visualize</span><span class="w"> </span><span class="kn">import</span> <span class="n">visualize_benchmark_distribution</span>
+
+        <span class="k">return</span> <span class="n">visualize_benchmark_distribution</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">metric</span><span class="o">=</span><span class="n">metric</span><span class="p">,</span>
+            <span class="n">reference_objective</span><span class="o">=</span><span class="n">reference_objective</span><span class="p">,</span>
+            <span class="n">reference_algorithm</span><span class="o">=</span><span class="n">reference_algorithm</span><span class="p">,</span>
+            <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span>
+            <span class="n">save_path</span><span class="o">=</span><span class="n">save_path</span><span class="p">,</span>
+            <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">visualize_benchmark</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">reference_objective</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">reference_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classical.exact"</span><span class="p">,</span>
+        <span class="n">show</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">save_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">figsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""目的関数比較と実行時間比較を並べて描画する。"""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.visualize</span><span class="w"> </span><span class="kn">import</span> <span class="n">visualize_algorithm_comparison</span>
+
+        <span class="k">return</span> <span class="n">visualize_algorithm_comparison</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">reference_objective</span><span class="o">=</span><span class="n">reference_objective</span><span class="p">,</span>
+            <span class="n">reference_algorithm</span><span class="o">=</span><span class="n">reference_algorithm</span><span class="p">,</span>
+            <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span>
+            <span class="n">save_path</span><span class="o">=</span><span class="n">save_path</span><span class="p">,</span>
+            <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">compare_results</span><span class="p">(</span>
+    <span class="n">results</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">QdExperimentResult</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"problem_objective"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""同一問題上の Result を比較用テーブル辞書にまとめる（後方互換 API）。</span>
+
+<span class="sd">    内部処理は `QdComparisonResult` に一本化している。</span>
+<span class="sd">    """</span>
+    <span class="n">comparison</span> <span class="o">=</span> <span class="n">QdComparisonResult</span><span class="p">(</span><span class="n">results</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">comparison</span><span class="o">.</span><span class="n">to_legacy_comparison_dict</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
+
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"QdComparisonResult"</span><span class="p">,</span>
+    <span class="s2">"compare_results"</span><span class="p">,</span>
+    <span class="s2">"infer_convergence_guarantee"</span><span class="p">,</span>
+<span class="p">]</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2024 - 2026, DEVEL Co., Ltd.
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=11b5e5c7"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

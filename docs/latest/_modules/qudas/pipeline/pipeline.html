@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>qudas.pipeline.pipeline - Qudas 0.3.0 documentation</title>
+        <title>qudas.pipeline.pipeline - Qudas 0.3.28 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -160,7 +160,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">Qudas 0.3.0 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -185,7 +185,7 @@
 >
    
   <span class="sidebar-brand-text"
-    >Qudas 0.3.0 documentation</span
+    >Qudas 0.3.28 documentation</span
   > 
 </a><form
   class="sidebar-search-container"
@@ -200,66 +200,150 @@
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">コアとデータ変換</span></p>
-<ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
-</ul>
-</li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/api_examples.html">API 使用例の読み方</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">ゲート方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/catalog.html">Application Catalog</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">アニーリング方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">パイプライン</span></p>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/base.html">BaseStep</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
 <p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の新機能・変更点</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">参照</span></p>
 <ul>
@@ -297,7 +381,10 @@
 <span></span><span class="c1"># qudas/pipeline/pipeline.py</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">MutableMapping</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">qudas.core.contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContractViolationError</span><span class="p">,</span> <span class="n">StepIOContract</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.artifacts</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArtifactBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.blocks.base_block</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseBlock</span>
@@ -312,19 +399,34 @@
 <div class="viewcode-block" id="QdPipeline">
 <a class="viewcode-back" href="../../../pipeline/index.html#qudas.pipeline.QdPipeline">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QdPipeline</span><span class="p">(</span><span class="n">QdBaseEstimator</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。</span>
+<span class="w">    </span><span class="sd">"""名前付きステップ列のオーケストレータ（sklearn に近い一部 API を提供）。</span>
 
 <span class="sd">    公式にサポートする操作:</span>
 
 <span class="sd">    - steps / named_steps</span>
 <span class="sd">    - fit / optimize / predict / get_results / get_models</span>
 <span class="sd">    - set_context / get_context（および互換の global_params 系）</span>
+<span class="sd">    - validate_contracts（型付き Step の入出力・変換整合性検証）</span>
 
 <span class="sd">    未サポート（実装しない）:</span>
 
 <span class="sd">    - 公開メソッドとしての transform / fit_transform</span>
 <span class="sd">    - set_params(step__param=...) 形式のネスト解決</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from qudas import QdPipeline</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.algorithms import ClassicalExact</span>
+<span class="sd">    &gt;&gt;&gt; from qudas.problem import MaxCutProblem</span>
+<span class="sd">    &gt;&gt;&gt; problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])</span>
+<span class="sd">    &gt;&gt;&gt; pipeline = QdPipeline([("solver", ClassicalExact())])</span>
+<span class="sd">    &gt;&gt;&gt; pipeline.set_context({"run_id": "demo"})</span>
+<span class="sd">    &gt;&gt;&gt; result = pipeline.optimize(problem)["solver"]</span>
+<span class="sd">    &gt;&gt;&gt; result.problem_objective, pipeline.get_context()["run_id"], list(pipeline.get_results())</span>
+<span class="sd">    (2.0, 'demo', ['solver'])</span>
+
+<span class="sd">    3 階層（encode / solve / decode）の手組みは ``TypedPipeline`` または</span>
+<span class="sd">    ``build_pipeline_model`` を使う（Sphinx Pipeline ガイド参照）。</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -348,6 +450,7 @@
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">StepTuple</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_steps</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">steps</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">named_steps</span><span class="p">:</span> <span class="n">MutableMapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">QdBaseStep</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">s</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_step_contracts</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">StepIOContract</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"models"</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"models"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">models</span> <span class="o">=</span> <span class="p">{}</span>
@@ -386,6 +489,26 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">global_params</span></div>
 
 
+<div class="viewcode-block" id="QdPipeline.validate_contracts">
+<a class="viewcode-back" href="../../../pipeline/index.html#qudas.pipeline.QdPipeline.validate_contracts">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_contracts</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">allow_approximate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">allow_problem_level</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""ステップ列の型付き Contract 整合性を検証する。"""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.typed</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_pipeline_contracts</span>
+
+        <span class="k">return</span> <span class="n">validate_pipeline_contracts</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span>
+            <span class="n">allow_approximate</span><span class="o">=</span><span class="n">allow_approximate</span><span class="p">,</span>
+            <span class="n">allow_problem_level</span><span class="o">=</span><span class="n">allow_problem_level</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_assign_global_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_instance</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""ステップが global_params を自動的に持つようにする"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'set_global_params'</span><span class="p">):</span>
@@ -401,6 +524,11 @@
 <span class="w">        </span><span class="sd">"""パラメータを更新"""</span>
         <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'get_global_params'</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">global_params</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">get_global_params</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_step_contract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">step_instance</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">StepIOContract</span><span class="p">]:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.typed</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_step_io_contract</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_step_contracts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">step_name</span><span class="p">)</span> <span class="ow">or</span> <span class="n">resolve_step_io_contract</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_process_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">X</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -430,12 +558,22 @@
 
             <span class="n">expected_type</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">expected_input_type</span>
 
-            <span class="c1"># Artifact の自動変換</span>
-            <span class="n">X_converted</span> <span class="o">=</span> <span class="n">ArtifactConverterRegistry</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">expected_type</span><span class="p">)</span>
+            <span class="c1"># Artifact の安全な自動変換（APPROXIMATE / UNSUPPORTED は無条件に自動適用しない）</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">expected_type</span><span class="p">):</span>
+                <span class="n">X_converted</span> <span class="o">=</span> <span class="n">X</span>
+            <span class="k">elif</span> <span class="n">ArtifactConverterRegistry</span><span class="o">.</span><span class="n">can_convert</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">expected_type</span><span class="p">):</span>
+                <span class="n">X_converted</span> <span class="o">=</span> <span class="n">ArtifactConverterRegistry</span><span class="o">.</span><span class="n">safe_convert</span><span class="p">(</span>
+                    <span class="n">X</span><span class="p">,</span> <span class="n">expected_type</span><span class="p">,</span> <span class="n">allow_approximate</span><span class="o">=</span><span class="kc">False</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"No Artifact converter registered: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">X</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">expected_type</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
 
             <span class="c1"># Block 実行（artifact -&gt; artifact）</span>
             <span class="k">return</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">X_converted</span><span class="p">)</span>
 
+        <span class="n">step_contract</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_step_contract</span><span class="p">(</span><span class="n">step_name</span><span class="p">,</span> <span class="n">step_instance</span><span class="p">)</span>
 
         <span class="c1"># ============================================================</span>
         <span class="c1"># 既存の pipeline の挙動</span>
@@ -452,15 +590,38 @@
         <span class="c1"># モデルがない場合、通常のステップ処理</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'transform'</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'transform'</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">step_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'optimize'</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">QdBaseStep</span><span class="o">.</span><span class="n">transform</span><span class="p">:</span>
+                        <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_input</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:input"</span><span class="p">)</span>
+                        <span class="n">out</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+                        <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_output</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:output"</span><span class="p">)</span>
+                        <span class="k">return</span> <span class="n">out</span>
                 <span class="k">return</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">X</span>
 
         <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'fit'</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'fit'</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">step_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">X</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_input</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:fit_input"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'optimize'</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'optimize'</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">step_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">candidate</span> <span class="o">=</span> <span class="n">X</span>
+                <span class="k">if</span> <span class="n">candidate</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">global_params</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                    <span class="n">candidate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">global_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem"</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">candidate</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">global_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"params"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+                        <span class="n">candidate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">global_params</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problem"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">candidate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_input</span><span class="p">(</span>
+                        <span class="n">candidate</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:input"</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_input</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:input"</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">step_contract</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">step_contract</span><span class="o">.</span><span class="n">assert_valid_output</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"step:</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">:output"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">out</span>
 
         <span class="k">return</span> <span class="kc">None</span>
 
@@ -489,6 +650,15 @@
             <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"steps[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">].step must not be None."</span><span class="p">)</span>
 
+            <span class="c1"># QdAlgorithm インスタンスは薄い AlgorithmStepAdapter へラップして</span>
+            <span class="c1"># Algorithm 設定と Pipeline 実行状態を分離する</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">qudas.algorithms.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdAlgorithm</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">QdAlgorithm</span><span class="p">):</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">.algorithm_adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlgorithmStepAdapter</span>
+
+                <span class="n">step</span> <span class="o">=</span> <span class="n">AlgorithmStepAdapter</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
+
             <span class="c1"># 実行可能性の最低限チェック（Step/Block 両対応）</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"fit"</span><span class="p">,</span> <span class="s2">"transform"</span><span class="p">,</span> <span class="s2">"predict"</span><span class="p">,</span> <span class="s2">"optimize"</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">)):</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
@@ -507,7 +677,7 @@
 
 <div class="viewcode-block" id="QdPipeline.fit">
 <a class="viewcode-back" href="../../../pipeline/index.html#qudas.pipeline.QdPipeline.fit">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Pipeline'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'QdPipeline'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        各ステップを順に適用してデータを訓練する。</span>
 
@@ -516,7 +686,7 @@
 <span class="sd">            y (Any): ターゲットデータ。</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Pipeline: パイプラインオブジェクト自身。</span>
+<span class="sd">            QdPipeline: パイプラインオブジェクト自身。</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            RuntimeError: 最後のステップに fit メソッドがない場合。</span>
@@ -577,7 +747,6 @@
                             <span class="bp">self</span><span class="o">.</span><span class="n">_update_params</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span>
 
                         <span class="k">else</span><span class="p">:</span>
-                            <span class="c1"># optimize メソッドが見つからなかった場合のエラー</span>
                             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
                                 <span class="s2">"パイプラインの最後のステップに fit メソッドが見つかりませんでした。"</span>
                             <span class="p">)</span>
@@ -635,11 +804,20 @@
 <span class="sd">            y (Any): ターゲットデータ。</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Dict[str, Any]: 各ステップの最適化結果。</span>
+<span class="sd">            Dict[str, Any]: ステップ名 → そのステップの最適化結果。</span>
+<span class="sd">            Algorithm ステップでは多くの場合 ``QdExperimentResult``。</span>
+<span class="sd">            実行後は ``get_results()`` でも同じ辞書を参照できる。</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            RuntimeError: 最後のステップに optimize メソッドがない場合。</span>
 <span class="sd">        """</span>
+        <span class="n">contract_report</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">validate_contracts</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">contract_report</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ContractViolationError</span><span class="p">(</span>
+                <span class="s2">"Pipeline contract validation failed: "</span>
+                <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">contract_report</span><span class="o">.</span><span class="n">errors</span><span class="p">),</span>
+                <span class="n">violations</span><span class="o">=</span><span class="n">contract_report</span><span class="o">.</span><span class="n">errors</span><span class="p">,</span>
+            <span class="p">)</span>
 
         <span class="c1"># 全体のglobal_iteratorのループ回数を取得</span>
         <span class="n">global_loop_num</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">global_iterator</span><span class="p">,</span> <span class="s1">'loop_num'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -650,7 +828,7 @@
             <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">:</span>
                 <span class="n">step_name</span><span class="p">,</span> <span class="n">step_instance</span> <span class="o">=</span> <span class="n">step</span>
 
-                <span class="c1"># 各ステップのループ回数を取得 (IteratorMixinのloop_num)</span>
+                <span class="c1"># 各ステップごとのループ回数を取得 (IteratorMixinのloop_num)</span>
                 <span class="n">step_loop_num</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'loop_num'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
                 <span class="k">while</span> <span class="n">step_loop_num</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -692,6 +870,11 @@
 
                             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span>
 
+                        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="n">BaseBlock</span><span class="p">):</span>
+                            <span class="c1"># BaseBlock は transform フェーズで run(artifact) を実行済み</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">step_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">X</span>
+                            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span>
+
                         <span class="k">else</span><span class="p">:</span>
                             <span class="c1"># optimize メソッドが見つからなかった場合のエラー</span>
                             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
@@ -712,6 +895,8 @@
                             <span class="c1"># パラメータをstepと共有（処理後）</span>
                             <span class="n">step_instance</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">_update_params</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span>
+                        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="n">BaseBlock</span><span class="p">):</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">step_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">X</span>
 
                     <span class="c1"># next_params が定義されていれば、次のパラメータを取得</span>
                     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'next_params'</span><span class="p">):</span>
@@ -767,7 +952,7 @@
             <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">:</span>
                 <span class="n">step_name</span><span class="p">,</span> <span class="n">step_instance</span> <span class="o">=</span> <span class="n">step</span>
 
-                <span class="c1"># 各ステップのループ回数を取得 (IteratorMixinのloop_num)</span>
+                <span class="c1"># 各ステップごとのループ回数を取得 (IteratorMixinのloop_num)</span>
                 <span class="n">step_loop_num</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s1">'loop_num'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
                 <span class="c1"># 全ステップを step_loop_num 回繰り返す</span>
@@ -870,10 +1055,11 @@
 <a class="viewcode-back" href="../../../pipeline/index.html#qudas.pipeline.QdPipeline.get_results">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_results</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        最適化結果を取得する。</span>
+<span class="sd">        直近の ``optimize`` 結果を取得する。</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Dict[str, Any]: 各ステップごとの最適化結果。</span>
+<span class="sd">            Dict[str, Any]: ステップ名 → 結果（``optimize`` の返り値と同じ契約）。</span>
+<span class="sd">            キー一覧は ``list(pipe.get_results())`` で得られる。</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span></div>
 
@@ -888,6 +1074,96 @@
 <span class="sd">            Dict[str, Any]: 各ステップごとのモデル。</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">models</span></div>
+
+
+<div class="viewcode-block" id="QdPipeline.to_model">
+<a class="viewcode-back" href="../../../pipeline/index.html#qudas.pipeline.QdPipeline.to_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"pipeline"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Any"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""登録済み Step / `QdAlgorithm` から永続化可能な `QdPipelineModel` を生成する。</span>
+
+<span class="sd">        シリアライズ不能な任意 Python Step が含まれる場合は明示的に ``TypeError`` を送出する。</span>
+<span class="sd">        """</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">qudas</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.algorithm_adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlgorithmStepAdapter</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControlFlowSpec</span><span class="p">,</span> <span class="n">QdPipelineModel</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.typed</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_step_io_contract</span>
+
+        <span class="n">loop_num</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">global_iterator</span><span class="p">,</span> <span class="s2">"loop_num"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">cf_kind</span> <span class="o">=</span> <span class="s2">"loop"</span> <span class="k">if</span> <span class="n">loop_num</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"sequential"</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">QdPipelineModel</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">control_flow</span><span class="o">=</span><span class="n">ControlFlowSpec</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="n">cf_kind</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">loop_num</span><span class="p">),</span>
+            <span class="n">execution_requirements</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"python"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"&gt;=</span><span class="si">{</span><span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="o">.</span><span class="n">major</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="o">.</span><span class="n">minor</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="s2">"qudas_version"</span><span class="p">:</span> <span class="n">qudas</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+
+        <span class="n">prev_id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">deps</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"qudas"</span><span class="p">]</span>
+
+        <span class="k">for</span> <span class="n">step_name</span><span class="p">,</span> <span class="n">step_instance</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">steps</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="n">AlgorithmStepAdapter</span><span class="p">):</span>
+                <span class="n">node</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">to_pipeline_node</span><span class="p">(</span><span class="n">step_name</span><span class="p">)</span>
+                <span class="n">io_c</span> <span class="o">=</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">io_contract</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span>
+                    <span class="n">node</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                    <span class="n">node</span><span class="o">.</span><span class="n">type_id</span><span class="p">,</span>
+                    <span class="n">parameters</span><span class="o">=</span><span class="n">node</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span>
+                    <span class="n">metadata</span><span class="o">=</span><span class="n">node</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span>
+                    <span class="n">input_contract</span><span class="o">=</span><span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="p">,</span>
+                    <span class="n">output_contract</span><span class="o">=</span><span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">dep</span> <span class="ow">in</span> <span class="n">step_instance</span><span class="o">.</span><span class="n">algorithm</span><span class="o">.</span><span class="n">required_dependencies</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">dep</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">deps</span><span class="p">:</span>
+                        <span class="n">deps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dep</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">input_schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">model</span><span class="o">.</span><span class="n">input_schema</span> <span class="o">=</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">to_schema_dict</span><span class="p">()</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">output_schema</span> <span class="o">=</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">to_schema_dict</span><span class="p">()</span>
+            <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"_qudas_type_id"</span><span class="p">):</span>
+                <span class="n">type_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"_qudas_type_id"</span><span class="p">))</span>
+                <span class="n">raw_params</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"params"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">raw_params</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"algorithm_id"</span><span class="p">):</span>
+                    <span class="n">raw_params</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="s2">"algorithm_id"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"algorithm_id"</span><span class="p">),</span>
+                        <span class="s2">"algorithm_params"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span>
+                            <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"algorithm_params"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+                        <span class="p">),</span>
+                    <span class="p">}</span>
+                <span class="k">elif</span> <span class="n">raw_params</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"adapter_id"</span><span class="p">):</span>
+                    <span class="n">raw_params</span> <span class="o">=</span> <span class="p">{</span>
+                        <span class="s2">"adapter_id"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"adapter_id"</span><span class="p">),</span>
+                        <span class="s2">"adapter_params"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span>
+                            <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"adapter_params"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+                        <span class="p">),</span>
+                    <span class="p">}</span>
+                    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"app_input"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">raw_params</span><span class="p">[</span><span class="s2">"app_input"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">step_instance</span><span class="p">,</span> <span class="s2">"app_input"</span><span class="p">)</span>
+                <span class="n">io_c</span> <span class="o">=</span> <span class="n">resolve_step_io_contract</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span>
+                    <span class="n">step_name</span><span class="p">,</span>
+                    <span class="n">type_id</span><span class="p">,</span>
+                    <span class="n">parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">raw_params</span> <span class="ow">or</span> <span class="p">{}),</span>
+                    <span class="n">input_contract</span><span class="o">=</span><span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span> <span class="k">if</span> <span class="n">io_c</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="n">output_contract</span><span class="o">=</span><span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span> <span class="k">if</span> <span class="n">io_c</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">io_c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">input_schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">model</span><span class="o">.</span><span class="n">input_schema</span> <span class="o">=</span> <span class="n">io_c</span><span class="o">.</span><span class="n">input_contract</span><span class="o">.</span><span class="n">to_schema_dict</span><span class="p">()</span>
+                    <span class="n">model</span><span class="o">.</span><span class="n">output_schema</span> <span class="o">=</span> <span class="n">io_c</span><span class="o">.</span><span class="n">output_contract</span><span class="o">.</span><span class="n">to_schema_dict</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Step '</span><span class="si">{</span><span class="n">step_name</span><span class="si">}</span><span class="s2">' (</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">step_instance</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">) is not "</span>
+                    <span class="s2">"serializable to QdPipelineModel. Use a QdAlgorithm or a "</span>
+                    <span class="s2">"ComponentRegistry-registered step."</span>
+                <span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">prev_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">prev_id</span><span class="p">,</span> <span class="n">step_name</span><span class="p">)</span>
+            <span class="n">prev_id</span> <span class="o">=</span> <span class="n">step_name</span>
+
+        <span class="n">model</span><span class="o">.</span><span class="n">dependencies</span> <span class="o">=</span> <span class="n">deps</span>
+        <span class="k">return</span> <span class="n">model</span></div>
 </div>
 
 </pre></div>
@@ -922,7 +1198,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e259d695"></script>
+</div><script src="../../../_static/documentation_options.js?v=11b5e5c7"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

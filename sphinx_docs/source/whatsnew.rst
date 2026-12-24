@@ -6,6 +6,7 @@
 .. toctree::
    :maxdepth: 1
 
+   whatsnew_0_3_28
    whatsnew_0_3_27
    whatsnew_0_3_26
    whatsnew_0_3_25

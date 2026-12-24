@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>qudas.gate.ir - Qudas 0.3.0 documentation</title>
+        <title>qudas.gate.ir - Qudas 0.3.28 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -160,7 +160,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">Qudas 0.3.0 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -185,7 +185,7 @@
 >
    
   <span class="sidebar-brand-text"
-    >Qudas 0.3.0 documentation</span
+    >Qudas 0.3.28 documentation</span
   > 
 </a><form
   class="sidebar-search-container"
@@ -200,66 +200,150 @@
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">コアとデータ変換</span></p>
-<ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
-</ul>
-</li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guides/api_examples.html">API 使用例の読み方</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">ゲート方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../application/catalog.html">Application Catalog</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">アニーリング方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">パイプライン</span></p>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../gate/index.html">Gate</a><input aria-label="Toggle navigation of Gate" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/output.html">QdGateOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/executor.html">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../gate/ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../framework/pennylane.html">PennyLane 相互運用</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/base.html">BaseStep</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
 <p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の新機能・変更点</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">参照</span></p>
 <ul>
@@ -295,14 +379,21 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for qudas.gate.ir</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.gate.gate_ir</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdGateIR</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Iterable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Optional</span>
 
 
 <div class="viewcode-block" id="QdAlgorithmIR">
 <a class="viewcode-back" href="../../../gate/ir.html#qudas.gate.ir.QdAlgorithmIR">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QdAlgorithmIR</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">gates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdGateIR</span><span class="p">]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">gates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdGateIR</span><span class="p">],</span>
+        <span class="n">num_qubits</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">num_clbits</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gates</span> <span class="o">=</span> <span class="n">gates</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_qubits</span> <span class="o">=</span> <span class="n">num_qubits</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_clbits</span> <span class="o">=</span> <span class="n">num_clbits</span>
 
 <div class="viewcode-block" id="QdAlgorithmIR.from_blocks">
 <a class="viewcode-back" href="../../../gate/ir.html#qudas.gate.ir.QdAlgorithmIR.from_blocks">[docs]</a>
@@ -318,7 +409,11 @@
 <span class="sd">        """</span>
 
         <span class="n">gates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdGateIR</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">max_qubits</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">blocks</span><span class="p">:</span>
+            <span class="n">nq</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="s2">"num_qubits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">nq</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+                <span class="n">max_qubits</span> <span class="o">=</span> <span class="n">nq</span> <span class="k">if</span> <span class="n">max_qubits</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_qubits</span><span class="p">,</span> <span class="n">nq</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">gate</span> <span class="ow">in</span> <span class="n">block</span><span class="p">:</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">QdGateIR</span><span class="p">):</span>
                     <span class="n">gates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gate</span><span class="p">)</span>
@@ -326,7 +421,7 @@
                     <span class="c1"># 型が異なる場合はスキップ／将来拡張時に警告など</span>
                     <span class="k">continue</span>
 
-        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">gates</span><span class="o">=</span><span class="n">gates</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">gates</span><span class="o">=</span><span class="n">gates</span><span class="p">,</span> <span class="n">num_qubits</span><span class="o">=</span><span class="n">max_qubits</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="QdAlgorithmIR.from_qasm">
@@ -349,17 +444,34 @@
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">qasm</span><span class="p">)</span><span class="si">}</span><span class="s2"> は対応していない型です。"</span><span class="p">)</span>
 
         <span class="n">gates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QdGateIR</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">inst</span><span class="p">,</span> <span class="n">qargs</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">qc</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">qc</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+                <span class="n">inst</span><span class="p">,</span> <span class="n">qargs</span><span class="p">,</span> <span class="n">cargs</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">inst</span><span class="p">,</span> <span class="n">qargs</span><span class="p">,</span> <span class="n">cargs</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">operation</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">qubits</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">clbits</span>
             <span class="n">targets</span> <span class="o">=</span> <span class="p">[</span><span class="n">qc</span><span class="o">.</span><span class="n">qubits</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">qargs</span><span class="p">]</span>
+            <span class="n">clbits</span> <span class="o">=</span> <span class="p">[</span><span class="n">qc</span><span class="o">.</span><span class="n">clbits</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cargs</span><span class="p">]</span> <span class="k">if</span> <span class="n">cargs</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">raw_params</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">inst</span><span class="p">,</span> <span class="s2">"params"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">raw_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">raw_params</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">inst</span><span class="p">,</span> <span class="s2">"parameters"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">params</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="k">else</span> <span class="n">p</span>
+                <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">raw_params</span> <span class="ow">or</span> <span class="p">[])</span>
+            <span class="p">]</span>
             <span class="n">gate_ir</span> <span class="o">=</span> <span class="n">QdGateIR</span><span class="p">(</span>
                 <span class="n">gate</span><span class="o">=</span><span class="n">inst</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                 <span class="n">targets</span><span class="o">=</span><span class="n">targets</span><span class="p">,</span>
                 <span class="n">controls</span><span class="o">=</span><span class="p">[],</span>
-                <span class="n">params</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">inst</span><span class="o">.</span><span class="n">parameters</span><span class="p">)</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">inst</span><span class="p">,</span> <span class="s2">"parameters"</span><span class="p">)</span> <span class="k">else</span> <span class="p">[],</span>
+                <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+                <span class="n">clbits</span><span class="o">=</span><span class="n">clbits</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">gates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gate_ir</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">gates</span><span class="o">=</span><span class="n">gates</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+            <span class="n">gates</span><span class="o">=</span><span class="n">gates</span><span class="p">,</span>
+            <span class="n">num_qubits</span><span class="o">=</span><span class="n">qc</span><span class="o">.</span><span class="n">num_qubits</span><span class="p">,</span>
+            <span class="n">num_clbits</span><span class="o">=</span><span class="n">qc</span><span class="o">.</span><span class="n">num_clbits</span> <span class="k">if</span> <span class="n">qc</span><span class="o">.</span><span class="n">num_clbits</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="QdAlgorithmIR.to_qiskit">
@@ -367,10 +479,30 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">to_qiskit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""保持している ``QdGateIR`` 一覧から ``qiskit.circuit.QuantumCircuit`` を生成する。"""</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumCircuit</span>  <span class="c1"># type: ignore</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">Instruction</span>  <span class="c1"># type: ignore</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit.library</span><span class="w"> </span><span class="kn">import</span> <span class="n">XGate</span><span class="p">,</span> <span class="n">HGate</span><span class="p">,</span> <span class="n">CXGate</span><span class="p">,</span> <span class="n">RZGate</span><span class="p">,</span> <span class="n">RXGate</span><span class="p">,</span> <span class="n">RYGate</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">Barrier</span>  <span class="c1"># type: ignore</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit.library</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+            <span class="n">CXGate</span><span class="p">,</span>
+            <span class="n">CYGate</span><span class="p">,</span>
+            <span class="n">CZGate</span><span class="p">,</span>
+            <span class="n">HGate</span><span class="p">,</span>
+            <span class="n">IGate</span><span class="p">,</span>
+            <span class="n">PhaseGate</span><span class="p">,</span>
+            <span class="n">RXGate</span><span class="p">,</span>
+            <span class="n">RYGate</span><span class="p">,</span>
+            <span class="n">RZGate</span><span class="p">,</span>
+            <span class="n">SGate</span><span class="p">,</span>
+            <span class="n">SXGate</span><span class="p">,</span>
+            <span class="n">SdgGate</span><span class="p">,</span>
+            <span class="n">SwapGate</span><span class="p">,</span>
+            <span class="n">TGate</span><span class="p">,</span>
+            <span class="n">TdgGate</span><span class="p">,</span>
+            <span class="n">UGate</span><span class="p">,</span>
+            <span class="n">XGate</span><span class="p">,</span>
+            <span class="n">YGate</span><span class="p">,</span>
+            <span class="n">ZGate</span><span class="p">,</span>
+        <span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_qubits</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
         <span class="c1"># 回路に必要な量子ビット数を取得</span>
@@ -378,28 +510,48 @@
             <span class="p">(</span>
                 <span class="nb">max</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">targets</span> <span class="o">+</span> <span class="n">g</span><span class="o">.</span><span class="n">controls</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">targets</span> <span class="ow">or</span> <span class="n">g</span><span class="o">.</span><span class="n">controls</span><span class="p">)</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
                 <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span>
-            <span class="p">)</span>
+            <span class="p">),</span>
+            <span class="n">default</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">num_qubits</span> <span class="o">=</span> <span class="n">max_index</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">num_qubits</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_qubits</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
 
-        <span class="c1"># 測定ゲートがあるかどうか確認</span>
+        <span class="c1"># 測定ゲート・古典ビット数を確認</span>
         <span class="n">has_measure</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">gate</span> <span class="o">==</span> <span class="s2">"measure"</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">has_measure</span><span class="p">:</span>
-            <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span>
-                <span class="n">num_qubits</span><span class="p">,</span> <span class="n">num_qubits</span>
-            <span class="p">)</span>  <span class="c1"># qubits と同数の classical bits</span>
+        <span class="n">max_clbit</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+            <span class="p">(</span>
+                <span class="nb">max</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">clbits</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span>
+                <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"clbits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="p">),</span>
+            <span class="n">default</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">has_measure</span> <span class="ow">or</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_clbits</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_clbits</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">max_clbit</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">num_clbits</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">num_qubits</span> <span class="k">if</span> <span class="n">has_measure</span> <span class="k">else</span> <span class="mi">0</span><span class="p">,</span> <span class="n">max_clbit</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_clbits</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="n">num_qubits</span><span class="p">,</span> <span class="n">num_clbits</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="n">num_qubits</span><span class="p">)</span>
 
         <span class="c1"># 名前→ゲートオブジェクトの対応表</span>
         <span class="n">gate_map</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"id"</span><span class="p">:</span> <span class="n">IGate</span><span class="p">,</span>
             <span class="s2">"x"</span><span class="p">:</span> <span class="n">XGate</span><span class="p">,</span>
+            <span class="s2">"y"</span><span class="p">:</span> <span class="n">YGate</span><span class="p">,</span>
+            <span class="s2">"z"</span><span class="p">:</span> <span class="n">ZGate</span><span class="p">,</span>
             <span class="s2">"h"</span><span class="p">:</span> <span class="n">HGate</span><span class="p">,</span>
+            <span class="s2">"s"</span><span class="p">:</span> <span class="n">SGate</span><span class="p">,</span>
+            <span class="s2">"sdg"</span><span class="p">:</span> <span class="n">SdgGate</span><span class="p">,</span>
+            <span class="s2">"t"</span><span class="p">:</span> <span class="n">TGate</span><span class="p">,</span>
+            <span class="s2">"tdg"</span><span class="p">:</span> <span class="n">TdgGate</span><span class="p">,</span>
+            <span class="s2">"sx"</span><span class="p">:</span> <span class="n">SXGate</span><span class="p">,</span>
             <span class="s2">"cx"</span><span class="p">:</span> <span class="n">CXGate</span><span class="p">,</span>
-            <span class="s2">"rz"</span><span class="p">:</span> <span class="n">RZGate</span><span class="p">,</span>
+            <span class="s2">"cy"</span><span class="p">:</span> <span class="n">CYGate</span><span class="p">,</span>
+            <span class="s2">"cz"</span><span class="p">:</span> <span class="n">CZGate</span><span class="p">,</span>
+            <span class="s2">"swap"</span><span class="p">:</span> <span class="n">SwapGate</span><span class="p">,</span>
             <span class="s2">"rx"</span><span class="p">:</span> <span class="n">RXGate</span><span class="p">,</span>
             <span class="s2">"ry"</span><span class="p">:</span> <span class="n">RYGate</span><span class="p">,</span>
-            <span class="c1"># 必要に応じて追加</span>
+            <span class="s2">"rz"</span><span class="p">:</span> <span class="n">RZGate</span><span class="p">,</span>
+            <span class="s2">"p"</span><span class="p">:</span> <span class="n">PhaseGate</span><span class="p">,</span>
+            <span class="s2">"u"</span><span class="p">:</span> <span class="n">UGate</span><span class="p">,</span>
         <span class="p">}</span>
 
         <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gates</span><span class="p">:</span>
@@ -407,10 +559,18 @@
             <span class="n">qubit_indices</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">controls</span> <span class="o">+</span> <span class="n">g</span><span class="o">.</span><span class="n">targets</span>
 
             <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">gate</span> <span class="o">==</span> <span class="s2">"measure"</span><span class="p">:</span>
-                <span class="c1"># targets[0] を qubit, 同じ index の classical bit に対応付け</span>
-                <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">g</span><span class="o">.</span><span class="n">targets</span><span class="p">:</span>
-                    <span class="n">qc</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
-
+                <span class="n">clbits</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"clbits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">clbits</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">q_idx</span><span class="p">,</span> <span class="n">c_idx</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">qubit_indices</span><span class="p">,</span> <span class="n">clbits</span><span class="p">):</span>
+                        <span class="n">qc</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">q_idx</span><span class="p">,</span> <span class="n">c_idx</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">g</span><span class="o">.</span><span class="n">targets</span><span class="p">:</span>
+                        <span class="n">qc</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">g</span><span class="o">.</span><span class="n">gate</span> <span class="o">==</span> <span class="s2">"barrier"</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">qubit_indices</span><span class="p">:</span>
+                    <span class="n">qc</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Barrier</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">qubit_indices</span><span class="p">)),</span> <span class="p">[</span><span class="n">qc</span><span class="o">.</span><span class="n">qubits</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">qubit_indices</span><span class="p">])</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qc</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">gate</span> <span class="ow">in</span> <span class="n">gate_map</span><span class="p">:</span>
                     <span class="n">gate</span> <span class="o">=</span> <span class="p">(</span>
@@ -455,7 +615,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e259d695"></script>
+</div><script src="../../../_static/documentation_options.js?v=11b5e5c7"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

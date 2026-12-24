@@ -13,7 +13,27 @@
 
 ## [Unreleased]
 
+---
+
+## [0.3.28] - 2026-12-24
+### Fixed
+- F-01: Algorithm / catalog に `conditional_problems` と `support_conditions` を追加し、
+  QAOA の Knapsack/TSP opt-in を無条件 Supported と混同しない
+- F-02: `required_dependencies_by_backend` と `dependencies_for_backend()` を追加。
+  PennyLane 実行時に Qiskit を必須依存として扱わない
+- F-03: `PipelineRuntimeError` が `ValueError` を多重継承し、`materialize()` / `run()` の
+  未登録 `type_id` 拒否を統一
+- sdist から生成済み HTML 履歴・Sphinx build 成果物を除外（6.9M→1.0M）
+
+### Added
+- `tests/test_v0328_catalog_deps_errors.py`（F-01/F-02/F-03 回帰）
+- Python / 依存監査 `docs/compatibility/python-support-audit-v0328.md`
+- Sphinx リリースノート `whatsnew_0_3_28`
+
 ### Changed
+- VERSION / pyproject を 0.3.28 に更新
+- Release Readiness を READY へ更新
+- Optional SDK の版を Declared / Hazard / Verified に分けて記載
 - 公開サンプルの情報設計と物理パスを整理:
   - `examples/README.md` … Sphinx を使い方の正、examples を実行同伴物とする地図（L1 Application 本線優先）
   - README / DEVELOPER の入口を Application 本線中心に更新
@@ -30,31 +50,12 @@
     - `fmqa/` → `legacy/fmqa/`
     - `vqe/` → `legacy/vqe/`
     - `qsvm-gate/` → `legacy/qsvm-gate/`
+- 公開ドキュメントを 0.3.28 に更新（README / Sphinx / `docs/latest`）
 
 ### Removed
 - 追跡対象だった `sandbox/`（ローカル試行と公開デモが混在していた補助セット）。
   実行デモの正は `examples/`（地図は `examples/README.md`。網羅ショーケースは `examples/showcase/`）。
   ローカル試行は gitignore 対象の `scratch/` を使用する。
-
----
-
-## [0.3.28] - 2026-12-02
-### Fixed
-- F-01: Algorithm / catalog に `conditional_problems` と `support_conditions` を追加し、
-  QAOA の Knapsack/TSP opt-in を無条件 Supported と混同しない
-- F-02: `required_dependencies_by_backend` と `dependencies_for_backend()` を追加。
-  PennyLane 実行時に Qiskit を必須依存として扱わない
-- F-03: `PipelineRuntimeError` が `ValueError` を多重継承し、`materialize()` / `run()` の
-  未登録 `type_id` 拒否を統一
-- sdist から生成済み HTML 履歴・Sphinx build 成果物を除外（6.9M→1.0M）
-
-### Added
-- `tests/test_v0328_catalog_deps_errors.py`（F-01/F-02/F-03 回帰）
-- Python / 依存監査 `docs/compatibility/python-support-audit-v0328.md`
-
-### Changed
-- VERSION / pyproject を 0.3.28 に更新
-- Release Readiness を READY へ更新
 
 ---
 

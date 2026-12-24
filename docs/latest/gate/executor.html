@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="QdGateBlock" href="block.html"><link rel="prev" title="QdGateOutput" href="output.html">
 
     <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>QdGateExecutor - Qudas 0.3.0 documentation</title>
+        <title>QdGateExecutor - Qudas 0.3.28 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">Qudas 0.3.0 documentation</div></a>
+      <a href="../index.html"><div class="brand">Qudas 0.3.28 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
 >
    
   <span class="sidebar-brand-text"
-    >Qudas 0.3.0 documentation</span
+    >Qudas 0.3.28 documentation</span
   > 
 </a><form
   class="sidebar-search-container"
@@ -201,66 +201,150 @@
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree"><p class="caption" role="heading"><span class="caption-text">はじめに</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../guides/index.html">はじめに</a><input aria-label="Toggle navigation of はじめに" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guides/when_to_use.html">いつ Qudas を使うか</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/when_direct_sdk.html">Direct SDK の方が向く場合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/positioning.html">位置づけ（既存 SDK を置き換えない）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/install.html">インストールと最短実行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/three_layer.html">3 階層 I/O の考え方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/catalog.html">カタログの見方</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/start_from_problem.html">実問題から始める</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/compare_algorithms.html">Algorithm を比較する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/switch_sdk.html">SDK を切り替える</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/build_pipeline.html">Pipeline を組み立てて実行する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/save_pipeline.html">Pipeline を保存・復元する</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/extend.html">独自 Algorithm / Application を足す</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guides/api_examples.html">API 使用例の読み方</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">コアとデータ変換</span></p>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../core/base.html">QdInputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../core/base.html#qdoutputbase">QdOutputBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
-</ul>
-</li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../qudata/main.html">QuData クラス</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../qudata/base.html">QuDataBase</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../qudata/input.html">QuDataInput（Deprecated）</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../application/index.html">Application</a><input aria-label="Toggle navigation of Application" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../application/combinatorial.html">組合せ最適化 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/probability.html">確率・リスク Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/kernel.html">量子カーネル Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/vqe.html">VQE Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/fmqa.html">FMQA Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/boolean.html">Boolean / 業務制約探索 Application</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../application/catalog.html">Application Catalog</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">ゲート方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Algorithm</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../algorithm/index.html">Algorithm</a><input aria-label="Toggle navigation of Algorithm" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm/catalog.html">Algorithm Catalog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm/classical_annealing.html">Classical / Annealing Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm/gate.html">Gate Algorithm（QAOA / VQE / IQAE / QuantumKernel）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm/fmqa.html">FMQA Algorithm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../algorithm/amplitude_amplification.html">Amplitude Amplification / Grover</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Problem</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../problem/index.html">Problem</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Framework・相互運用</span></p>
 <ul class="current">
-<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Gate</a><input aria-label="Toggle navigation of Gate" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="input.html">QdGateInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="output.html">QdGateOutput</a></li>
-<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">QdGateExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="block.html">QdGateBlock</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ir.html">QdAlgorithmIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ir.html#qdgateir">QdGateIR</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../framework/index.html">Framework・相互運用</a><input aria-label="Toggle navigation of Framework・相互運用" checked="" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../framework/conversion.html">Conversion Graph と意味保存</a></li>
+<li class="toctree-l2 current has-children"><a class="reference internal" href="index.html">Gate</a><input aria-label="Toggle navigation of Gate" checked="" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="input.html">QdGateInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="output.html">QdGateOutput</a></li>
+<li class="toctree-l3 current current-page"><a class="current reference internal" href="#">QdGateExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="block.html">QdGateBlock</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ir.html">QdAlgorithmIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ir.html#qdgateir">QdGateIR</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/ir.html">QdAnnealingIR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/input.html">QdAnnealingInput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/output.html">QdAnnealingOutput</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/executor.html">QdAnnealingExecutor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../annealing/block.html">QdAnnealingBlock</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../qudata/index.html">QuData</a><input aria-label="Toggle navigation of QuData" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/main.html">QuData クラス</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/base.html">QuDataBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/input.html">QuDataInput（Deprecated）</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../qudata/output.html">QuDataOutput（Deprecated）</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../core/index.html">Core</a><input aria-label="Toggle navigation of Core" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html">QdInputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html#qdoutputbase">QdOutputBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/base.html#qdexecutorbase">QdExecutorBase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/statistics.html">Statistics (<code class="docutils literal notranslate"><span class="pre">qudas.core.statistics</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../framework/pennylane.html">PennyLane 相互運用</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">アニーリング方式（オプション）</span></p>
+<p class="caption" role="heading"><span class="caption-text">Pipeline・Model Exchange</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../annealing/index.html">Annealing</a><input aria-label="Toggle navigation of Annealing" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../annealing/ir.html">QdAnnealingIR</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../annealing/input.html">QdAnnealingInput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../annealing/output.html">QdAnnealingOutput</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../annealing/executor.html">QdAnnealingExecutor</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../annealing/block.html">QdAnnealingBlock</a></li>
-</ul>
-</li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">パイプライン</span></p>
-<ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../pipeline/index.html">パイプライン</a><input aria-label="Toggle navigation of パイプライン" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/model_exchange.html">Pipeline Model Exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipeline/typed_contract.html">Typed Pipeline と Contract</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/base.html">BaseStep</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/iterator_mixin.html">IteratorMixin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../pipeline/steps/optimizer_mixin.html">OptimizerMixin</a></li>
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Result・Metrics・可視化</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../result/index.html">Result・Metrics・可視化</a><input aria-label="Toggle navigation of Result・Metrics・可視化" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../result/experiment_result.html">QdExperimentResult</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../result/metrics.html">Metrics と Contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../result/compare_visualize.html">比較と可視化</a></li>
+</ul>
+</li>
+</ul>
 <p class="caption" role="heading"><span class="caption-text">リリースノート</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../whatsnew_0_2_1.html">Qudas 0.2.1 の新機能・変更点</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../whatsnew.html">リリースノート</a><input aria-label="Toggle navigation of リリースノート" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_28.html">Qudas 0.3.28 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_27.html">Qudas 0.3.27 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_26.html">Qudas 0.3.26 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_25.html">Qudas 0.3.25 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_24.html">Qudas 0.3.24 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_23.html">Qudas 0.3.23 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_22.html">Qudas 0.3.22 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_21.html">Qudas 0.3.21 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_20.html">Qudas 0.3.20 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_19.html">Qudas 0.3.19 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_18.html">Qudas 0.3.18 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_17.html">Qudas 0.3.17 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_16.html">Qudas 0.3.16 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_15.html">Qudas 0.3.15 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_14.html">Qudas 0.3.14 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_13.html">Qudas 0.3.13 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_12.html">Qudas 0.3.12 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_11.html">Qudas 0.3.11 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_10.html">Qudas 0.3.10 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_9.html">Qudas 0.3.9 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_8.html">Qudas 0.3.8 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_7.html">Qudas 0.3.7 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_6.html">Qudas 0.3.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_5.html">Qudas 0.3.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_4.html">Qudas 0.3.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_3.html">Qudas 0.3.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_2.html">Qudas 0.3.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_1.html">Qudas 0.3.1 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_3_0.html">Qudas 0.3.0 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_6.html">Qudas 0.2.6 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_5.html">Qudas 0.2.5 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_4.html">Qudas 0.2.4 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_3.html">Qudas 0.2.3 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_2.html">Qudas 0.2.2 の変更点</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatsnew_0_2_1.html">Qudas 0.2.1 の変更点</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">参照</span></p>
 <ul>
@@ -310,11 +394,36 @@
 <ul class="simple">
 <li><p>デフォルトでは <code class="docutils literal notranslate"><span class="pre">qiskit_simulator</span></code> を用いて実行します。</p></li>
 <li><p><a class="reference internal" href="#qudas.gate.executor.QdGateExecutor.run_split" title="qudas.gate.executor.QdGateExecutor.run_split"><code class="xref py py-meth docutils literal notranslate"><span class="pre">run_split()</span></code></a> によりブロック毎に backend を切り替えた並列実行も可能です。</p></li>
+<li><p>上位の Algorithm 比較では <code class="docutils literal notranslate"><span class="pre">backend=</span></code> 付きの Gate Algorithm を優先してください。</p></li>
 </ul>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">qudas.gate</span><span class="w"> </span><span class="kn">import</span> <span class="n">QdGateIR</span><span class="p">,</span> <span class="n">QdGateBlock</span><span class="p">,</span> <span class="n">QdGateInput</span><span class="p">,</span> <span class="n">QdGateExecutor</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">block</span> <span class="o">=</span> <span class="n">QdGateBlock</span><span class="p">(</span>  
+<span class="gp">... </span>    <span class="p">[</span><span class="n">QdGateIR</span><span class="p">(</span><span class="s2">"h"</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">QdGateIR</span><span class="p">(</span><span class="s2">"measure"</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">clbits</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])],</span>
+<span class="gp">... </span>    <span class="n">label</span><span class="o">=</span><span class="s2">"block0"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">QdGateExecutor</span><span class="p">(</span><span class="n">provider</span><span class="o">=</span><span class="s2">"qiskit"</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">QdGateInput</span><span class="p">([</span><span class="n">block</span><span class="p">]))</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="s2">"block0"</span><span class="p">][</span><span class="s2">"counts"</span><span class="p">]),</span> <span class="n">out</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="s2">"block0"</span><span class="p">][</span><span class="s2">"shots"</span><span class="p">]</span>  
+<span class="go">(['0', '1'], 1024)</span>
+</pre></div>
+</div>
 <dl class="py method">
 <dt class="sig sig-object py" id="qudas.gate.executor.QdGateExecutor.run">
 <span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="input.html#qudas.gate.input.QdGateInput" title="qudas.gate.input.QdGateInput"><span class="pre">QdGateInput</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="output.html#qudas.gate.output.QdGateOutput" title="qudas.gate.output.QdGateOutput"><span class="pre">QdGateOutput</span></a></span></span><a class="reference internal" href="../_modules/qudas/gate/executor.html#QdGateExecutor.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qudas.gate.executor.QdGateExecutor.run" title="Link to this definition">¶</a></dt>
-<dd><p>単一の <code class="xref py py-class docutils literal notranslate"><span class="pre">QdGateInput</span></code> を実行し、 <code class="docutils literal notranslate"><span class="pre">QdGateOutput</span></code> を返却。</p>
+<dd><p>単一の <code class="xref py py-class docutils literal notranslate"><span class="pre">QdGateInput</span></code> を実行し、<code class="docutils literal notranslate"><span class="pre">QdGateOutput</span></code> を返す。</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>input_data</strong> (<a class="reference internal" href="input.html#qudas.gate.input.QdGateInput" title="qudas.gate.input.QdGateInput"><em>QdGateInput</em></a>) – 実行対象の量子回路ブロックを含む入力。</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>ブロック名をキーにした実行結果を <code class="docutils literal notranslate"><span class="pre">results</span></code> に保持する。
+各ブロック辞書で主に読むキーは <code class="docutils literal notranslate"><span class="pre">counts</span></code> / <code class="docutils literal notranslate"><span class="pre">shots</span></code> / <code class="docutils literal notranslate"><span class="pre">solution</span></code>
+（詳細は <code class="docutils literal notranslate"><span class="pre">QdGateOutput</span></code>）。</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="output.html#qudas.gate.output.QdGateOutput" title="qudas.gate.output.QdGateOutput">QdGateOutput</a></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -326,7 +435,8 @@
 <dd class="field-odd"><p><strong>input_data</strong> (<a class="reference internal" href="input.html#qudas.gate.input.QdGateInput" title="qudas.gate.input.QdGateInput"><em>QdGateInput</em></a>) – 実行対象の量子回路ブロックを含む入力。</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>ブロック名をキー、各 backend の実行結果を値とする辞書を <code class="docutils literal notranslate"><span class="pre">results</span></code> として保持します。</p>
+<dd class="field-even"><p>ブロック名をキーにした実行結果を <code class="docutils literal notranslate"><span class="pre">results</span></code> に保持する
+（<code class="docutils literal notranslate"><span class="pre">run</span></code> と同じ契約。各ブロックは <code class="docutils literal notranslate"><span class="pre">counts</span></code> / <code class="docutils literal notranslate"><span class="pre">shots</span></code> など）。</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="output.html#qudas.gate.output.QdGateOutput" title="qudas.gate.output.QdGateOutput">QdGateOutput</a></p>
@@ -410,7 +520,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=e259d695"></script>
+</div><script src="../_static/documentation_options.js?v=11b5e5c7"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

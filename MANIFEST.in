@@ -24,6 +24,7 @@ prune docs/v0.2.2
 prune docs/v0.2.5
 prune docs/v0.2.6
 prune docs/v0.3.0
+prune docs/v0.3.28
 prune docs/latest
 prune sphinx_docs/build
 prune .cursor
