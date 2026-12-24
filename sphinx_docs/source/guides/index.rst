@@ -3,7 +3,7 @@
 
 Qudas の説明は、用途ごとの短いガイドに分かれています。
 **使い方の案内は、この Sphinx ガイド群を優先してください。**
-リポジトリの ``docs/guides/v0.3.*`` や ``docs/evaluation/`` は詳細・履歴・価値評価の根拠です。
+リポジトリの ``docs/guides/v0.3.*`` は詳細・履歴です。
 実行サンプルの優先順位（Application 本線など）はリポジトリの ``examples/README.md`` を参照してください。
 
 目的別の案内
@@ -27,8 +27,6 @@ Qudas の説明は、用途ごとの短いガイドに分かれています。
      - :doc:`switch_sdk` / :doc:`compare_algorithms`
    * - Pipeline を組む・保存する
      - :doc:`build_pipeline` / :doc:`save_pipeline`
-   * - v0.4 で何をする予定か
-     - :doc:`roadmap_v04`
 
 版ごとの変更点は :doc:`../whatsnew` を参照してください。
 
@@ -47,5 +45,4 @@ Qudas の説明は、用途ごとの短いガイドに分かれています。
    build_pipeline
    save_pipeline
    extend
-   roadmap_v04
    api_examples

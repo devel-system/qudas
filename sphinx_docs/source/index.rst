@@ -54,19 +54,6 @@ Application / Algorithm / Framework の 3 階層 I/O と Pipeline で、
 - 共通の Result / Metrics で実験を比較・可視化する
 - Pipeline を組み立てて実行し、必要なら JSON として保存・再現性を検査する
 
-評価で確認できたこと（注意つき）
---------------------------------
-
-v0.3.x の価値評価（別実験の実測）では、例えば次が報告されています。
-
-- 同等 App 機能の利用者コード: 約 31% 削減（行数。実際の作業時間の削減と同義ではない）
-- 2 Gate SDK 対応コード: 約 61% 削減（行数）
-- SDK 切替の変更量: 約 1 行（書き方）。有限ショット最適化の数値一致は別問題
-- 用意した異常系の検出: 6/6
-
-詳細と限界は評価資料（リポジトリ ``docs/evaluation/``）と
-:doc:`guides/roadmap_v04` を参照してください。
-
 3 階層の流れ
 ------------
 
@@ -105,7 +92,6 @@ v0.3.x の価値評価（別実験の実測）では、例えば次が報告さ�
 - Application / Algorithm / Problem / Framework / Pipeline / Result:
   :doc:`application/index` / :doc:`algorithm/index` / :doc:`problem/index` /
   :doc:`framework/index` / :doc:`pipeline/index` / :doc:`result/index`
-- v0.4 の方針（今後）: :doc:`guides/roadmap_v04`
 
 カタログで対応範囲を確認する例:
 

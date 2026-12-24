@@ -599,7 +599,7 @@ _PARTIAL_OR_UNIMPLEMENTED_CATALOG: List[Dict[str, Any]] = [
         "id": "gate.cudaq_backend",
         "name": "CUDA-Q Execution Backend",
         "implementation_status": "unimplemented",
-        "notes": "Deferred (v0.4+ scope); Qiskit and PennyLane are the supported local gate backends.",
+        "notes": "Deferred; Qiskit and PennyLane are the supported local gate backends.",
     },
     {
         "id": "qaoa.large_and_constraint_preserving_mixers",

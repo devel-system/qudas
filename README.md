@@ -13,7 +13,6 @@ Qudas は、量子・アニーリング・古典をまたぐ **ハイブリッ�
 | API の短い例 | docstring `Examples` |
 | 実行サンプルの優先順位 | [`examples/README.md`](examples/README.md)（本線は Application） |
 | 版付き詳細・相互運用 | [`docs/guides/`](docs/guides/)、[`docs/architecture/`](docs/architecture/) |
-| 価値評価の数値・実験 | [`docs/evaluation/`](docs/evaluation/) |
 
 本 README は GitHub 向けの要約です。使い方の詳細は Sphinx の「はじめに」を優先してください。
 
@@ -48,17 +47,9 @@ print(adapter.execute(app_input, DimodExact())["cut_value"])  # needs qudas[anne
 
 同じ流れの実行スクリプト: [`examples/maxcut_application.py`](examples/maxcut_application.py)（優先順位は [`examples/README.md`](examples/README.md)）
 
-### 評価で確認できたこと（注意つき）
-
-v0.3.x 価値評価の実測例: 同等 App の利用者コード行数 約 31% 削減、2 Gate SDK 対応コード行数 約 61% 削減、SDK 切替の変更量約 1 行、異常系検出 6/6。**行数の削減は、実際の作業時間の削減と同義ではありません。** 企業 ROI は未実測です。
-
-### v0.4 で優先すること（方針）
-
-新機能の大量追加より、(1) SDK 横断の意味・統計・実行再現 Contract、(2) もっと短い入り口の API、に加え Pipeline 記法の簡素化や algorithm_id / backend の責務整理を検討します。詳細は Sphinx `guides/roadmap_v04`。
-
 ### 実装状況と既知の制限（要約）
 
-本ツリーは **v0.3.28（ローカル開発チェックポイント）** です。PyPI 現行最新は `0.2.6`（v0.3 系は審査完了まで未公開）です。
+本ライブラリの現行版は **v0.3.28** です。
 Python は `requires-python >=3.8` を維持しつつ、**フル検証済み（Optional SDK 含む）は 3.10 / 3.11 / 3.12**。3.8 / 3.9 は Core Verified。Optional SDK の版は **宣言レンジ（`pyproject.toml`）／既知の衝突／検証済み代表環境** に分けて管理します（`docs/compatibility/optional-sdk-versions.md`）。詳細は同ディレクトリの `python-support-audit-v0328.md` と Sphinx / `docs/architecture/interoperability.md` も参照してください。
 
 下位レイヤの構成要素（必要になったら）: `QdPipeline` / `QdPipelineModel`、`QuData` / `QdAnnealingIR`、Gate・Annealing Executor、Conversion Graph、Problem / Algorithm Library、Advanced Pipeline Runtime（分散 Scheduler は非目標）。
@@ -74,7 +65,7 @@ pip install "qudas[annealing]"  # zsh 等では角括弧をクォート推奨
 pip install "qudas[gate]"
 pip install "qudas[all]"
 # or
-pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開後
+pip install git+https://github.com/devel-system/qudas.git@v0.3.28
 ```
 
 **オプション**（zsh などでは角括弧をクォートしてください。上記コードブロック参照）
@@ -86,7 +77,7 @@ pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開
 - `pip install qudas[ml]` / `qudas[benchmark]` … scikit-learn（QuantumKernel 分類等）
 - `pip install qudas[all]` … gate + pennylane + annealing + ml（`amplify<1.7` 制約あり。全 Python×SDK 組合せが無条件成立するとは限らない）
 
-**Optional SDK の版（表記方針）**
+**Optional SDK の版**
 
 - **宣言レンジ（正）:** `pyproject.toml` の extras（要約は [`docs/compatibility/optional-sdk-versions.md`](docs/compatibility/optional-sdk-versions.md)）
 - **検証済み代表版:** [`docs/compatibility/python-support-audit-v0328.md`](docs/compatibility/python-support-audit-v0328.md) の Representative dependency versions
@@ -108,7 +99,7 @@ pip install git+https://github.com/devel-system/qudas.git@v0.3.0  # タグ公開
 | 行列・表・グラフ・数式・古典最適化まわり | `dimod`, `PuLP`, `pyqubo`, `pandas`, `networkx`, `sympy`, `scipy` |
 | Amplify の Poly 入出力（`from_amplify` / `to_amplify`）およびクラウド実行 | `amplify`（`qudas[annealing]` に含まれる） |
 
-Amplify 形式やアニーリング実行が不要なら、上記の変換用パッケージだけを個別に入れても構いません。インストール一式が欲しければ従来どおり `qudas[annealing]` を使ってください。変換用 extra の分離は将来の非破壊追加として検討中です。
+Amplify 形式やアニーリング実行が不要なら、上記の変換用パッケージだけを個別に入れても構いません。インストール一式が欲しければ従来どおり `qudas[annealing]` を使ってください。
 
 ### 1-2. ライブラリの全体像（構成図）
 

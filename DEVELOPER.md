@@ -10,11 +10,10 @@
 | API の短い呼び出し例 | **docstring Examples**（autodoc が表示） |
 | 版付き長文・相互運用の詳細 | `docs/guides/`・`docs/architecture/`（履歴・詳細） |
 | Optional SDK 版（Declared / Hazard / Verified） | 宣言レンジの正は `pyproject.toml`。方針は `docs/compatibility/optional-sdk-versions.md`、検証は `python-support-audit-*.md`（DEC-027） |
-| 価値評価の数値・実験 | `docs/evaluation/`（根拠。利用者向けには要約のみ） |
+| 価値評価の数値・実験 | `docs/evaluation/`（根拠。利用者向け README には載せない） |
 
 導入の説明は評価と同じく「ハイブリッドアプリの開発・検証・移植・再利用」を正とし、
-「短い量子一発実行」を目的にしない。v0.4 方針（再現 Contract・短い入り口の API 等）は
-Sphinx `guides/roadmap_v04.rst` に「今後の方針」として短記し、未実装 API を現行 Examples の説明に使わない。
+「短い量子一発実行」を目的にしない。未実装 API を現行 Examples の説明に使わない。
 利用者向け文面では TARGET / CURRENT / Hub などの内部ラベルをそのまま出さない。
 
 ---
@@ -63,7 +62,7 @@ Sphinx autodoc / Napoleon が拾うため、**使い方の短い例は docstring
 - Pipeline も入口は **作成→実行**を主とし、3 階層の手組みは ``TypedPipeline``（または
   ``build_pipeline_model``）。``QdPipeline`` は context / results / ``to_model`` の機能面。
   Sphinx に Runtime / Typed Builder / Model の三分法（CURRENT）を短く書く。
-  保存・``verify_reproducibility`` は第二幕。全 Step API・クラス統合は対象外（後者は v0.4 以降）
+  保存・``verify_reproducibility`` は第二幕。全 Step API・クラス統合は対象外
 - Result / Metrics / 可視化は数値デモに加え、比較図を
   ``sphinx_docs/source/img/result_*.png`` に静的配置する（ビルド時描画はしない）。
   再生成: ``python scripts/generate_sphinx_result_figures.py``（``visualize(save_path=...)``）。

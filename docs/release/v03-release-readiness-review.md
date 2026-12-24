@@ -1,8 +1,7 @@
 # Qudas v0.3 Release Readiness Review（v0.3.28 Closure）
 
 Date: 2026-12-02  
-Technical candidate HEAD: `feature/v0.3.28-release-readiness`  
-**READY は技術判定であり、公開許可ではない。Push / PR / Tag / PyPI は未実施。**
+Technical candidate: v0.3.28
 
 ## Verdict: READY
 
@@ -66,10 +65,3 @@ sdist から生成 HTML 履歴を除外し、Wheel / sdist 再ビルド / クリ
 
 - `requires-python >=3.8` 維持（Core Verified on 3.8/3.9；フル保証は 3.10–3.12）
 - 詳細: `docs/compatibility/python-support-audit-v0328.md`
-
-## v0.4 candidates（構造変更・分離推奨）
-
-- Python 下限を >=3.10 へ（移行ガイド必須）
-- Depth の proven upper bound 強化
-- CI に 3.11/3.12 を常設
-- list_algorithms CSV vs catalog list 表現統一（F-04）

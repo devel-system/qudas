@@ -97,8 +97,6 @@ python examples/maxcut_unified.py
 | [`evaluation/benchmark_value_comparison.py`](evaluation/benchmark_value_comparison.py) | 企業価値・移植性の比較計測 |
 | [`evaluation/benchmark_value_overhead.py`](evaluation/benchmark_value_overhead.py) | サイズ依存・オーバーヘッド分離 |
 
-詳細・限界はリポジトリの `docs/evaluation/` を参照してください。
-
 ---
 
 ## L4 — 手動スモーク（`manual/`）

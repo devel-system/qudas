@@ -38,7 +38,7 @@
 
 ---
 
-## [0.3.28] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.28] - 2026-12-02
 ### Fixed
 - F-01: Algorithm / catalog に `conditional_problems` と `support_conditions` を追加し、
   QAOA の Knapsack/TSP opt-in を無条件 Supported と混同しない
@@ -54,11 +54,11 @@
 
 ### Changed
 - VERSION / pyproject を 0.3.28 に更新
-- Release Readiness を READY（技術判定・公開操作は未実施）へ更新
+- Release Readiness を READY へ更新
 
 ---
 
-## [0.3.27] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.27] - 2026-12-02
 ### Added
 - 3 階層 I/O Acceptance Test（`tests/test_v0327_three_layer_io_acceptance.py`）
 - Catalog ベース Algorithm × Application × Framework マトリクス検証
@@ -72,7 +72,7 @@
 
 ---
 
-## [0.3.26] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.26] - 2026-12-02
 ### Added
 - Measurement status: `derived_exact` / `proven_upper_bound` / `proven_lower_bound`
   （既存 `upper_bound` / `derived` は JSON 互換のため維持）
@@ -95,7 +95,7 @@
 
 ---
 
-## [0.3.25] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.25] - 2026-12-02
 ### Added
 - **Bounded Decomposition**: 命令単位キャッシュ展開、上限超過時の partial/skipped
 - **Resource Estimation**: `*_estimated` / `*_upper_bound` / `*_lower_bound`（実測と分離）
@@ -113,7 +113,7 @@
 
 ---
 
-## [0.3.24] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.24] - 2026-12-02
 ### Added
 - **Reversible Constant Comparator**（`comparator_strategy`）:
   - `direct`（既定）: 定数 \(k\) との可逆加算キャリー比較（OR-of-Equality から移行）
@@ -128,7 +128,7 @@
 
 ---
 
-## [0.3.23] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.23] - 2026-12-02
 ### Added
 - **Cross-SDK Resource Contract** (`resource_contract`):
   - Logical / Decomposed / Compiled の段階区別
@@ -143,7 +143,7 @@
 
 ---
 
-## [0.3.22] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.22] - 2026-12-02
 ### Added
 - **Reversible Cardinality Compilation** (`reversible_cardinality`):
   - Binary Counter による At Most K / At Least K / Exactly K（組合せ二項係数 CNF 非依存）
@@ -155,7 +155,7 @@
 
 ---
 
-## [0.3.21] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.21] - 2026-12-02
 ### Added
 - **Business Constraint DSL** (`business_constraints`): required / forbid / implies / mutex / at_most_k / at_least_k / exactly_k
   - 二項係数エンコーディング（探索補助量子ビット 0）。過大節数は明示拒否
@@ -165,7 +165,7 @@
 
 ---
 
-## [0.3.20] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.20] - 2026-12-02
 ### Added
 - **Resource-Aware Oracle Synthesis**: `synthesis_strategy` ∈ {standard, min_ancilla, min_depth, sdk_hls}
 - **ResourceBudget** / `ResourceBudgetExceeded` / `compare_synthesis_strategies` / `select_synthesis_strategy`
@@ -175,7 +175,7 @@
 
 ---
 
-## [0.3.19] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.19] - 2026-12-02
 ### Added
 - **Practical Constraint Search**: Application 入力の業務制約・古典 Baseline・量子/古典比較メトリクス
 - **classical_sat**: brute_force / dpll_like（高度 CDCL とは区別）。同一 BooleanOracleSpec を共有
@@ -183,7 +183,7 @@
 
 ---
 
-## [0.3.18] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.18] - 2026-12-02
 ### Added
 - **Structural Reversible CNF Oracle** (`BooleanOracleSpec`, `reversible_oracle`):
   - CNF 構造から可逆 \(U_f\) を合成（合成時の \(2^n\) 全列挙を禁止・`EnumerationGuard` で検証）
@@ -193,7 +193,7 @@
 
 ---
 
-## [0.3.17] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.17] - 2026-12-02
 ### Added
 - **保証付き VaR / CVaR（離散有限支持）** (`qudas.application.risk_var_cvar`, `mode="var_cvar"`):
   - Rockafellar–Uryasev の $\min g(\eta)$ と CDF 帯反転による区間推定
@@ -206,7 +206,7 @@
 
 ---
 
-## [0.3.16] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.16] - 2026-12-02
 ### Added
 - **multi_threshold の Pipeline / Model Exchange 統合** (`qudas.application.risk_multi_threshold`, `qudas.pipeline.builtins`):
   - 事前固定の有限閾値集合を Parallel Sub-Pipeline + Join Aggregate として `QdPipelineModel` に保存・復元
@@ -219,7 +219,7 @@
 
 ---
 
-## [0.3.15] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.15] - 2026-12-02
 ### Added
 - **閾値リスク評価の拡充** (`qudas.application.probability`):
   - `threshold_exceedance` / `multi_threshold` を追加し、既存 `qae.iterative` を再利用
@@ -232,7 +232,7 @@
 
 ---
 
-## [0.3.14] - 2026-12-02 (local checkpoint, unpublished)
+## [0.3.14] - 2026-12-02
 ### Fixed / Hardened
 - **IQAE 監査サンプルの仕様追従**（当時の `sandbox/research_07_*.py`。後に `sandbox/` 削除）:
   - v0.3.12 既定の Beta-Binomial Martingale CS 監査フィールド（`ci_method`, `alpha_per_epoch`, `epoch_budget`, `overall_coverage_guaranteed`）へ移行し、レガシー Clopper-Pearson 前提のアサーションを除去
@@ -244,7 +244,7 @@
 
 ---
 
-## [0.3.13] - 2026-11-30 (local checkpoint, unpublished)
+## [0.3.13] - 2026-11-30
 ### Added / Changed
 - **QAOA 複数 Gate SDK（Qiskit / PennyLane）対応** (`qudas.algorithms.qaoa`, `qudas.algorithms.solvers.QAOA`, `qudas.algorithm.runners`, `qudas.algorithm.solvers`):
   - 既存の QUBO $\to$ Ising 厳密変換（定数項 `ising_offset`・線形項 `h_i`・二次項 `J_ij`）と共有 `QdAlgorithmIR` 回路構造（初期 $|+\rangle^{\otimes n}$、各層 $\exp(-i\gamma_\ell H_C)$ 続いて $\exp(-i\beta_\ell H_M)$）を Qiskit と PennyLane で統一
@@ -259,7 +259,7 @@
 
 ---
 
-## [0.3.12] - 2026-11-30 (local checkpoint, unpublished)
+## [0.3.12] - 2026-11-30
 ### Fixed / Hardened
 - **IQAE 統計的正当性の厳密化** (`qudas.algorithms.amplitude_estimation`, `qudas.application.probability`, `qudas.result.visualize`, `docs/architecture/iqae-statistical-guarantee.md`):
   - 適応的な Grover 反復回数 `k` の切り替えと同一 `k` での逐次プーリングを確率論的に厳密に正当化するため、Jeffreys 事前分布 ($\mathrm{Beta}(0.5, 0.5)$) 混合超マルチンゲールに基づく **Beta-Binomial Martingale Confidence Sequence** (`ci_method="martingale_cs"` を既定化) と `epoch_budget` による任意停止安全ガードを導入（Ville の不等式により $\mathbb{P}(\exists t: a \notin \mathrm{CS}_t) \le \alpha$ が任意の停止規則の下で成立）
@@ -277,7 +277,7 @@
 
 ---
 
-## [0.3.11] - 2026-11-30 (local checkpoint, unpublished)
+## [0.3.11] - 2026-11-30
 ### Added
 - **Gate Application 再利用 (`QuantumKernelClassification`)** (`qudas.application.classification`, `qudas.problem.kernel`, `qudas.algorithms.quantum_kernel`):
   - 既存の `QuantumKernel` アルゴリズムを再実装せず教師あり分類（`classification.quantum_kernel`）へ再利用する `QuantumKernelClassification` / `QuantumKernelClassificationAdapter` を追加
@@ -295,25 +295,25 @@
 
 ---
 
-## [0.3.10] - 2026-11-29 (local checkpoint, unpublished)
+## [0.3.10] - 2026-11-29
 ### Added
 - `BlackBoxBinaryProblem` / `FMQA` (`fmqa.hybrid`)、PennyLane Gate SDK アダプタ (`qudas.exchange.pennylane_io`, `QdGateExecutor(provider="pennylane")`)、`VQE` / `QuantumKernel` の PennyLane 切替対応、Catalog メタデータと `examples/v03x/` ショーケース 6 本を追加
 
-## [0.3.9] - 2026-11-29 (local checkpoint, unpublished)
+## [0.3.9] - 2026-11-29
 ### Added
 - Gate Application Library (`qudas.applications`: `ProbabilityEstimation`, `QuantumKernelClustering`, `VQEGroundState`) を追加
 
-## [0.3.8] - 2026-11-29 (local checkpoint, unpublished)
+## [0.3.8] - 2026-11-29
 ### Added
 - `QdProblem` 基底、`HamiltonianProblem` / `VQE`、`AmplitudeEstimationProblem` / `IterativeAmplitudeEstimation`、`QuantumKernelProblem` / `QuantumKernel`、ゲート系 Metrics と可視化を追加
 
-## [0.3.7] - 2026-11-28 (local checkpoint, unpublished)
+## [0.3.7] - 2026-11-28
 ### Fixed
 - `ConversionGraph` / `ArtifactConverter` の多段変換損失伝搬修正および `TSPProblem` 評価タイミング／資源計測を統一
 
 ---
 
-## [0.3.6] - 2026-11-28 (local checkpoint, unpublished)
+## [0.3.6] - 2026-11-28
 ### Added
 - **環境・統計 Benchmark 信頼性・サイズ依存性・企業価値計測** (`qudas.metrics`, `qudas.result`, `qudas.exchange`):
   - `qudas.metrics` / `QdComparisonResult` / `QdBenchmarkResult` に `NaN`/`Inf` 有限値フィルタリング、実行環境不整合警告、制約モード混在警告、確率的手法の重複 seed 警告、サイズ重複インスタンス検出、`KnapsackProblem` 自動サイズ推論、`ALGORITHM_REGISTRY` の `seed` パラメータ検出を追加
@@ -326,7 +326,7 @@
 
 ---
 
-## [0.3.5] - 2026-11-28 (local checkpoint, unpublished)
+## [0.3.5] - 2026-11-28
 ### Added
 - **第三の Application Adapter (`TSPRouteOptimizationAdapter`)** (`qudas.application.tsp`, `qudas.problem.tsp`):
   - 既存の `TSPProblem` と共通 `ApplicationAdapter` / `TypedPipeline` 契約を再利用し、都市座標 / 対称・非対称距離行列、`constraint_mode="post_hoc"|"constrained"`（`start_city`, `forbidden_edges`, `max_total_distance`）、巡回路の回転・反転同値判定（`canonicalize_tour`, `tours_equivalent`, `is_symmetric_distances`）、独立総移動距離再評価、構造的実行不可能性分析を実装（`tsp.route_optimization`）
@@ -342,7 +342,7 @@
 
 ---
 
-## [0.3.4] - 2026-11-28 (local checkpoint, unpublished)
+## [0.3.4] - 2026-11-28
 ### Added
 - **統一 I/O Contract・意味保存・実行時ハードニング** (`qudas.core.contract`, `qudas.model.graph`, `qudas.exchange`):
   - `DataContract.allow_nan` と有限値検査（`NaN`/`Inf` 拒否、`QdAnnealingIR` / 配列 / `QdExperimentResult` 対象）および `unit` / `variable_order` / `provenance` 検証を追加
@@ -364,7 +364,7 @@
 
 ---
 
-## [0.3.3] - 2026-11-27 (local checkpoint, unpublished)
+## [0.3.3] - 2026-11-27
 ### Added
 - **意味保存・形式変換の厳格検証** (`qudas.exchange.verify`, `qudas.annealing`, `qudas.gate`):
   - `verify_annealing_equivalence()` による小規模問題全ビット列挙 ($2^n$) での独立エネルギー・定数項等価性検証（`qubo`, `annealing_ir`, `annealing_input`, `dimod_bqm`, `ising`, `amplify`, `pyqubo`, `sympy`, `array`, `pandas`, `pulp`）
@@ -393,7 +393,7 @@
 
 ---
 
-## [0.3.2] - 2026-11-27 (local checkpoint, unpublished)
+## [0.3.2] - 2026-11-27
 ### Added
 - **Typed Pipeline / DAG Contract 検証** (`qudas.core.contract`, `qudas.pipeline.typed`):
   - `DataContract` 拡張（`shape`, `ndim`, `dtype`, `role`, `unit`, `required`, `variable_order`, `bit_order`, `schema_version`, `conversion_format`, `artifact_type`, `converter_id`）および `DataContract.from_schema_dict()` / `StepIOContract.from_dict()` / `check_contract_compatibility()` / `ContractCompatibilityReport`
@@ -418,7 +418,7 @@
 
 ---
 
-## [0.3.1] - 2026-11-27 (local checkpoint, unpublished)
+## [0.3.1] - 2026-11-27
 ### Added
 - **3階層統一 I/O Contract 基礎** (`qudas.core.contract`): `IOLayer`, `DataContract`, `StepIOContract`, `ContractViolationError` および設計仕様書 `docs/architecture/io-contract.md`
 - **Algorithm クラス API** (`qudas.algorithms`): 型注釈・パラメータ検証・設定/状態分離・JSON 互換を備えた `QdAlgorithm`, `ClassicalExact`, `DimodExact`, `QAOA`, `register_custom_algorithm`

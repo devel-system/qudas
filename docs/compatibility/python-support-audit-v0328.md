@@ -1,11 +1,11 @@
 # Python / Optional Dependency Support Audit（v0.3.28）
 
 最終更新: 2026-12-02  
-対象 HEAD: `feature/v0.3.28-release-readiness`（ローカル未公開）
+対象: v0.3.28
 
 ## Declared support
 
-- `requires-python = ">=3.8"`（**破壊的下限変更なし**・ユーザー承認待ち事項として維持）
+- `requires-python = ">=3.8"`（破壊的下限変更なし）
 - Classifiers: Programming Language :: Python :: 3.8–3.12 を記載
 
 ## Verification matrix（v0.3.28 最終コード）
@@ -67,5 +67,4 @@
 ## requires-python 判定
 
 - **矛盾なし（条件付き）**: 下限 3.8 は Core 実行で裏付けあり。フル機能保証は 3.10–3.12。
-- 3.8/3.9 は公式 EOL だが、ユーザー承認なしの下限引き上げは未実施。
-- v0.4 候補: `>=3.10` への破壊的下限変更（移行ガイド必須）。
+- 3.8/3.9 は公式 EOL だが、下限は `>=3.8` のまま維持する。

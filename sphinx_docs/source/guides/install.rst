@@ -31,8 +31,6 @@ Optional SDK の版
 
 方針の要約と Declared の一覧表は
 ``docs/compatibility/optional-sdk-versions.md`` を参照してください。
-v0.4 では実行再現 Contract の一部として、結果側に SDK・版を記録する方針です
-（:doc:`roadmap_v04`）。
 
 Amplify を Qiskit と同じプロセスで使う場合は ``amplify<1.7`` を守ってください。
 Amplify 1.7.2 以降は、同一プロセスで Qiskit と併用するとネイティブ segfault することがあります。

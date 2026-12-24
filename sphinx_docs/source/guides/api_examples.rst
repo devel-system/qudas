@@ -27,7 +27,6 @@ Sphinx は autodoc 経由でそれを表示します。
 - :doc:`build_pipeline`
 - :doc:`save_pipeline`
 - :doc:`switch_sdk`
-- :doc:`roadmap_v04`
 - :doc:`../application/index`
 - :doc:`../algorithm/index`
 - :doc:`../framework/index`
