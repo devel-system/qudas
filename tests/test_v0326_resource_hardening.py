@@ -244,7 +244,10 @@ def test_large_skip_status_not_zero_filled():
     ub_entry = snap.get("decomposed_gate_count_upper_bound")
     assert ub_entry is not None
     if ub_entry.value is not None:
-        assert ub_entry.measurement_status in (STATUS_UPPER_BOUND, STATUS_PROVEN_UPPER_BOUND)
+        assert ub_entry.measurement_status in (
+            STATUS_UPPER_BOUND,
+            STATUS_PROVEN_UPPER_BOUND,
+        )
 
 
 def test_upper_bound_budget_refuses_as_unverified():
@@ -263,7 +266,10 @@ def test_upper_bound_budget_refuses_as_unverified():
 
 def test_snapshot_legacy_upper_bound_compat():
     """Old STATUS_UPPER_BOUND remains valid for JSON compat."""
-    from qudas.application.resource_contract import ResourceMetricEntry, RESOURCE_STAGE_DECOMPOSED
+    from qudas.application.resource_contract import (
+        ResourceMetricEntry,
+        RESOURCE_STAGE_DECOMPOSED,
+    )
 
     m = ResourceMetricEntry(
         resource_stage=RESOURCE_STAGE_DECOMPOSED,
@@ -347,6 +353,8 @@ def test_visualize_contract_comparison_no_zero_fill(tmp_path):
         ],
     }
     out = tmp_path / "contract.png"
-    fig = visualize_resource_contract_comparison(comparison, show=False, save_path=str(out))
+    fig = visualize_resource_contract_comparison(
+        comparison, show=False, save_path=str(out)
+    )
     assert out.exists()
     assert fig is not None

@@ -9,7 +9,9 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Optional, Sequence, Tuple
 
-from qudas.algorithm import solvers as _builtin_specs  # noqa: F401 — Spec / Runner 登録を保証
+from qudas.algorithm import (
+    solvers as _builtin_specs,
+)  # noqa: F401 — Spec / Runner 登録を保証
 
 from .base import (
     QdAlgorithm,
@@ -238,13 +240,22 @@ class QAOA(QdAlgorithm):
             deps = ["pennylane", "numpy"]
             self.backend_requirements = ("gate", "pennylane")
         else:
-            deps = ["qiskit", "qiskit-aer", "numpy"] if self.expectation_mode == "shots" else ["qiskit", "numpy"]
+            deps = (
+                ["qiskit", "qiskit-aer", "numpy"]
+                if self.expectation_mode == "shots"
+                else ["qiskit", "numpy"]
+            )
             self.backend_requirements = ("gate", "qiskit")
         if self.optimizer in ("cobyla", "powell", "nelder-mead"):
             deps.append("scipy")
         self.required_dependencies = tuple(deps)
         if self.problem_scope == "general_qubo":
-            self.compatible_problems = ("maxcut", "knapsack", "tsp", "binary_optimization")
+            self.compatible_problems = (
+                "maxcut",
+                "knapsack",
+                "tsp",
+                "binary_optimization",
+            )
             self.required_problem_attrs = ("evaluate", "to_model", "reevaluate")
         else:
             self.compatible_problems = ("maxcut",)
@@ -312,7 +323,9 @@ class QAOA(QdAlgorithm):
         seed = _check_optional_seed(params.get("seed", None))
         backend = str(params.get("backend", "qiskit")).lower()
         if backend not in ("qiskit", "pennylane"):
-            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+            raise ValueError(
+                f"backend must be 'qiskit' or 'pennylane', got {backend!r}"
+            )
         expectation_mode = str(params.get("expectation_mode", "shots")).lower()
         if expectation_mode not in ("shots", "exact"):
             raise ValueError(
@@ -348,9 +361,7 @@ class QAOA(QdAlgorithm):
             )
         raw_mq = params.get("max_qubits", None)
         max_qubits = (
-            None
-            if raw_mq is None
-            else _check_positive_int("max_qubits", raw_mq)
+            None if raw_mq is None else _check_positive_int("max_qubits", raw_mq)
         )
         return {
             "p": p,
@@ -400,7 +411,9 @@ class SimulatedAnnealing(QdAlgorithm):
     algorithm_id = "annealing.simulated_annealing"
     name = "Simulated Annealing (dwave-neal)"
     version = "0.1.0"
-    description = "Heuristic simulated annealing for QUBO using neal.SimulatedAnnealingSampler."
+    description = (
+        "Heuristic simulated annealing for QUBO using neal.SimulatedAnnealingSampler."
+    )
     compatible_problems = ("maxcut", "knapsack", "tsp", "binary_optimization")
     required_dependencies = ("dimod", "dwave-neal")
     backend_requirements = ("annealing", "dimod", "neal")
@@ -458,7 +471,9 @@ class SimulatedAnnealing(QdAlgorithm):
         norm_beta = None
         if raw_beta is not None:
             if not isinstance(raw_beta, (list, tuple)) or len(raw_beta) != 2:
-                raise ValueError("beta_range must be a 2-element sequence (beta_min, beta_max)")
+                raise ValueError(
+                    "beta_range must be a 2-element sequence (beta_min, beta_max)"
+                )
             b0, b1 = raw_beta
             if (
                 isinstance(b0, bool)

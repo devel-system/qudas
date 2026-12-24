@@ -19,7 +19,7 @@ class QuData:
     >>> ir.qubo[("q0", "q1")]
     -1.0
     >>> ir2 = QuData.input().from_array(np.array([[1.0, 0.5], [0.0, -1.0]]))
-    >>> ir2.qubo[("q_0", "q_1")]
+    >>> float(ir2.qubo[("q_0", "q_1")])
     0.5
     >>> ir2.to_array().shape
     (2, 2)

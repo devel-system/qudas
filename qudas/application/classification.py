@@ -81,39 +81,51 @@ def _preprocess_train_test(
     X_tr = np.asarray(X_train, dtype=float)
     X_te = np.asarray(X_test, dtype=float)
     if method == "none":
-        return X_tr.copy(), X_te.copy(), {
-            "method": "none",
-            "fitted_on": "none",
-            "leakage_prevented": True,
-        }
+        return (
+            X_tr.copy(),
+            X_te.copy(),
+            {
+                "method": "none",
+                "fitted_on": "none",
+                "leakage_prevented": True,
+            },
+        )
     if method == "minmax_pi":
         mins = np.min(X_tr, axis=0)
         maxs = np.max(X_tr, axis=0)
         spans = np.where((maxs - mins) > 1e-12, maxs - mins, 1.0)
         tr_scaled = ((X_tr - mins) / spans) * math.pi
         te_scaled = ((X_te - mins) / spans) * math.pi
-        return tr_scaled, te_scaled, {
-            "method": "minmax_pi",
-            "fitted_on": "X_train_only",
-            "leakage_prevented": True,
-            "min": [float(v) for v in mins],
-            "max": [float(v) for v in maxs],
-            "target_train_range": [0.0, math.pi],
-        }
+        return (
+            tr_scaled,
+            te_scaled,
+            {
+                "method": "minmax_pi",
+                "fitted_on": "X_train_only",
+                "leakage_prevented": True,
+                "min": [float(v) for v in mins],
+                "max": [float(v) for v in maxs],
+                "target_train_range": [0.0, math.pi],
+            },
+        )
     if method == "standardize_pi":
         means = np.mean(X_tr, axis=0)
         stds = np.std(X_tr, axis=0)
         safe_stds = np.where(stds > 1e-12, stds, 1.0)
         tr_scaled = np.tanh((X_tr - means) / safe_stds) * (math.pi / 2.0)
         te_scaled = np.tanh((X_te - means) / safe_stds) * (math.pi / 2.0)
-        return tr_scaled, te_scaled, {
-            "method": "standardize_pi",
-            "fitted_on": "X_train_only",
-            "leakage_prevented": True,
-            "mean": [float(v) for v in means],
-            "std": [float(v) for v in stds],
-            "transform": "tanh((x - mean_train) / std_train) * (pi / 2)",
-        }
+        return (
+            tr_scaled,
+            te_scaled,
+            {
+                "method": "standardize_pi",
+                "fitted_on": "X_train_only",
+                "leakage_prevented": True,
+                "mean": [float(v) for v in means],
+                "std": [float(v) for v in stds],
+                "transform": "tanh((x - mean_train) / std_train) * (pi / 2)",
+            },
+        )
     raise ValueError(
         f"Unsupported preprocess method: {method!r} (expected one of {SUPPORTED_PREPROCESS})"
     )
@@ -182,7 +194,9 @@ def _fit_and_predict_precomputed_svm(
                 ensemble=False,
             )
             calibrator.fit(K_train, y_list)
-        except Exception as exc:  # noqa: BLE001 - surface as explicit calibration failure
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - surface as explicit calibration failure
             raise ValueError(
                 "probability calibration failed for the given kernel/labels; "
                 "refusing to invent probabilities. "
@@ -262,7 +276,12 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
     schema_version: str = "1.0.0"
     category: str = "classification"
     problem_data_kind: str = "quantum_kernel_problem"
-    required_problem_attrs: Tuple[str, ...] = ("validate", "X_train", "X_test", "train_sample_ids")
+    required_problem_attrs: Tuple[str, ...] = (
+        "validate",
+        "X_train",
+        "X_test",
+        "train_sample_ids",
+    )
     default_algorithm: str = "quantum_kernel.qiskit"
 
     @property
@@ -440,7 +459,12 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             )
 
         C_val = app_input.get("C", 1.0)
-        if isinstance(C_val, bool) or not isinstance(C_val, (int, float)) or not math.isfinite(float(C_val)) or float(C_val) <= 0.0:
+        if (
+            isinstance(C_val, bool)
+            or not isinstance(C_val, (int, float))
+            or not math.isfinite(float(C_val))
+            or float(C_val) <= 0.0
+        ):
             errors.append(f"SVM regularization C must be finite > 0, got {C_val!r}")
 
         dfs = str(app_input.get("decision_function_shape", "ovr")).lower()
@@ -457,8 +481,15 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
 
         gamma = app_input.get("classical_gamma")
         if gamma is not None:
-            if isinstance(gamma, bool) or not isinstance(gamma, (int, float)) or not math.isfinite(float(gamma)) or float(gamma) <= 0.0:
-                errors.append(f"classical_gamma must be finite > 0 or None, got {gamma!r}")
+            if (
+                isinstance(gamma, bool)
+                or not isinstance(gamma, (int, float))
+                or not math.isfinite(float(gamma))
+                or float(gamma) <= 0.0
+            ):
+                errors.append(
+                    f"classical_gamma must be finite > 0 or None, got {gamma!r}"
+                )
 
         return errors
 
@@ -543,17 +574,30 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
 
         cls_meta = dict((problem.metadata or {}).get("classification") or {})
         src = app_input or {}
-        y_train = [_to_native_label(v) for v in (src.get("y_train") if "y_train" in src else cls_meta["y_train"])]
+        y_train = [
+            _to_native_label(v)
+            for v in (src.get("y_train") if "y_train" in src else cls_meta["y_train"])
+        ]
         raw_y_test = src.get("y_test") if "y_test" in src else cls_meta.get("y_test")
-        y_test = [_to_native_label(v) for v in raw_y_test] if raw_y_test is not None else None
+        y_test = (
+            [_to_native_label(v) for v in raw_y_test]
+            if raw_y_test is not None
+            else None
+        )
 
         C_val = float(src.get("C", cls_meta.get("C", 1.0)))
         prob_flag = bool(src.get("probability", cls_meta.get("probability", False)))
         dfs = str(
-            src.get("decision_function_shape", cls_meta.get("decision_function_shape", "ovr"))
+            src.get(
+                "decision_function_shape",
+                cls_meta.get("decision_function_shape", "ovr"),
+            )
         ).lower()
         cls_kernel_name = str(
-            src.get("compare_classical_kernel", cls_meta.get("compare_classical_kernel", "rbf"))
+            src.get(
+                "compare_classical_kernel",
+                cls_meta.get("compare_classical_kernel", "rbf"),
+            )
         ).lower()
         classical_gamma = src.get("classical_gamma", cls_meta.get("classical_gamma"))
         random_state = int(src.get("random_state", cls_meta.get("random_state", 0)))
@@ -630,14 +674,18 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             np.mean(
                 [
                     1.0 if q_l == c_l else 0.0
-                    for q_l, c_l in zip(q_svm["predicted_labels"], c_svm["predicted_labels"])
+                    for q_l, c_l in zip(
+                        q_svm["predicted_labels"], c_svm["predicted_labels"]
+                    )
                 ]
             )
         )
         sol_cls_comp = dict(sol.get("classical_comparison") or {})
 
         train_sample_ids = list(sol.get("train_sample_ids") or problem.train_sample_ids)
-        test_sample_ids = list(sol.get("test_sample_ids") or problem.test_sample_ids or [])
+        test_sample_ids = list(
+            sol.get("test_sample_ids") or problem.test_sample_ids or []
+        )
 
         train_diag = dict(sol.get("diagnostics") or {})
         psd_applied_train = bool(train_diag.get("psd_projection_applied", False))
@@ -652,7 +700,9 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             "all_finite": bool(np.all(np.isfinite(K_test))),
             "min_value": float(np.min(K_test)),
             "max_value": float(np.max(K_test)),
-            "values_in_unit_interval": bool(np.min(K_test) >= -1e-9 and np.max(K_test) <= 1.0 + 1e-9),
+            "values_in_unit_interval": bool(
+                np.min(K_test) >= -1e-9 and np.max(K_test) <= 1.0 + 1e-9
+            ),
             "psd_projection_applied": False,
             "psd_policy": (
                 "Train-kernel PSD projection (eigendecomposition) is NEVER applied unconditionally "
@@ -692,7 +742,8 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
             {
                 "enabled": True,
                 "calibrated": bool(q_cal_meta.get("calibrated", True)),
-                "method": q_cal_meta.get("method") or "sklearn_calibrated_classifier_cv_sigmoid",
+                "method": q_cal_meta.get("method")
+                or "sklearn_calibrated_classifier_cv_sigmoid",
                 "effective_cv_folds": eff_cv_folds,
                 "min_class_count": int(min_class_count),
                 "small_sample_calibration_warning": bool(min_class_count < 5),
@@ -728,7 +779,11 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
         )
 
         ev = build_common_evaluation(result)
-        ev["reported_objective"] = cls_metrics.get("accuracy") if cls_metrics.get("accuracy") is not None else train_acc
+        ev["reported_objective"] = (
+            cls_metrics.get("accuracy")
+            if cls_metrics.get("accuracy") is not None
+            else train_acc
+        )
 
         return {
             "adapter_id": self.adapter_id,
@@ -769,7 +824,9 @@ class QuantumKernelClassificationAdapter(ApplicationAdapter):
                 "classical_train_accuracy": c_train_acc,
                 "classical_accuracy": c_test_eval["accuracy"] if c_test_eval else None,
                 "classical_f1_macro": c_test_eval["f1_macro"] if c_test_eval else None,
-                "classical_confusion_matrix": c_test_eval["confusion_matrix"] if c_test_eval else None,
+                "classical_confusion_matrix": (
+                    c_test_eval["confusion_matrix"] if c_test_eval else None
+                ),
                 "agreement_rate_with_quantum": agreement_rate,
                 "kernel_alignment": sol_cls_comp.get("kernel_alignment"),
                 "frobenius_distance": sol_cls_comp.get("frobenius_distance"),
@@ -875,9 +932,11 @@ class QuantumKernelClassification:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else QuantumKernel(**algorithm_params)
-            if algorithm_params
-            else "quantum_kernel.qiskit"
+            else (
+                QuantumKernel(**algorithm_params)
+                if algorithm_params
+                else "quantum_kernel.qiskit"
+            )
         )
         return self.adapter.build_pipeline_model(eff_alg)
 
@@ -917,7 +976,9 @@ class QuantumKernelClassification:
         [0, 1]
         """
         if algorithm is None:
-            alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()
+            alg_obj: Union[QdAlgorithm, str] = (
+                QuantumKernel(**params) if params else QuantumKernel()
+            )
             return self.adapter.execute(self.app_input, algorithm=alg_obj)
         return self.adapter.execute(self.app_input, algorithm=algorithm, **params)
 
@@ -954,13 +1015,17 @@ class QuantumKernelClassification:
         if int(n_splits) < 2:
             raise ApplicationValidationError(f"n_splits must be >= 2, got {n_splits}")
 
-        skf = StratifiedKFold(n_splits=int(n_splits), shuffle=True, random_state=int(random_state))
+        skf = StratifiedKFold(
+            n_splits=int(n_splits), shuffle=True, random_state=int(random_state)
+        )
         eff_alg: Union[QdAlgorithm, str] = (
             algorithm
             if algorithm is not None
-            else QuantumKernel(**algorithm_params)
-            if algorithm_params
-            else QuantumKernel()
+            else (
+                QuantumKernel(**algorithm_params)
+                if algorithm_params
+                else QuantumKernel()
+            )
         )
 
         fold_reports: List[Dict[str, Any]] = []
@@ -1000,9 +1065,9 @@ class QuantumKernelClassification:
                     "quantum_accuracy": q_acc,
                     "classical_accuracy": c_acc,
                     "preprocessing": out["preprocessing"],
-                    "train_test_feature_space_consistent": out["kernel_diagnostics"]["consistency"][
-                        "train_test_feature_space_consistent"
-                    ],
+                    "train_test_feature_space_consistent": out["kernel_diagnostics"][
+                        "consistency"
+                    ]["train_test_feature_space_consistent"],
                 }
             )
 

@@ -18,7 +18,14 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_EDGES, MAXCUT_NODES, QAOA_OPT_STEPS, QAOA_P, SEED, SHOTS  # noqa: E402
+from problem_data import (
+    MAXCUT_EDGES,
+    MAXCUT_NODES,
+    QAOA_OPT_STEPS,
+    QAOA_P,
+    SEED,
+    SHOTS,
+)  # noqa: E402
 
 
 def maxcut_ising_hamiltonian():

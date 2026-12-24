@@ -128,15 +128,13 @@ class QdAlgorithmIR:
         # 測定ゲート・古典ビット数を確認
         has_measure = any(g.gate == "measure" for g in self.gates)
         max_clbit = max(
-            (
-                max(g.clbits)
-                for g in self.gates
-                if getattr(g, "clbits", None)
-            ),
+            (max(g.clbits) for g in self.gates if getattr(g, "clbits", None)),
             default=-1,
         )
         if has_measure or (self.num_clbits and self.num_clbits > 0) or max_clbit >= 0:
-            num_clbits = max(num_qubits if has_measure else 0, max_clbit + 1, self.num_clbits or 0)
+            num_clbits = max(
+                num_qubits if has_measure else 0, max_clbit + 1, self.num_clbits or 0
+            )
             qc = QuantumCircuit(num_qubits, num_clbits)
         else:
             qc = QuantumCircuit(num_qubits)
@@ -178,7 +176,10 @@ class QdAlgorithmIR:
                         qc.measure(t, t)
             elif g.gate == "barrier":
                 if qubit_indices:
-                    qc.append(Barrier(len(qubit_indices)), [qc.qubits[i] for i in qubit_indices])
+                    qc.append(
+                        Barrier(len(qubit_indices)),
+                        [qc.qubits[i] for i in qubit_indices],
+                    )
                 else:
                     qc.barrier()
             else:

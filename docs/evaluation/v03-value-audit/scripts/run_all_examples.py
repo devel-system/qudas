@@ -65,7 +65,14 @@ def main() -> None:
     with OUT.open("w", newline="") as f:
         w = csv.DictWriter(
             f,
-            fieldnames=["script", "status", "returncode", "elapsed_s", "stdout_tail", "stderr_tail"],
+            fieldnames=[
+                "script",
+                "status",
+                "returncode",
+                "elapsed_s",
+                "stdout_tail",
+                "stderr_tail",
+            ],
         )
         w.writeheader()
         w.writerows(rows)

@@ -93,7 +93,9 @@ def test_known_mode_still_uses_optimal_k():
         backend="pennylane", execution_mode="exact", solution_count="known"
     ).run(problem)
     assert res.solution["iterations"] == problem.optimal_iterations()
-    assert res.solution.get("search_mode") in (None, "known") or "bbht" not in res.solution
+    assert (
+        res.solution.get("search_mode") in (None, "known") or "bbht" not in res.solution
+    )
 
 
 def test_boolean_feasibility_bbht_pipeline(tmp_path):

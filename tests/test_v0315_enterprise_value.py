@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 import tempfile
+import textwrap
 from pathlib import Path
 
-from qudas.algorithms import AmplitudeAmplification, IterativeAmplitudeEstimation, QuantumKernel
+from qudas.algorithms import (
+    AmplitudeAmplification,
+    IterativeAmplitudeEstimation,
+    QuantumKernel,
+)
 from qudas.api import catalog
 from qudas.applications import (
     BooleanFeasibilitySearch,
@@ -32,10 +38,36 @@ def test_catalog_covers_new_and_existing_mappings():
     assert "probability.var_cvar.adaptive_threshold_search" in unimplemented
 
 
+def _executable_source_lines(fn) -> int:
+    """docstring を除いた wrapper 本体の行数。Examples 追加で水増ししない。"""
+    source = textwrap.dedent(inspect.getsource(fn))
+    tree = ast.parse(source)
+    docstring_lines = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if (
+                node.body
+                and isinstance(node.body[0], ast.Expr)
+                and isinstance(node.body[0].value, ast.Constant)
+                and isinstance(node.body[0].value.value, str)
+            ):
+                doc_node = node.body[0]
+                start = getattr(doc_node, "lineno", 0)
+                end = getattr(doc_node, "end_lineno", start)
+                docstring_lines.update(range(start, end + 1))
+    count = 0
+    for idx, line in enumerate(source.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or idx in docstring_lines:
+            continue
+        count += 1
+    return count
+
+
 def test_facade_loc_and_sdk_switch_delta():
     # Measured proxy: user-facing solve wrappers stay small
-    assert inspect.getsource(ProbabilityEstimation.solve).count("\n") <= 20
-    assert inspect.getsource(BooleanFeasibilitySearch.solve).count("\n") <= 25
+    assert _executable_source_lines(ProbabilityEstimation.solve) <= 20
+    assert _executable_source_lines(BooleanFeasibilitySearch.solve) <= 25
 
     outcomes = [
         {"label": "a", "probability": 0.7, "loss": 0.0},
@@ -43,8 +75,14 @@ def test_facade_loc_and_sdk_switch_delta():
     ]
     app = ProbabilityEstimation(outcomes, domain="threshold_exceedance", threshold=10.0)
     # SDK switch is a single constructor argument change
-    out_qk = app.solve(IterativeAmplitudeEstimation(backend="qiskit", execution_mode="exact", seed=1))
-    out_pl = app.solve(IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", seed=1))
+    out_qk = app.solve(
+        IterativeAmplitudeEstimation(backend="qiskit", execution_mode="exact", seed=1)
+    )
+    out_pl = app.solve(
+        IterativeAmplitudeEstimation(
+            backend="pennylane", execution_mode="exact", seed=1
+        )
+    )
     assert out_qk["exact_probability"] == out_pl["exact_probability"]
     assert abs(out_qk["estimated_probability"] - out_pl["estimated_probability"]) < 1e-9
 
@@ -58,7 +96,9 @@ def test_pipeline_success_and_contract_detection():
         domain="threshold_exceedance",
         threshold=5.0,
     )
-    alg = IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", seed=4)
+    alg = IterativeAmplitudeEstimation(
+        backend="pennylane", execution_mode="exact", seed=4
+    )
     with tempfile.TemporaryDirectory() as td:
         path = Path(td) / "p.json"
         app.build_pipeline_model(alg).save(path)
@@ -87,7 +127,9 @@ def test_algorithm_reuse_across_applications():
     y_tr = [0, 0, 1, 1]
     X_te = [[0.05, 0.0], [3.05, 3.0]]
     out = QuantumKernelClassification(X_tr, y_tr, X_te).solve(
-        QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit")
+        QuantumKernel(
+            feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit"
+        )
     )
     assert "predicted_labels" in out
 

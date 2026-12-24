@@ -173,7 +173,13 @@ def encode_exactly_k_binomial(lits: Sequence[int], k: int) -> List[List[int]]:
     return encode_at_most_k_binomial(lits, k) + encode_at_least_k_binomial(lits, k)
 
 
-_CARDINALITY_KINDS = ("at_most_one", "exactly_one", "at_most_k", "at_least_k", "exactly_k")
+_CARDINALITY_KINDS = (
+    "at_most_one",
+    "exactly_one",
+    "at_most_k",
+    "at_least_k",
+    "exactly_k",
+)
 
 
 def expand_business_constraints_to_cnf(

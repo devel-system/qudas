@@ -144,7 +144,9 @@ def _compute_kernel_exact(
             qc = ir.to_qiskit()
             sample_gate_count = int(qc.size())
             sample_depth = int(qc.depth())
-            states_a.append(np.asarray(Statevector.from_instruction(qc).data, dtype=complex))
+            states_a.append(
+                np.asarray(Statevector.from_instruction(qc).data, dtype=complex)
+            )
     elif backend == "pennylane":
         from qudas.exchange.pennylane_io import simulate_ir_statevector_pennylane
 
@@ -171,7 +173,9 @@ def _compute_kernel_exact(
             for row in X_b:
                 ir = build_feature_map_ir(row, feature_map=feature_map, reps=reps)
                 qc = ir.to_qiskit()
-                states_b.append(np.asarray(Statevector.from_instruction(qc).data, dtype=complex))
+                states_b.append(
+                    np.asarray(Statevector.from_instruction(qc).data, dtype=complex)
+                )
         else:
             from qudas.exchange.pennylane_io import simulate_ir_statevector_pennylane
 
@@ -207,7 +211,10 @@ def _compute_kernel_shots(
         from qiskit_aer import AerSimulator
 
         sim = AerSimulator()
-        qcs_a = [build_feature_map_ir(r, feature_map=feature_map, reps=reps).to_qiskit() for r in X_a]
+        qcs_a = [
+            build_feature_map_ir(r, feature_map=feature_map, reps=reps).to_qiskit()
+            for r in X_a
+        ]
 
         def eval_pair(qc_left, qc_right, pair_idx: int) -> float:
             nonlocal circuits_run, sample_gate_count, sample_depth
@@ -233,7 +240,10 @@ def _compute_kernel_shots(
         K_test: Optional[np.ndarray] = None
         if X_b is not None:
             n_b = X_b.shape[0]
-            qcs_b = [build_feature_map_ir(r, feature_map=feature_map, reps=reps).to_qiskit() for r in X_b]
+            qcs_b = [
+                build_feature_map_ir(r, feature_map=feature_map, reps=reps).to_qiskit()
+                for r in X_b
+            ]
             K_test = np.zeros((n_b, n_a), dtype=float)
             for i in range(n_b):
                 for j in range(n_a):
@@ -244,12 +254,16 @@ def _compute_kernel_shots(
     if backend == "pennylane":
         from qudas.exchange.pennylane_io import compute_fidelity_shots_pennylane
 
-        irs_a = [build_feature_map_ir(r, feature_map=feature_map, reps=reps) for r in X_a]
+        irs_a = [
+            build_feature_map_ir(r, feature_map=feature_map, reps=reps) for r in X_a
+        ]
         pidx = 0
         for i in range(n_a):
             for j in range(i, n_a):
                 p_seed = (int(seed) + pidx * 131) if seed is not None else None
-                val = compute_fidelity_shots_pennylane(irs_a[i], irs_a[j], shots=shots, seed=p_seed)
+                val = compute_fidelity_shots_pennylane(
+                    irs_a[i], irs_a[j], shots=shots, seed=p_seed
+                )
                 pidx += 1
                 circuits_run += 1
                 K_train[i, j] = val
@@ -260,7 +274,9 @@ def _compute_kernel_shots(
         K_test = None
         if X_b is not None:
             n_b = X_b.shape[0]
-            irs_b = [build_feature_map_ir(r, feature_map=feature_map, reps=reps) for r in X_b]
+            irs_b = [
+                build_feature_map_ir(r, feature_map=feature_map, reps=reps) for r in X_b
+            ]
             K_test = np.zeros((n_b, n_a), dtype=float)
             for i in range(n_b):
                 for j in range(n_a):
@@ -307,6 +323,7 @@ def run_quantum_kernel(
     try:
         if backend == "qiskit":
             import qiskit  # noqa: F401
+
             if execution_mode == "shots":
                 import qiskit_aer  # noqa: F401
         elif backend == "pennylane":
@@ -329,7 +346,9 @@ def run_quantum_kernel(
                 backend_capabilities={"paradigm": "gate", "requires_qpu": False},
                 conversion_path=["quantum_kernel_problem", f"quantum_kernel:{backend}"],
                 conversion_kind="problem_level",
-                dependencies=("qiskit", "numpy") if backend == "qiskit" else (backend, "numpy"),
+                dependencies=(
+                    ("qiskit", "numpy") if backend == "qiskit" else (backend, "numpy")
+                ),
                 extra={"failure_info": {"status": "error", "message": str(exc)}},
             ),
         )
@@ -364,8 +383,12 @@ def run_quantum_kernel(
     final_diag = _diagnose_kernel_matrix(K_train)
     final_diag["psd_projection_applied"] = psd_applied
     final_diag["psd_projection_frobenius_delta"] = psd_delta
-    final_diag["psd_projection_relative_delta"] = float(psd_delta / max(raw_frob, 1e-15))
-    final_diag["pre_post_psd_alignment"] = _kernel_alignment(K_raw, K_train) if psd_applied else 1.0
+    final_diag["psd_projection_relative_delta"] = float(
+        psd_delta / max(raw_frob, 1e-15)
+    )
+    final_diag["pre_post_psd_alignment"] = (
+        _kernel_alignment(K_raw, K_train) if psd_applied else 1.0
+    )
     final_diag["values_in_unit_interval"] = bool(
         np.min(K_train) >= -1e-9 and np.max(K_train) <= 1.0 + 1e-9
     )
@@ -374,7 +397,9 @@ def run_quantum_kernel(
     )
     final_diag["raw_min_eigenvalue"] = raw_diag["min_eigenvalue"]
     final_diag["raw_is_psd"] = raw_diag["is_psd"]
-    final_diag["raw_diagonal_max_deviation_from_one"] = raw_diag["diagonal_max_deviation_from_one"]
+    final_diag["raw_diagonal_max_deviation_from_one"] = raw_diag[
+        "diagonal_max_deviation_from_one"
+    ]
 
     # 古典カーネルとの比較
     classical = problem.classical_kernel_matrix(kernel=classical_baseline)
@@ -413,18 +438,29 @@ def run_quantum_kernel(
             "execution_mode": execution_mode,
             "sdk": backend,
         },
-        conversion_path=["quantum_kernel_problem", f"feature_map:{feature_map}", "qd_algorithm_ir", backend_label],
+        conversion_path=[
+            "quantum_kernel_problem",
+            f"feature_map:{feature_map}",
+            "qd_algorithm_ir",
+            backend_label,
+        ],
         conversion_kind="problem_level",
         dependencies=("qiskit", "numpy") if backend == "qiskit" else (backend, "numpy"),
         verification_results={
             "is_symmetric": final_diag["is_symmetric"],
             "is_psd": final_diag["is_psd"],
             "psd_projection_applied": psd_applied,
-            "diagonal_max_deviation_from_one": final_diag["diagonal_max_deviation_from_one"],
+            "diagonal_max_deviation_from_one": final_diag[
+                "diagonal_max_deviation_from_one"
+            ],
         },
         extra={
             "train_sample_ids": list(problem.train_sample_ids),
-            "test_sample_ids": list(problem.test_sample_ids) if problem.test_sample_ids is not None else None,
+            "test_sample_ids": (
+                list(problem.test_sample_ids)
+                if problem.test_sample_ids is not None
+                else None
+            ),
             "quantum_role": "kernel_estimation_only",
         },
     )
@@ -433,7 +469,11 @@ def run_quantum_kernel(
         "kernel_matrix": K_train.tolist(),
         "test_kernel_matrix": K_test.tolist() if K_test is not None else None,
         "train_sample_ids": list(problem.train_sample_ids),
-        "test_sample_ids": list(problem.test_sample_ids) if problem.test_sample_ids is not None else None,
+        "test_sample_ids": (
+            list(problem.test_sample_ids)
+            if problem.test_sample_ids is not None
+            else None
+        ),
         "diagnostics": final_diag,
         "classical_comparison": {
             "classical_kernel": classical_baseline,
@@ -471,7 +511,11 @@ def run_quantum_kernel(
         message=(
             f"QuantumKernel ({feature_map}, {execution_mode}) computed "
             f"{K_train.shape[0]}x{K_train.shape[1]} train kernel"
-            + (f" and {K_test.shape[0]}x{K_test.shape[1]} test kernel" if K_test is not None else "")
+            + (
+                f" and {K_test.shape[0]}x{K_test.shape[1]} test kernel"
+                if K_test is not None
+                else ""
+            )
             + f" (min_eig={final_diag['min_eigenvalue']:.4e}, psd={final_diag['is_psd']})."
         ),
         provenance=prov,
@@ -618,7 +662,9 @@ class QuantumKernel(QdAlgorithm):
         reps = _check_positive_int("reps", params.get("reps", 2))
         execution_mode = str(params.get("execution_mode", "exact")).lower()
         if execution_mode not in ("exact", "shots"):
-            raise ValueError(f"execution_mode must be 'exact' or 'shots', got {execution_mode!r}")
+            raise ValueError(
+                f"execution_mode must be 'exact' or 'shots', got {execution_mode!r}"
+            )
         shots = _check_positive_int("shots", params.get("shots", 1024))
         enforce_psd = bool(params.get("enforce_psd", False))
         classical_baseline = str(params.get("classical_baseline", "rbf")).lower()
@@ -629,7 +675,9 @@ class QuantumKernel(QdAlgorithm):
         seed = _check_optional_seed(params.get("seed", None))
         backend = str(params.get("backend", "qiskit")).lower()
         if backend not in ("qiskit", "pennylane"):
-            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+            raise ValueError(
+                f"backend must be 'qiskit' or 'pennylane', got {backend!r}"
+            )
         return {
             "feature_map": feature_map,
             "reps": reps,

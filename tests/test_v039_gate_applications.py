@@ -23,15 +23,17 @@ from qudas.applications import (
 )
 from qudas.pipeline.model import QdPipelineModel
 
-
 # =========================================================================
 # 1. ProbabilityEstimation (故障確率・欠品確率・期待損失)
 # =========================================================================
 
+
 class TestProbabilityEstimationApplication:
     def test_same_algorithm_reused_across_failure_stockout_and_expected_loss(self):
         # 同一 IQAE アルゴリズム設定を3つの異なる業務問題に再利用
-        iqae = IterativeAmplitudeEstimation(epsilon=0.03, confidence=0.95, shots=100, execution_mode="shots", seed=42)
+        iqae = IterativeAmplitudeEstimation(
+            epsilon=0.03, confidence=0.95, shots=100, execution_mode="shots", seed=42
+        )
 
         # (a) 設備故障発生確率
         failure_app = ProbabilityEstimation(
@@ -88,7 +90,9 @@ class TestProbabilityEstimationApplication:
         assert lo_l <= 80.0 <= hi_l
         assert out_loss["payoff_normalization"] is not None
 
-    def test_probability_estimation_3layer_pipeline_save_load_and_validation(self, tmp_path):
+    def test_probability_estimation_3layer_pipeline_save_load_and_validation(
+        self, tmp_path
+    ):
         # 不正入力は拒否
         with pytest.raises(ApplicationValidationError):
             ProbabilityEstimation(
@@ -106,13 +110,19 @@ class TestProbabilityEstimationApplication:
             ],
         )
         model = app.build_pipeline_model(
-            IterativeAmplitudeEstimation(epsilon=0.04, confidence=0.95, shots=80, execution_mode="exact", seed=1)
+            IterativeAmplitudeEstimation(
+                epsilon=0.04, confidence=0.95, shots=80, execution_mode="exact", seed=1
+            )
         )
         path = tmp_path / "prob_risk_pipeline.json"
         model.save(path)
         loaded = QdPipelineModel.load(path)
         res_map = loaded.run(app.app_input)
-        out = res_map["decode"] if isinstance(res_map, dict) and "decode" in res_map else res_map
+        out = (
+            res_map["decode"]
+            if isinstance(res_map, dict) and "decode" in res_map
+            else res_map
+        )
         assert math.isclose(out["estimated_probability"], 0.20, abs_tol=1e-3)
         assert out["evaluation"]["timing"]["total_s"] > 0
 
@@ -121,8 +131,11 @@ class TestProbabilityEstimationApplication:
 # 2. QuantumKernelClustering
 # =========================================================================
 
+
 class TestQuantumKernelClusteringApplication:
-    def test_quantum_kernel_clustering_spectral_and_agglomerative_with_classical_comparison(self):
+    def test_quantum_kernel_clustering_spectral_and_agglomerative_with_classical_comparison(
+        self,
+    ):
         records = [
             {"id": "cust_a1", "features": [1.0, 1.1]},
             {"id": "cust_a2", "features": [1.2, 0.9]},
@@ -139,7 +152,9 @@ class TestQuantumKernelClusteringApplication:
             compare_classical_kernel="rbf",
             random_state=0,
         )
-        out = app.solve(QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact"))
+        out = app.solve(
+            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact")
+        )
         labels = out["cluster_labels"]
         assert len(labels) == 6
         assert labels[0] == labels[1] == labels[2]
@@ -151,7 +166,9 @@ class TestQuantumKernelClusteringApplication:
         assert "clustering" in out["computation_roles"]["classical"]
         assert out["computation_roles"]["hybrid"] is True
         assert out["cluster_metrics"]["silhouette_score"] > 0.5
-        assert out["classical_baseline_comparison"]["adjusted_rand_index_vs_classical"] == pytest.approx(1.0)
+        assert out["classical_baseline_comparison"][
+            "adjusted_rand_index_vs_classical"
+        ] == pytest.approx(1.0)
         assert out["evaluation"]["timing"]["total_s"] > 0
 
         # Agglomerative + shots モードでも動作
@@ -162,7 +179,14 @@ class TestQuantumKernelClusteringApplication:
             random_state=0,
         )
         out_sh = app_agg.solve(
-            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="shots", shots=1024, enforce_psd=True, seed=7)
+            QuantumKernel(
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="shots",
+                shots=1024,
+                enforce_psd=True,
+                seed=7,
+            )
         )
         assert out_sh["kernel_diagnostics"]["is_psd"] is True
         assert out_sh["evaluation"]["resources"]["shots"] > 0
@@ -173,12 +197,18 @@ class TestQuantumKernelClusteringApplication:
             sample_ids=["s0", "s1", "s2", "s3"],
             n_clusters=2,
         )
-        model = app.build_pipeline_model(QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact"))
+        model = app.build_pipeline_model(
+            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact")
+        )
         path = tmp_path / "qkc_pipeline.json"
         model.save(path)
         loaded = QdPipelineModel.load(path)
         res_map = loaded.run(app.app_input)
-        out = res_map["decode"] if isinstance(res_map, dict) and "decode" in res_map else res_map
+        out = (
+            res_map["decode"]
+            if isinstance(res_map, dict) and "decode" in res_map
+            else res_map
+        )
         assert out["sample_ids"] == ["s0", "s1", "s2", "s3"]
         assert out["cluster_labels"][0] == out["cluster_labels"][1]
         assert out["cluster_labels"][2] == out["cluster_labels"][3]
@@ -189,13 +219,23 @@ class TestQuantumKernelClusteringApplication:
 # 3. VQEGroundState Application
 # =========================================================================
 
+
 class TestVQEGroundStateApplication:
     def test_vqe_ground_state_application_and_3layer_pipeline(self, tmp_path):
         app = VQEGroundState(
             pauli_terms={"Z": 0.6, "X": 0.8},
             system_name="spin_1q_zx",
         )
-        out = app.solve(VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42))
+        out = app.solve(
+            VQE(
+                ansatz="two_local",
+                reps=1,
+                optimizer="powell",
+                expectation_mode="exact",
+                max_iter=60,
+                seed=42,
+            )
+        )
         assert out["system_name"] == "spin_1q_zx"
         assert out["num_qubits"] == 1
         assert math.isclose(out["exact_ground_energy"], -1.0, abs_tol=1e-9)
@@ -206,13 +246,24 @@ class TestVQEGroundStateApplication:
 
         # 3階層 Pipeline 保存・復元
         model = app.build_pipeline_model(
-            VQE(ansatz="ry_cnot", reps=1, optimizer="powell", expectation_mode="exact", max_iter=40, seed=42)
+            VQE(
+                ansatz="ry_cnot",
+                reps=1,
+                optimizer="powell",
+                expectation_mode="exact",
+                max_iter=40,
+                seed=42,
+            )
         )
         p = tmp_path / "vqe_app_pipe.json"
         model.save(p)
         loaded = QdPipelineModel.load(p)
         res_map = loaded.run(app.app_input)
-        out2 = res_map["decode"] if isinstance(res_map, dict) and "decode" in res_map else res_map
+        out2 = (
+            res_map["decode"]
+            if isinstance(res_map, dict) and "decode" in res_map
+            else res_map
+        )
         assert abs(out2["estimated_ground_energy"] - (-1.0)) < 1e-2
 
 
@@ -220,14 +271,23 @@ class TestVQEGroundStateApplication:
 # 4. Registry & Catalog 整合性
 # =========================================================================
 
+
 def test_gate_applications_registered_in_registry_and_catalog():
     ids = [item["adapter_id"] for item in list_application_adapters()]
     assert "probability.risk_estimation" in ids
     assert "clustering.quantum_kernel" in ids
     assert "vqe.ground_state" in ids
-    assert isinstance(get_application_adapter("probability.risk_estimation"), ProbabilityEstimationAdapter)
-    assert isinstance(get_application_adapter("clustering.quantum_kernel"), QuantumKernelClusteringAdapter)
-    assert isinstance(get_application_adapter("vqe.ground_state"), VQEGroundStateAdapter)
+    assert isinstance(
+        get_application_adapter("probability.risk_estimation"),
+        ProbabilityEstimationAdapter,
+    )
+    assert isinstance(
+        get_application_adapter("clustering.quantum_kernel"),
+        QuantumKernelClusteringAdapter,
+    )
+    assert isinstance(
+        get_application_adapter("vqe.ground_state"), VQEGroundStateAdapter
+    )
 
     cat = catalog()
     cat_ids = [item["adapter_id"] for item in cat["application_adapters"]]

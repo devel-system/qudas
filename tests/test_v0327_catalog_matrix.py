@@ -114,10 +114,14 @@ def build_matrix() -> List[Dict[str, Any]]:
     for aid, alg in sorted(algs.items()):
         for pid, app in sorted(apps.items()):
             compat = app["problem_id"] in alg["compatible_problems"]
-            conditional_compat = app["problem_id"] in alg.get("conditional_problems", [])
+            conditional_compat = app["problem_id"] in alg.get(
+                "conditional_problems", []
+            )
             declared = aid in app["supported_algorithms"]
             opt_in = any(str(e).split()[0] == aid for e in app["opt_in_algorithms"])
-            backends = sorted(set(alg["supported_backends"]) & set(app["supported_backends"]))
+            backends = sorted(
+                set(alg["supported_backends"]) & set(app["supported_backends"])
+            )
             cond_text = (alg.get("support_conditions") or {}).get(app["problem_id"])
 
             notes: List[str] = []
@@ -192,7 +196,9 @@ def _app_inputs() -> Dict[str, Callable[[], Dict[str, Any]]]:
             oracle_spec={"kind": "cnf", "clauses": [[1, 2], [-1, 3]]},
             name="matrix_cnf",
         ).app_input,
-        "vqe.ground_state": lambda: VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8}).app_input,
+        "vqe.ground_state": lambda: VQEGroundState(
+            pauli_terms={"Z": 0.6, "X": 0.8}
+        ).app_input,
         "classification.quantum_kernel": lambda: QuantumKernelClassification(
             X_train=[[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.6, 2.4]],
             y_train=[0, 0, 1, 1],
@@ -241,10 +247,16 @@ def _make_algorithm(aid: str, framework: Optional[str], app_id: str):
     if aid == "aa.grover":
         return AmplitudeAmplification(backend=framework, execution_mode="exact", seed=3)
     if aid == "vqe.qiskit":
-        return VQE(backend=framework, ansatz="real_amplitudes", reps=1, max_iter=10, seed=5)
+        return VQE(
+            backend=framework, ansatz="real_amplitudes", reps=1, max_iter=10, seed=5
+        )
     if aid == "quantum_kernel.qiskit":
         return QuantumKernel(
-            backend=framework, feature_map="angle_ry", reps=1, execution_mode="exact", seed=3
+            backend=framework,
+            feature_map="angle_ry",
+            reps=1,
+            execution_mode="exact",
+            seed=3,
         )
     if aid == "fmqa.hybrid":
         return FMQA(
@@ -301,10 +313,18 @@ def matrix_summary(executed_map: Dict[str, str]) -> Dict[str, Any]:
         "num_rows": len(MATRIX),
         "by_status": {s: status_counts.get(s, 0) for s in ALL_STATUSES},
         "supported_pairs": sorted(
-            {(r["algorithm"], r["application"]) for r in MATRIX if r["declared"] == SUPPORTED}
+            {
+                (r["algorithm"], r["application"])
+                for r in MATRIX
+                if r["declared"] == SUPPORTED
+            }
         ),
         "conditional_pairs": sorted(
-            {(r["algorithm"], r["application"]) for r in MATRIX if r["declared"] == CONDITIONAL}
+            {
+                (r["algorithm"], r["application"])
+                for r in MATRIX
+                if r["declared"] == CONDITIONAL
+            }
         ),
         "catalog_gaps": sorted(
             {
@@ -325,10 +345,17 @@ class TestMatrixConstruction:
         cat = catalog()
         n_alg = len(cat["algorithm_catalog"])
         n_app = len(cat["application_catalog"])
-        assert n_alg >= 9 and n_app >= 9, "catalog must expose implemented algorithms/applications"
+        assert (
+            n_alg >= 9 and n_app >= 9
+        ), "catalog must expose implemented algorithms/applications"
         pairs = {(r["algorithm"], r["application"]) for r in MATRIX}
-        assert len(pairs) == n_alg * n_app, "every Algorithm x Application pair must be classified"
-        assert all(r["declared"] in (SUPPORTED, CONDITIONAL, PARTIAL, UNSUPPORTED) for r in MATRIX)
+        assert (
+            len(pairs) == n_alg * n_app
+        ), "every Algorithm x Application pair must be classified"
+        assert all(
+            r["declared"] in (SUPPORTED, CONDITIONAL, PARTIAL, UNSUPPORTED)
+            for r in MATRIX
+        )
 
     def test_known_classifications(self):
         """主要な既知ペアの分類が catalog 宣言どおりであること。"""
@@ -336,20 +363,31 @@ class TestMatrixConstruction:
         for r in MATRIX:
             by_pair.setdefault((r["algorithm"], r["application"]), r["declared"])
         assert by_pair[("classical.exact", "maxcut.network_partition")] == SUPPORTED
-        assert by_pair[("annealing.simulated_annealing", "tsp.route_optimization")] == SUPPORTED
+        assert (
+            by_pair[("annealing.simulated_annealing", "tsp.route_optimization")]
+            == SUPPORTED
+        )
         assert by_pair[("qaoa.qiskit", "maxcut.network_partition")] == SUPPORTED
         assert by_pair[("qaoa.qiskit", "knapsack.resource_allocation")] == CONDITIONAL
         assert by_pair[("qaoa.qiskit", "tsp.route_optimization")] == CONDITIONAL
         assert by_pair[("qae.iterative", "probability.risk_estimation")] == SUPPORTED
         assert by_pair[("aa.grover", "search.boolean_feasibility")] == SUPPORTED
         assert by_pair[("fmqa.hybrid", "fmqa.feature_selection")] == SUPPORTED
-        assert by_pair[("classical.exact", "probability.risk_estimation")] == UNSUPPORTED
+        assert (
+            by_pair[("classical.exact", "probability.risk_estimation")] == UNSUPPORTED
+        )
         assert by_pair[("aa.grover", "knapsack.resource_allocation")] == UNSUPPORTED
 
     def test_frameworks_are_catalog_backend_intersections(self):
         cat = catalog()
-        algs = {a["algorithm_id"]: set(a["supported_backends"]) for a in cat["algorithm_catalog"]}
-        apps = {a["adapter_id"]: set(a["supported_backends"]) for a in cat["application_catalog"]}
+        algs = {
+            a["algorithm_id"]: set(a["supported_backends"])
+            for a in cat["algorithm_catalog"]
+        }
+        apps = {
+            a["adapter_id"]: set(a["supported_backends"])
+            for a in cat["application_catalog"]
+        }
         for r in MATRIX:
             if r["framework"] is not None:
                 assert r["framework"] in algs[r["algorithm"]] & apps[r["application"]]
@@ -375,13 +413,15 @@ class TestCatalogHonesty:
             opt_ids = {str(e).split()[0] for e in app["opt_in_algorithms"]}
             assert not (opt_ids & set(app["supported_algorithms"])), app["adapter_id"]
             for entry in app["opt_in_algorithms"]:
-                assert "(" in entry, (
-                    f"opt-in entry must state its condition explicitly: {entry!r}"
-                )
+                assert (
+                    "(" in entry
+                ), f"opt-in entry must state its condition explicitly: {entry!r}"
 
     def test_default_algorithm_is_supported(self):
         for app in catalog()["application_catalog"]:
-            assert app["default_algorithm"] in app["supported_algorithms"], app["adapter_id"]
+            assert app["default_algorithm"] in app["supported_algorithms"], app[
+                "adapter_id"
+            ]
 
     def test_every_supported_row_has_an_executable_fixture(self):
         """Supported を宣言する行は必ずテスト fixture が存在する（未テスト宣言の防止）。"""
@@ -389,7 +429,9 @@ class TestCatalogHonesty:
         for r in EXECUTABLE:
             assert r["application"] in fixtures, f"no fixture for {r['application']}"
             if r["framework"] is not None:
-                assert r["framework"] in BACKEND_MODULES, f"unknown framework {r['framework']}"
+                assert (
+                    r["framework"] in BACKEND_MODULES
+                ), f"unknown framework {r['framework']}"
             _make_algorithm_probe(r)
 
     def test_unimplemented_items_not_exposed_as_algorithms(self):
@@ -402,7 +444,9 @@ class TestCatalogHonesty:
     def test_qaoa_conditional_problems_reconciled(self):
         """F-01: opt-in 先は conditional_problems + support_conditions で明示され、gap ではない。"""
         cat = catalog()
-        qaoa = next(a for a in cat["algorithm_catalog"] if a["algorithm_id"] == "qaoa.qiskit")
+        qaoa = next(
+            a for a in cat["algorithm_catalog"] if a["algorithm_id"] == "qaoa.qiskit"
+        )
         assert "maxcut" in qaoa["compatible_problems"]
         assert "knapsack" not in qaoa["compatible_problems"]
         assert "tsp" not in qaoa["compatible_problems"]
@@ -436,7 +480,10 @@ def _make_algorithm_probe(row: Dict[str, Any]) -> None:
     """Algorithm ファクトリが各行を構築できること（SDK 実行はしない）。"""
     if row["framework"] is None:
         pytest.fail(f"declared row without framework: {_row_id(row)}")
-    assert _make_algorithm(row["algorithm"], row["framework"], row["application"]) is not None
+    assert (
+        _make_algorithm(row["algorithm"], row["framework"], row["application"])
+        is not None
+    )
 
 
 class TestMatrixExecution:
@@ -466,7 +513,9 @@ class TestMatrixExecution:
         app_input = _app_inputs()["knapsack.resource_allocation"]()
         # 条件なし QAOA は ContractViolationError
         with pytest.raises(ContractViolationError):
-            adapter.execute(app_input, QAOA(p=1, shots=32, opt_steps=1, seed=1, backend="pennylane"))
+            adapter.execute(
+                app_input, QAOA(p=1, shots=32, opt_steps=1, seed=1, backend="pennylane")
+            )
         for r in MATRIX:
             if r["declared"] == CONDITIONAL and executed[_row_id(r)] == "pass":
                 assert final_status(r, executed) == CONDITIONAL
@@ -500,4 +549,6 @@ class TestMatrixExecution:
         assert summary["by_status"][UNSUPPORTED] > 0
         # 実行失敗行が Supported として数えられていないこと
         assert not [k for k, v in executed.items() if v.startswith("fail")]
-        assert ("classical.exact", "maxcut.network_partition") in summary["supported_pairs"]
+        assert ("classical.exact", "maxcut.network_partition") in summary[
+            "supported_pairs"
+        ]

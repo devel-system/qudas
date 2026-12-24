@@ -25,10 +25,18 @@ def _have(mod: str) -> bool:
 
 class TestF01ConditionalProblems:
     def test_catalog_exposes_conditional_fields(self):
-        entry = next(a for a in catalog()["algorithm_catalog"] if a["algorithm_id"] == "qaoa.qiskit")
+        entry = next(
+            a
+            for a in catalog()["algorithm_catalog"]
+            if a["algorithm_id"] == "qaoa.qiskit"
+        )
         assert "conditional_problems" in entry
         assert "support_conditions" in entry
-        assert set(entry["conditional_problems"]) >= {"knapsack", "tsp", "binary_optimization"}
+        assert set(entry["conditional_problems"]) >= {
+            "knapsack",
+            "tsp",
+            "binary_optimization",
+        }
         assert "maxcut" in entry["compatible_problems"]
         assert "knapsack" not in entry["compatible_problems"]
 
@@ -55,8 +63,18 @@ class TestF02RequiredDependenciesByBackend:
             (QAOA, "qiskit", ("qiskit",), ("pennylane",)),
             (VQE, "pennylane", ("pennylane", "scipy"), ("qiskit",)),
             (VQE, "qiskit", ("qiskit", "scipy"), ("pennylane",)),
-            (IterativeAmplitudeEstimation, "pennylane", ("pennylane", "scipy"), ("qiskit",)),
-            (IterativeAmplitudeEstimation, "qiskit", ("qiskit", "scipy"), ("pennylane",)),
+            (
+                IterativeAmplitudeEstimation,
+                "pennylane",
+                ("pennylane", "scipy"),
+                ("qiskit",),
+            ),
+            (
+                IterativeAmplitudeEstimation,
+                "qiskit",
+                ("qiskit", "scipy"),
+                ("pennylane",),
+            ),
             (AmplitudeAmplification, "pennylane", ("pennylane",), ("qiskit",)),
             (AmplitudeAmplification, "qiskit", ("qiskit",), ("pennylane",)),
             (QuantumKernel, "pennylane", ("pennylane",), ("qiskit",)),
@@ -87,7 +105,9 @@ class TestF02RequiredDependenciesByBackend:
         for factory in (
             lambda: QAOA(backend="pennylane", p=1, shots=16, opt_steps=1),
             lambda: VQE(backend="pennylane", max_iter=2),
-            lambda: IterativeAmplitudeEstimation(backend="pennylane", shots=16, max_iterations=2),
+            lambda: IterativeAmplitudeEstimation(
+                backend="pennylane", shots=16, max_iterations=2
+            ),
             lambda: AmplitudeAmplification(backend="pennylane", shots=16),
             lambda: QuantumKernel(backend="pennylane"),
         ):
@@ -97,7 +117,9 @@ class TestF02RequiredDependenciesByBackend:
 
     @pytest.mark.skipif(not _have("pennylane"), reason="pennylane not installed")
     def test_environment_compat_pennylane_qaoa_without_forcing_qiskit(self):
-        model = QAOA(backend="pennylane", p=1, shots=16, opt_steps=1).to_pipeline_model()
+        model = QAOA(
+            backend="pennylane", p=1, shots=16, opt_steps=1
+        ).to_pipeline_model()
         report = model.check_environment_compatibility()
         assert "qiskit" not in report["missing_dependencies"]
         assert "qiskit-aer" not in report["missing_dependencies"]

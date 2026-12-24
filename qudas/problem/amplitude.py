@@ -30,7 +30,9 @@ def _compute_ir_depth(ir: Any) -> int:
         name = str(getattr(g, "gate", "")).lower()
         if name in ("barrier",):
             continue
-        qs = list(getattr(g, "controls", ()) or ()) + list(getattr(g, "targets", ()) or ())
+        qs = list(getattr(g, "controls", ()) or ()) + list(
+            getattr(g, "targets", ()) or ()
+        )
         if not qs:
             continue
         layer = max((q_depth.get(q, 0) for q in qs), default=0) + 1
@@ -57,7 +59,11 @@ class AmplitudeEstimationProblem(QdProblem):
         name: str = "amplitude_estimation",
         metadata: Optional[Dict[str, Any]] = None,
     ) -> None:
-        self.probabilities: List[float] = [float(p) for p in probabilities] if isinstance(probabilities, (list, tuple, np.ndarray)) else []
+        self.probabilities: List[float] = (
+            [float(p) for p in probabilities]
+            if isinstance(probabilities, (list, tuple, np.ndarray))
+            else []
+        )
         self._raw_probabilities = probabilities
         self.good_states: Optional[List[int]] = (
             [int(i) for i in good_states] if good_states is not None else None
@@ -294,7 +300,9 @@ class AmplitudeEstimationProblem(QdProblem):
         }
         return a_qc, cost_info
 
-    def build_state_preparation_ir(self, *, backend: str = "qiskit") -> Tuple[Any, Dict[str, Any]]:
+    def build_state_preparation_ir(
+        self, *, backend: str = "qiskit"
+    ) -> Tuple[Any, Dict[str, Any]]:
         """状態準備演算子 A を SDK 非依存の ``QdAlgorithmIR`` として構築する。
 
         ``backend="pennylane"`` 時は Qiskit を一切経由せず、PennyLane の
@@ -393,7 +401,9 @@ class AmplitudeEstimationProblem(QdProblem):
                             control_values=ctrl_vals,
                         )
         if oracle_tape.operations:
-            [oracle_dec], _ = decompose(oracle_tape, gate_set=supported_ops, max_expansion=12)
+            [oracle_dec], _ = decompose(
+                oracle_tape, gate_set=supported_ops, max_expansion=12
+            )
             oracle_ir = pennylane_tape_to_ir(oracle_dec)
         else:
             oracle_ir = QdAlgorithmIR(gates=[], num_qubits=n_s + 1)
@@ -431,7 +441,11 @@ class AmplitudeEstimationProblem(QdProblem):
         errs = self.validate()
         if errs:
             raise ValueError("; ".join(errs))
-        if isinstance(num_samples, bool) or not isinstance(num_samples, int) or num_samples < 1:
+        if (
+            isinstance(num_samples, bool)
+            or not isinstance(num_samples, int)
+            or num_samples < 1
+        ):
             raise ValueError(f"num_samples must be int >= 1, got {num_samples!r}")
         if not (0.0 < float(confidence) < 1.0):
             raise ValueError(f"confidence must be in (0, 1), got {confidence!r}")
@@ -452,10 +466,18 @@ class AmplitudeEstimationProblem(QdProblem):
             obs_payoffs = payoff_arr[draws]
             obs_norm = norm_arr[draws]
             est_a = float(np.mean(obs_norm))
-            se_a = float(np.std(obs_norm, ddof=1) / math.sqrt(num_samples)) if num_samples > 1 else 0.0
+            se_a = (
+                float(np.std(obs_norm, ddof=1) / math.sqrt(num_samples))
+                if num_samples > 1
+                else 0.0
+            )
             ci_a = [max(0.0, est_a - z * se_a), min(1.0, est_a + z * se_a)]
             est_val = float(np.mean(obs_payoffs))
-            se_val = float(np.std(obs_payoffs, ddof=1) / math.sqrt(num_samples)) if num_samples > 1 else 0.0
+            se_val = (
+                float(np.std(obs_payoffs, ddof=1) / math.sqrt(num_samples))
+                if num_samples > 1
+                else 0.0
+            )
             ci_val = [est_val - z * se_val, est_val + z * se_val]
             exact_a = self.exact_probability()
             exact_val = self.exact_expected_value()
@@ -471,11 +493,15 @@ class AmplitudeEstimationProblem(QdProblem):
                 "estimated_expected_value": est_val,
                 "expected_value_ci": ci_val,
                 "exact_expected_value": exact_val,
-                "absolute_error_expected_value": abs(est_val - float(exact_val)) if exact_val is not None else None,
+                "absolute_error_expected_value": (
+                    abs(est_val - float(exact_val)) if exact_val is not None else None
+                ),
             }
 
         good_set = set(self.good_states or [])
-        hits = np.array([1.0 if int(d) in good_set else 0.0 for d in draws], dtype=float)
+        hits = np.array(
+            [1.0 if int(d) in good_set else 0.0 for d in draws], dtype=float
+        )
         est_a = float(np.mean(hits))
         se_a = math.sqrt(est_a * (1.0 - est_a) / num_samples)
         ci_a = [max(0.0, est_a - z * se_a), min(1.0, est_a + z * se_a)]
@@ -502,7 +528,9 @@ class AmplitudeEstimationProblem(QdProblem):
             "sense": self.sense,
             "name": self.name,
             "probabilities": list(self.probabilities),
-            "good_states": list(self.good_states) if self.good_states is not None else None,
+            "good_states": (
+                list(self.good_states) if self.good_states is not None else None
+            ),
             "payoffs": list(self.payoffs) if self.payoffs is not None else None,
             "labels": list(self.labels),
             "metadata": dict(self.metadata),

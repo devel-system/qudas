@@ -60,7 +60,10 @@ class ConversionReport:
             return bool(self.details["argmin_preserved"])
         if "optimal_solution_preserved" in self.details:
             return bool(self.details["optimal_solution_preserved"])
-        return self.semantic_equivalence in ("exact_energy", "constant_shift_only") and self.success
+        return (
+            self.semantic_equivalence in ("exact_energy", "constant_shift_only")
+            and self.success
+        )
 
     @property
     def is_constant_shift_only(self) -> bool:
@@ -79,7 +82,9 @@ class ConversionReport:
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
-        d["kind"] = self.kind.value if isinstance(self.kind, ConversionKind) else self.kind
+        d["kind"] = (
+            self.kind.value if isinstance(self.kind, ConversionKind) else self.kind
+        )
         return d
 
     @classmethod
@@ -99,7 +104,11 @@ class ConversionReport:
 
     @classmethod
     def unsupported(
-        cls, source: str, target: str, message: str, constraints: Optional[List[str]] = None
+        cls,
+        source: str,
+        target: str,
+        message: str,
+        constraints: Optional[List[str]] = None,
     ) -> "ConversionReport":
         return cls(
             kind=ConversionKind.UNSUPPORTED,

@@ -90,7 +90,9 @@ def main() -> None:
         reloaded = QdPipelineModel.load(p)
         res = reloaded.run(scenarios[1].app_input)
         out_r = res["decode"] if isinstance(res, dict) and "decode" in res else res
-        print(f"\nPipeline save/load roundtrip OK: stockout_prob={out_r['estimated_probability']:.4f}")
+        print(
+            f"\nPipeline save/load roundtrip OK: stockout_prob={out_r['estimated_probability']:.4f}"
+        )
 
 
 if __name__ == "__main__":

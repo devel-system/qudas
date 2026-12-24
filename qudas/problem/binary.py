@@ -70,7 +70,13 @@ class BinaryOptimizationProblem(OptimizationProblem):
                 )
                 bound = float(c.get("bound", 0))
                 if total > bound + 1e-9:
-                    violations.append({"constraint": c.get("name", kind), "value": total, "bound": bound})
+                    violations.append(
+                        {
+                            "constraint": c.get("name", kind),
+                            "value": total,
+                            "bound": bound,
+                        }
+                    )
             elif kind == "linear_eq":
                 total = sum(
                     float(w) * int(solution.get(v, 0))
@@ -78,7 +84,13 @@ class BinaryOptimizationProblem(OptimizationProblem):
                 )
                 bound = float(c.get("bound", 0))
                 if abs(total - bound) > 1e-9:
-                    violations.append({"constraint": c.get("name", kind), "value": total, "bound": bound})
+                    violations.append(
+                        {
+                            "constraint": c.get("name", kind),
+                            "value": total,
+                            "bound": bound,
+                        }
+                    )
         return {"feasible": len(violations) == 0, "violations": violations}
 
     def to_model(self, target: str = "qubo", **kwargs: Any) -> Any:
@@ -94,7 +106,9 @@ class BinaryOptimizationProblem(OptimizationProblem):
         if target == "dimod_bqm":
             from qudas.annealing import QdAnnealingIR
 
-            return QdAnnealingIR(qubo=dict(self.qubo), offset=self.constant).to_dimod_bqm()
+            return QdAnnealingIR(
+                qubo=dict(self.qubo), offset=self.constant
+            ).to_dimod_bqm()
         raise ValueError(f"Unsupported target for BinaryOptimizationProblem: {target}")
 
     def to_ising(self) -> Dict[str, Any]:

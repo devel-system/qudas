@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def energy_statistics(energies):
     return {
         "mean": float(np.mean(energies)),
@@ -8,6 +9,7 @@ def energy_statistics(energies):
         "min": float(np.min(energies)),
         "max": float(np.max(energies)),
     }
+
 
 def probability_statistics(counts):
     shots = sum(counts.values())

@@ -2,6 +2,7 @@
 
 現行の VQE / VQEGroundState 入口は Sphinx と examples/README.md（L1/L2）を参照。
 """
+
 import numpy as np
 from qudas.pipeline.pipeline import QdPipeline
 from qudas.pipeline.converter import ArtifactConverterRegistry
@@ -40,11 +41,7 @@ class DummyExecutor:
 def main():
     theta = np.array([0.3, -0.2])
 
-    context = {
-        "params": {
-            "theta": theta
-        }
-    }
+    context = {"params": {"theta": theta}}
 
     converter = ArtifactConverterRegistry()
     converter.register(QuantumArtifact, ClassicalArtifact, quantum_to_energy)
@@ -89,6 +86,7 @@ def main():
 
     print("=== VQE finished ===")
     print(f"Final theta = {context['params']['theta']}")
+
 
 if __name__ == "__main__":
     main()

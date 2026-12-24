@@ -187,8 +187,18 @@ def main() -> None:
         )
         return solve(problem, alg).problem_objective
 
-    add("qudas_qaoa_qiskit", "e2e", timed(lambda: qaoa("qiskit"), repeat=3), objective_ref=opt)
-    add("qudas_qaoa_pennylane", "e2e", timed(lambda: qaoa("pennylane"), repeat=3), objective_ref=opt)
+    add(
+        "qudas_qaoa_qiskit",
+        "e2e",
+        timed(lambda: qaoa("qiskit"), repeat=3),
+        objective_ref=opt,
+    )
+    add(
+        "qudas_qaoa_pennylane",
+        "e2e",
+        timed(lambda: qaoa("pennylane"), repeat=3),
+        objective_ref=opt,
+    )
 
     # --- Pipeline save/load overhead ---
     def pipeline_roundtrip():
@@ -203,10 +213,24 @@ def main() -> None:
             loaded = QdPipelineModel.load(path)
             return loaded.run(MAXCUT_APP_INPUT)["cut_value"]
 
-    add("qudas_pipeline_roundtrip", "e2e", timed(pipeline_roundtrip, repeat=3), objective_ref=opt)
+    add(
+        "qudas_pipeline_roundtrip",
+        "e2e",
+        timed(pipeline_roundtrip, repeat=3),
+        objective_ref=opt,
+    )
 
     with OUT_CSV.open("w", newline="") as f:
-        fields = ["case", "phase", "median_s", "mean_s", "stdev_s", "n", "error", "objective_ref"]
+        fields = [
+            "case",
+            "phase",
+            "median_s",
+            "mean_s",
+            "stdev_s",
+            "n",
+            "error",
+            "objective_ref",
+        ]
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         for row in rows:

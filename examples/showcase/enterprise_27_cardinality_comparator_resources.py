@@ -39,7 +39,10 @@ def main() -> None:
     items = [f"F{i}" for i in range(n)]
     cons = [
         StructuredCardinalityConstraint(
-            kind="at_most_k", qubit_indices=tuple(range(n)), k=k, variable_names=tuple(items)
+            kind="at_most_k",
+            qubit_indices=tuple(range(n)),
+            k=k,
+            variable_names=tuple(items),
         )
     ]
     qc, layout, res = build_cardinality_oracle_qiskit(
@@ -57,7 +60,9 @@ def main() -> None:
             "oracle_logical_gates": res["oracle_logical_gate_count"],
             "comparator_strategy": res["comparator_strategy"],
             "circuit_qubits": layout.total_qubits,
-            "enumerations_during_synthesis": res["classical_enumerations_during_synthesis"],
+            "enumerations_during_synthesis": res[
+                "classical_enumerations_during_synthesis"
+            ],
         }
     )
     del qc

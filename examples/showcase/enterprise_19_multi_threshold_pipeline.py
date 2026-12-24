@@ -14,7 +14,6 @@ from qudas.algorithms import IterativeAmplitudeEstimation
 from qudas.applications import ProbabilityEstimation
 from qudas.pipeline.model import QdPipelineModel
 
-
 OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},

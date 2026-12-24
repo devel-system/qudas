@@ -245,7 +245,8 @@ def validate_metric_comparison(
         meanings = {
             str(r.provenance["objective_meaning"])
             for r in results
-            if isinstance(r.provenance, dict) and r.provenance.get("objective_meaning") is not None
+            if isinstance(r.provenance, dict)
+            and r.provenance.get("objective_meaning") is not None
         }
         if len(meanings) > 1:
             errors.append(
@@ -257,7 +258,8 @@ def validate_metric_comparison(
         for r in results
         if isinstance(r.provenance, dict)
         and isinstance(r.provenance.get("metric_semantics"), dict)
-        and (r.provenance.get("metric_semantics") or {}).get(metric.metric_id) is not None
+        and (r.provenance.get("metric_semantics") or {}).get(metric.metric_id)
+        is not None
     }
     if len(semantic_tags) > 1:
         errors.append(
@@ -296,7 +298,8 @@ def validate_metric_comparison(
             for r in results
             if isinstance(r.provenance, dict)
             for env in (r.provenance.get("environment"),)
-            if isinstance(env, dict) and any(env.get(k) for k in ("python_version", "qudas_version", "platform"))
+            if isinstance(env, dict)
+            and any(env.get(k) for k in ("python_version", "qudas_version", "platform"))
         }
     )
     if len(env_sigs) > 1:
@@ -308,7 +311,8 @@ def validate_metric_comparison(
     constraint_modes = {
         r.provenance.get("constraints_enforced")
         for r in results
-        if isinstance(r.provenance, dict) and r.provenance.get("constraints_enforced") is not None
+        if isinstance(r.provenance, dict)
+        and r.provenance.get("constraints_enforced") is not None
     }
     if len(constraint_modes) > 1:
         warnings.append(
@@ -316,9 +320,7 @@ def validate_metric_comparison(
             "(constraints_enforced=False) runs."
         )
 
-    effective_dir = (
-        "neutral" if sense == "mixed" else metric.effective_direction(sense)
-    )
+    effective_dir = "neutral" if sense == "mixed" else metric.effective_direction(sense)
     return {
         "valid": len(errors) == 0,
         "comparable": metric.comparable and len(errors) == 0,

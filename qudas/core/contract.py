@@ -216,7 +216,9 @@ def _find_non_finite_numeric(value: Any, path: str = "$") -> Optional[str]:
     return None
 
 
-def _infer_shape_and_dtype(value: Any) -> Tuple[Optional[Tuple[int, ...]], Optional[str], bool]:
+def _infer_shape_and_dtype(
+    value: Any,
+) -> Tuple[Optional[Tuple[int, ...]], Optional[str], bool]:
     """値の (shape, dtype, ragged) を推定する。dict 等の非配列では shape=None。"""
     if hasattr(value, "shape") and hasattr(value, "dtype"):
         try:
@@ -300,7 +302,9 @@ def _dtypes_statically_compatible(src_dtype: str, tgt_dtype: str) -> bool:
     t = tgt_dtype.lower()
     if s == t:
         return True
-    if t == "number" and (s in ("int", "float", "number") or s.startswith(("int", "float", "uint"))):
+    if t == "number" and (
+        s in ("int", "float", "number") or s.startswith(("int", "float", "uint"))
+    ):
         return True
     if t == "float" and s.startswith("float"):
         return True
@@ -356,7 +360,9 @@ def _validate_json_schema(
 
     if "anyOf" in schema and isinstance(schema["anyOf"], (list, tuple)):
         sub_schemas = [s for s in schema["anyOf"] if isinstance(s, dict)]
-        if sub_schemas and not any(_validate_json_schema(value, s, path) == [] for s in sub_schemas):
+        if sub_schemas and not any(
+            _validate_json_schema(value, s, path) == [] for s in sub_schemas
+        ):
             errors.append(
                 f"Schema violation at {path}: value does not satisfy anyOf constraints"
             )
@@ -393,7 +399,9 @@ def _validate_json_schema(
         item_schema = schema.get("items")
         if isinstance(item_schema, dict):
             for idx, item in enumerate(value):
-                errors.extend(_validate_json_schema(item, item_schema, f"{path}[{idx}]"))
+                errors.extend(
+                    _validate_json_schema(item, item_schema, f"{path}[{idx}]")
+                )
 
     if isinstance(value, dict):
         if "minProperties" in schema and len(value) < int(schema["minProperties"]):
@@ -408,9 +416,7 @@ def _validate_json_schema(
         if schema.get("additionalProperties") is False and props:
             extra = sorted(set(value.keys()) - set(props.keys()))
             if extra:
-                errors.append(
-                    f"Schema violation at {path}: unexpected keys {extra}"
-                )
+                errors.append(f"Schema violation at {path}: unexpected keys {extra}")
         for k, prop_schema in props.items():
             if k in value and isinstance(prop_schema, dict):
                 errors.extend(
@@ -545,7 +551,11 @@ class DataContract:
         # semantics と明示フィールドを同期（既存 semantics を壊さない）
         sem = dict(self.semantics or {})
         bit_order = self.bit_order or sem.get("bit_order")
-        var_order = self.variable_order if self.variable_order is not None else sem.get("variable_order")
+        var_order = (
+            self.variable_order
+            if self.variable_order is not None
+            else sem.get("variable_order")
+        )
         if isinstance(var_order, list):
             var_order = tuple(var_order)
         unit = self.unit if self.unit is not None else sem.get("unit")
@@ -588,10 +598,13 @@ class DataContract:
 
         # Artifact ラッパーの検証とアンラップ（artifact_type 指定時）
         target_value = value
-        expects_artifact_container = any(
-            name in ("ArtifactBase", "QuantumArtifact", "ClassicalArtifact")
-            for name in self.python_type_names
-        ) or self.data_kind == "artifact"
+        expects_artifact_container = (
+            any(
+                name in ("ArtifactBase", "QuantumArtifact", "ClassicalArtifact")
+                for name in self.python_type_names
+            )
+            or self.data_kind == "artifact"
+        )
 
         if _is_artifact_instance(value):
             if self.artifact_type is not None:
@@ -604,7 +617,9 @@ class DataContract:
                     violations.append(
                         f"Expected artifact {art_cls.__name__}, got {type(value).__name__}"
                     )
-                elif art_cls is None and type(value).__name__ != self.artifact_type_name:
+                elif (
+                    art_cls is None and type(value).__name__ != self.artifact_type_name
+                ):
                     violations.append(
                         f"Expected artifact {self.artifact_type_name}, got {type(value).__name__}"
                     )
@@ -612,10 +627,13 @@ class DataContract:
             # Artifact 自体に契約が付与されている場合は整合検証
             attached = getattr(value, "contract", None)
             if isinstance(attached, DataContract) and attached is not self:
-                attached_expects_container = any(
-                    name in ("ArtifactBase", "QuantumArtifact", "ClassicalArtifact")
-                    for name in attached.python_type_names
-                ) or attached.data_kind == "artifact"
+                attached_expects_container = (
+                    any(
+                        name in ("ArtifactBase", "QuantumArtifact", "ClassicalArtifact")
+                        for name in attached.python_type_names
+                    )
+                    or attached.data_kind == "artifact"
+                )
                 attached_errs = attached.validate(
                     value if attached_expects_container else value.data
                 )
@@ -627,7 +645,11 @@ class DataContract:
 
             # Artifact metadata との意味衝突チェック
             meta = getattr(value, "metadata", {}) or {}
-            if self.bit_order and meta.get("bit_order") and meta["bit_order"] != self.bit_order:
+            if (
+                self.bit_order
+                and meta.get("bit_order")
+                and meta["bit_order"] != self.bit_order
+            ):
                 violations.append(
                     f"Bit order mismatch: contract requires {self.bit_order!r}, "
                     f"artifact metadata has {meta['bit_order']!r}"
@@ -701,14 +723,18 @@ class DataContract:
         # 形状・次元・dtype 検査
         if self.shape is not None or self.ndim is not None or self.dtype is not None:
             actual_shape, actual_dtype, ragged = _infer_shape_and_dtype(target_value)
-            if ragged and (self.shape is not None or (self.ndim is not None and self.ndim > 1)):
+            if ragged and (
+                self.shape is not None or (self.ndim is not None and self.ndim > 1)
+            ):
                 violations.append(
                     f"Ragged nested sequence cannot satisfy shape={self.shape} / ndim={self.ndim}"
                 )
             else:
                 if self.ndim is not None:
                     if actual_shape is None or len(actual_shape) != self.ndim:
-                        got_ndim = len(actual_shape) if actual_shape is not None else None
+                        got_ndim = (
+                            len(actual_shape) if actual_shape is not None else None
+                        )
                         violations.append(
                             f"Dimension mismatch for {self.data_kind}: expected ndim={self.ndim}, got {got_ndim}"
                         )
@@ -723,7 +749,9 @@ class DataContract:
                             f"Shape rank mismatch for {self.data_kind}: expected {self.shape}, got {actual_shape}"
                         )
                     else:
-                        for idx, (exp_d, act_d) in enumerate(zip(self.shape, actual_shape)):
+                        for idx, (exp_d, act_d) in enumerate(
+                            zip(self.shape, actual_shape)
+                        ):
                             if exp_d is not None and act_d != exp_d:
                                 violations.append(
                                     f"Shape mismatch at axis {idx} for {self.data_kind}: "
@@ -751,7 +779,12 @@ class DataContract:
                 "integer",
                 "ndarray",
             )
-            numeric_kind = self.data_kind in ("qubo_model", "ising_model", "qubo", "ising")
+            numeric_kind = self.data_kind in (
+                "qubo_model",
+                "ising_model",
+                "qubo",
+                "ising",
+            )
             if numeric_dtype or numeric_kind:
                 non_finite = _find_non_finite_numeric(target_value)
                 if non_finite is not None:
@@ -770,7 +803,11 @@ class DataContract:
                 violations.append(
                     f"Invalid experiment_result status {res_status!r}: expected 'ok' or 'error'"
                 )
-            for num_attr in ("problem_objective", "objective_value", "minimized_energy"):
+            for num_attr in (
+                "problem_objective",
+                "objective_value",
+                "minimized_energy",
+            ):
                 val = getattr(target_value, num_attr, None)
                 if val is not None:
                     if isinstance(val, bool) or not isinstance(val, (int, float)):
@@ -782,7 +819,12 @@ class DataContract:
                             f"experiment_result.{num_attr} must be finite, got {val!r}"
                         )
             res_sense = getattr(target_value, "sense", None)
-            if res_sense is not None and res_sense not in ("maximize", "minimize", "estimate", "none"):
+            if res_sense is not None and res_sense not in (
+                "maximize",
+                "minimize",
+                "estimate",
+                "none",
+            ):
                 violations.append(
                     f"Invalid experiment_result sense {res_sense!r}: expected 'maximize', 'minimize', 'estimate', or 'none'"
                 )
@@ -823,7 +865,10 @@ class DataContract:
             actual_vars: Optional[List[Any]] = None
             if hasattr(target_value, "variables"):
                 actual_vars = list(getattr(target_value, "variables", []))
-            elif isinstance(target_value, dict) and target_value.get("variable_order") is not None:
+            elif (
+                isinstance(target_value, dict)
+                and target_value.get("variable_order") is not None
+            ):
                 actual_vars = list(target_value["variable_order"])
             elif (
                 isinstance(getattr(target_value, "provenance", None), dict)
@@ -974,10 +1019,7 @@ class DataContract:
         layer = IOLayer(layer_raw) if not isinstance(layer_raw, IOLayer) else layer_raw
 
         data_kind = str(
-            meta.get("data_kind")
-            or raw.get("title")
-            or raw.get("type")
-            or "object"
+            meta.get("data_kind") or raw.get("title") or raw.get("type") or "object"
         )
 
         type_names = tuple(str(t) for t in (meta.get("python_types") or ()))
@@ -1006,7 +1048,9 @@ class DataContract:
         return cls(
             layer=layer,
             data_kind=data_kind,
-            python_types=tuple(resolved_types) if len(resolved_types) == len(type_names) else (),
+            python_types=(
+                tuple(resolved_types) if len(resolved_types) == len(type_names) else ()
+            ),
             python_type_names=type_names,
             required_attrs=tuple(str(a) for a in (meta.get("required_attrs") or ())),
             compatible_problem_ids=tuple(
@@ -1076,8 +1120,12 @@ class ContractCompatibilityReport:
 
     compatible: bool
     requires_conversion: bool = False
-    conversion_mechanism: Optional[str] = None  # "none" | "conversion_graph" | "artifact_registry"
-    conversion_kind: Optional[str] = None  # "lossless" | "problem_level" | "approximate" | "unsupported"
+    conversion_mechanism: Optional[str] = (
+        None  # "none" | "conversion_graph" | "artifact_registry"
+    )
+    conversion_kind: Optional[str] = (
+        None  # "lossless" | "problem_level" | "approximate" | "unsupported"
+    )
     conversion_path: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
@@ -1161,11 +1209,25 @@ def _check_safe_conversion_path(
     if src_art and tgt_art and src_art != tgt_art:
         from qudas.pipeline.converter import ArtifactConverterRegistry
 
-        src_cls = _resolve_safe_type(src_art) if isinstance(source.artifact_type, str) else source.artifact_type
-        tgt_cls = _resolve_safe_type(tgt_art) if isinstance(target.artifact_type, str) else target.artifact_type
+        src_cls = (
+            _resolve_safe_type(src_art)
+            if isinstance(source.artifact_type, str)
+            else source.artifact_type
+        )
+        tgt_cls = (
+            _resolve_safe_type(tgt_art)
+            if isinstance(target.artifact_type, str)
+            else target.artifact_type
+        )
         if src_cls is not None and tgt_cls is not None and issubclass(src_cls, tgt_cls):
-            return ContractCompatibilityReport(compatible=True, requires_conversion=False)
-        if src_cls is not None and tgt_cls is not None and ArtifactConverterRegistry.can_convert(src_cls, tgt_cls):
+            return ContractCompatibilityReport(
+                compatible=True, requires_conversion=False
+            )
+        if (
+            src_cls is not None
+            and tgt_cls is not None
+            and ArtifactConverterRegistry.can_convert(src_cls, tgt_cls)
+        ):
             spec = ArtifactConverterRegistry.get_spec(src_cls, tgt_cls)
             kind_val = spec.kind.value if spec else "lossless"
             if kind_val == "unsupported":
@@ -1174,7 +1236,9 @@ def _check_safe_conversion_path(
                     requires_conversion=True,
                     conversion_mechanism="artifact_registry",
                     conversion_kind=kind_val,
-                    errors=[f"Artifact conversion {src_art} -> {tgt_art} is unsupported"],
+                    errors=[
+                        f"Artifact conversion {src_art} -> {tgt_art} is unsupported"
+                    ],
                 )
             if kind_val == "approximate" and not allow_approximate:
                 return ContractCompatibilityReport(
@@ -1273,9 +1337,7 @@ def _check_safe_conversion_path(
             )
         warnings = []
         if kind_val in ("approximate", "problem_level"):
-            warnings.append(
-                f"Using {kind_val} conversion {' -> '.join(formats)}"
-            )
+            warnings.append(f"Using {kind_val} conversion {' -> '.join(formats)}")
         return ContractCompatibilityReport(
             compatible=True,
             requires_conversion=True,
@@ -1283,8 +1345,16 @@ def _check_safe_conversion_path(
             conversion_kind=kind_val,
             conversion_path=formats,
             warnings=warnings,
-            preserves_energy=bool((report.details or {}).get("exact_energy_preserved", kind_val == "lossless")),
-            preserves_argmin=bool((report.details or {}).get("optimal_solution_preserved", kind_val == "lossless")),
+            preserves_energy=bool(
+                (report.details or {}).get(
+                    "exact_energy_preserved", kind_val == "lossless"
+                )
+            ),
+            preserves_argmin=bool(
+                (report.details or {}).get(
+                    "optimal_solution_preserved", kind_val == "lossless"
+                )
+            ),
         )
 
     return None
@@ -1326,7 +1396,11 @@ def check_contract_compatibility(
             errors.append(
                 f"Unit mismatch: source unit={source.unit!r} != target unit={target.unit!r}"
             )
-        if source.bit_order and target.bit_order and source.bit_order != target.bit_order:
+        if (
+            source.bit_order
+            and target.bit_order
+            and source.bit_order != target.bit_order
+        ):
             errors.append(
                 f"Bit order mismatch: source bit_order={source.bit_order!r} != target bit_order={target.bit_order!r}"
             )
@@ -1339,8 +1413,14 @@ def check_contract_compatibility(
                 f"Variable order mismatch: source={source.variable_order!r} != target={target.variable_order!r}"
             )
         if target.compatible_problem_ids and "*" not in target.compatible_problem_ids:
-            if source.compatible_problem_ids and "*" not in source.compatible_problem_ids:
-                if not (set(source.compatible_problem_ids) & set(target.compatible_problem_ids)):
+            if (
+                source.compatible_problem_ids
+                and "*" not in source.compatible_problem_ids
+            ):
+                if not (
+                    set(source.compatible_problem_ids)
+                    & set(target.compatible_problem_ids)
+                ):
                     errors.append(
                         f"Problem compatibility mismatch: source={list(source.compatible_problem_ids)}, "
                         f"target={list(target.compatible_problem_ids)}"
@@ -1352,7 +1432,10 @@ def check_contract_compatibility(
             or target.semantics.get("require_exact_energy")
         )
         require_argmin_only = bool(
-            (source.semantics.get("preserve_argmin") or target.semantics.get("preserve_argmin"))
+            (
+                source.semantics.get("preserve_argmin")
+                or target.semantics.get("preserve_argmin")
+            )
             and not require_exact_energy
         )
         src_fmt_l = (source.conversion_format or "").lower()
@@ -1361,12 +1444,24 @@ def check_contract_compatibility(
         passes_through_qubo = (
             tgt_fmt_l == "qubo"
             or (len(path_fmts) > 2 and "qubo" in path_fmts[1:])
-            or (conv_report.preserves_energy is False and conv_report.preserves_argmin is True)
+            or (
+                conv_report.preserves_energy is False
+                and conv_report.preserves_argmin is True
+            )
         )
         if (
             require_exact_energy
             and passes_through_qubo
-            and src_fmt_l in ("annealing_ir", "dimod_bqm", "ising", "pyqubo", "amplify", "sympy", "pulp")
+            and src_fmt_l
+            in (
+                "annealing_ir",
+                "dimod_bqm",
+                "ising",
+                "pyqubo",
+                "amplify",
+                "sympy",
+                "pulp",
+            )
             and not allow_approximate
         ):
             errors.append(
@@ -1394,9 +1489,15 @@ def check_contract_compatibility(
             )
 
     if not _types_compatible(source, target):
-        src_t = list(source.python_type_names) or [t.__name__ for t in source.python_types]
-        tgt_t = list(target.python_type_names) or [t.__name__ for t in target.python_types]
-        errors.append(f"Type mismatch: source {src_t} is incompatible with target {tgt_t}")
+        src_t = list(source.python_type_names) or [
+            t.__name__ for t in source.python_types
+        ]
+        tgt_t = list(target.python_type_names) or [
+            t.__name__ for t in target.python_types
+        ]
+        errors.append(
+            f"Type mismatch: source {src_t} is incompatible with target {tgt_t}"
+        )
 
     missing_attrs = _builtin_container_lacks_attrs(source, target)
     if missing_attrs:
@@ -1432,14 +1533,21 @@ def check_contract_compatibility(
     # 互換 Problem ID
     if target.compatible_problem_ids and "*" not in target.compatible_problem_ids:
         if source.compatible_problem_ids and "*" not in source.compatible_problem_ids:
-            if not (set(source.compatible_problem_ids) & set(target.compatible_problem_ids)):
+            if not (
+                set(source.compatible_problem_ids) & set(target.compatible_problem_ids)
+            ):
                 errors.append(
                     f"Problem compatibility mismatch: source={list(source.compatible_problem_ids)}, "
                     f"target={list(target.compatible_problem_ids)}"
                 )
 
     # 意味・役割・単位・ビット順序・変数順序
-    if source.role and target.role and source.role != target.role and target.role != "any":
+    if (
+        source.role
+        and target.role
+        and source.role != target.role
+        and target.role != "any"
+    ):
         errors.append(
             f"Semantic role mismatch: source role={source.role!r} != target role={target.role!r}"
         )
@@ -1517,7 +1625,11 @@ def make_problem_input_contract(
     }
     if semantics:
         sem.update(semantics)
-    vo = tuple(variable_order) if isinstance(variable_order, (list, tuple)) else variable_order
+    vo = (
+        tuple(variable_order)
+        if isinstance(variable_order, (list, tuple))
+        else variable_order
+    )
     return DataContract(
         layer=IOLayer.ALGORITHM,
         data_kind="optimization_problem",
@@ -1614,7 +1726,11 @@ def make_qubo_contract(
     }
     if semantics:
         sem.update(semantics)
-    vo = tuple(variable_order) if isinstance(variable_order, (list, tuple)) else variable_order
+    vo = (
+        tuple(variable_order)
+        if isinstance(variable_order, (list, tuple))
+        else variable_order
+    )
     return DataContract(
         layer=IOLayer.FRAMEWORK,
         data_kind="qubo_model",

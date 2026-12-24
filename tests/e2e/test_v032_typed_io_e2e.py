@@ -293,7 +293,9 @@ def test_e2e_b_typed_pipeline_mismatches_and_conversions():
     bad_type.connect("p1", "solve")
     rep_type = bad_type.validate()
     assert not rep_type.valid
-    assert any("Data kind mismatch" in e or "Type mismatch" in e for e in rep_type.errors)
+    assert any(
+        "Data kind mismatch" in e or "Type mismatch" in e for e in rep_type.errors
+    )
 
     # 5. Unsupported 変換 (gate_input <-> annealing_input)
     bad_conv = TypedPipeline("bad_conv", registry=reg)
@@ -353,9 +355,7 @@ def test_e2e_b_typed_pipeline_mismatches_and_conversions():
             input_contract=c_tgt,
             output_contract=c_tgt,
         )
-        approx_ok.connect(
-            "s1", "s2", allow_conversion=True, allow_approximate=True
-        )
+        approx_ok.connect("s1", "s2", allow_conversion=True, allow_approximate=True)
         assert approx_ok.validate().valid
         res_approx = approx_ok.run(ApproxSourceArt(data={"x": 1}))
         assert isinstance(res_approx, ApproxTargetArt)
@@ -427,12 +427,18 @@ def test_e2e_b_control_flow_branch_join_loop_subpipeline_parallel():
     assert out_false.problem_objective == pytest.approx(2.0)
 
     # 2. Sub-Pipeline（外側・内側の契約整合と不整合検出）
-    inner = TypedPipeline("inner_solve", registry=reg, input_contract=mc_c, output_contract=res_c)
+    inner = TypedPipeline(
+        "inner_solve", registry=reg, input_contract=mc_c, output_contract=res_c
+    )
     inner.add_step("solve", "qudas.algorithm.classical_exact")
 
     outer = TypedPipeline("outer", registry=reg, input_contract=mc_c)
     outer.add_subpipeline("sub", inner, input_contract=mc_c, output_contract=res_c)
-    outer.add_step("dec", "qudas.application.decode", parameters={"adapter_id": "maxcut.network_partition"})
+    outer.add_step(
+        "dec",
+        "qudas.application.decode",
+        parameters={"adapter_id": "maxcut.network_partition"},
+    )
     outer.connect("sub", "dec")
     assert outer.validate().valid
     outer.model.context["problem"] = prob
@@ -459,7 +465,9 @@ def test_e2e_b_control_flow_branch_join_loop_subpipeline_parallel():
     par.add_step(
         "join_list",
         "qudas.passthrough",
-        input_contract=DataContract(layer=IOLayer.ALGORITHM, data_kind="joined_list", python_types=(list,)),
+        input_contract=DataContract(
+            layer=IOLayer.ALGORITHM, data_kind="joined_list", python_types=(list,)
+        ),
         metadata={"role": "join", "join": "list"},
     )
     par.set_parallel([["c"], ["d"]], join="join_list")
@@ -475,14 +483,18 @@ def test_e2e_b_control_flow_branch_join_loop_subpipeline_parallel():
     bad_par.add_step(
         "join_bad",
         "qudas.passthrough",
-        input_contract=DataContract(layer=IOLayer.ALGORITHM, data_kind="joined_dict", python_types=(dict,)),
+        input_contract=DataContract(
+            layer=IOLayer.ALGORITHM, data_kind="joined_dict", python_types=(dict,)
+        ),
         metadata={"role": "join", "join": "list"},
     )
     bad_par.set_parallel([["c"], ["d"]], join="join_bad")
     assert not bad_par.validate().valid
 
     # 4. Loop フィードバック契約検証（適合 / 不適合）
-    int_c = DataContract(layer=IOLayer.ALGORITHM, data_kind="counter", python_types=(int,))
+    int_c = DataContract(
+        layer=IOLayer.ALGORITHM, data_kind="counter", python_types=(int,)
+    )
     str_c = DataContract(layer=IOLayer.ALGORITHM, data_kind="text", python_types=(str,))
 
     class Inc(OptimizerStep):
@@ -504,7 +516,11 @@ def test_e2e_b_control_flow_branch_join_loop_subpipeline_parallel():
     loop_ok.add_step("inc1", "test.inc")
     loop_ok.add_step("inc2", "test.inc")
     loop_ok.connect("inc1", "inc2")
-    loop_ok.set_loop(iterations=10, max_iterations=3, terminate_when={"path": "value", "op": "ge", "value": 10})
+    loop_ok.set_loop(
+        iterations=10,
+        max_iterations=3,
+        terminate_when={"path": "value", "op": "ge", "value": 10},
+    )
     assert loop_ok.validate().valid
     assert loop_ok.run(0) == 6
 
@@ -543,8 +559,14 @@ def test_e2e_c_pipeline_exchange_save_reload_validate_and_security(tmp_path):
 
     raw_json = json.loads(path_3layer.read_text(encoding="utf-8"))
     assert raw_json["model_type"] == "pipeline"
-    assert raw_json["payload"]["input_schema"]["x-qudas-contract"]["layer"] == "application"
-    assert raw_json["payload"]["output_schema"]["x-qudas-contract"]["layer"] == "application"
+    assert (
+        raw_json["payload"]["input_schema"]["x-qudas-contract"]["layer"]
+        == "application"
+    )
+    assert (
+        raw_json["payload"]["output_schema"]["x-qudas-contract"]["layer"]
+        == "application"
+    )
 
     loaded = QdPipelineModel.load(path_3layer)
     assert loaded.validate() == []
@@ -578,7 +600,9 @@ def test_e2e_c_pipeline_exchange_save_reload_validate_and_security(tmp_path):
     alg_results = loaded_alg.run(problem, mode="optimize")
     common_result = alg_results["solver"]
     assert isinstance(common_result, QdExperimentResult)
-    app_out_from_common = adapter.from_result(common_result, app_input=app_input, problem=problem)
+    app_out_from_common = adapter.from_result(
+        common_result, app_input=app_input, problem=problem
+    )
     assert app_out_from_common["cut_value"] == pytest.approx(8.0)
     assert app_out_from_common["feasibility"] is True
 
@@ -691,10 +715,15 @@ def test_e2e_d_hybrid_vqe_loop_with_typed_contracts():
                     provider_config={"shots": 512, "seed_simulator": 42},
                 )
                 gate_out = executor.run(gate_in)
-                make_gate_output_contract(bit_order="little_endian").assert_valid(gate_out)
+                make_gate_output_contract(bit_order="little_endian").assert_valid(
+                    gate_out
+                )
                 counts = gate_out.results["vqe_ry"]["counts"]
                 shots = sum(counts.values())
-                exp_z = sum((1 if b[-1] == "0" else -1) * c for b, c in counts.items()) / shots
+                exp_z = (
+                    sum((1 if b[-1] == "0" else -1) * c for b, c in counts.items())
+                    / shots
+                )
             else:
                 # qiskit_aer 不在環境でも決定的なボルン確率で Gate Output 形式を再現
                 p0 = math.cos(theta / 2.0) ** 2
@@ -761,12 +790,27 @@ def test_e2e_d_hybrid_vqe_loop_with_typed_contracts():
         return ClassicalArtifact(data=float(exp_z), metadata={"unit": "energy"})
 
     ArtifactConverterRegistry.register(
-        QuantumArtifact, ClassicalArtifact, q_to_c, kind=ConversionKind.LOSSLESS, overwrite=True
+        QuantumArtifact,
+        ClassicalArtifact,
+        q_to_c,
+        kind=ConversionKind.LOSSLESS,
+        overwrite=True,
     )
     try:
         q_block = QuantumBlock(
-            QdGateInput(blocks=[QdGateBlock(gates=[QdGateIR("ry", targets=[0], params=[math.pi])], num_qubits=1, label="vqe_ry")]),
-            lambda: QdGateExecutor(provider="qiskit" if has_aer else "default", provider_config={"shots": 256, "seed_simulator": 42}),
+            QdGateInput(
+                blocks=[
+                    QdGateBlock(
+                        gates=[QdGateIR("ry", targets=[0], params=[math.pi])],
+                        num_qubits=1,
+                        label="vqe_ry",
+                    )
+                ]
+            ),
+            lambda: QdGateExecutor(
+                provider="qiskit" if has_aer else "default",
+                provider_config={"shots": 256, "seed_simulator": 42},
+            ),
         )
         c_block = ClassicalBlock(lambda e: float(e) * 1.0)
         seq_pipe = QdPipeline([("q", q_block), ("c", c_block)])

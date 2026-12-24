@@ -108,7 +108,10 @@ def solve_many(
             else:
                 results.append(solve(problem, alg, **common_params))
         except Exception as exc:  # noqa: BLE001
-            from qudas.model.provenance import collect_execution_environment, sanitize_parameters
+            from qudas.model.provenance import (
+                collect_execution_environment,
+                sanitize_parameters,
+            )
 
             alg_id = alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
             alg_params = sanitize_parameters(
@@ -261,70 +264,138 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "category": "classical_exact",
         "supported_frameworks": ["numpy"],
         "supported_backends": ["numpy_exact"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_variables"],
-        "constraints_and_limitations": ["Exponential complexity O(2^n); capped at small binary problems."],
-        "recommended_uses": ["Exact baseline verification for small combinatorial optimization instances."],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "total_time",
+            "num_variables",
+        ],
+        "constraints_and_limitations": [
+            "Exponential complexity O(2^n); capped at small binary problems."
+        ],
+        "recommended_uses": [
+            "Exact baseline verification for small combinatorial optimization instances."
+        ],
         "sample_code": "from qudas.algorithms import ClassicalExact\nres = ClassicalExact().run(problem)",
     },
     "annealing.dimod_exact": {
         "category": "annealing_exact",
         "supported_frameworks": ["dimod"],
         "supported_backends": ["dimod_exact"],
-        "recommended_metrics": ["problem_objective", "minimized_energy", "feasibility", "total_time"],
-        "constraints_and_limitations": ["Exact BQM enumeration restricted to small variable counts (n <= 14)."],
-        "recommended_uses": ["Exact QUBO baseline and FM->QUBO formulation verification."],
+        "recommended_metrics": [
+            "problem_objective",
+            "minimized_energy",
+            "feasibility",
+            "total_time",
+        ],
+        "constraints_and_limitations": [
+            "Exact BQM enumeration restricted to small variable counts (n <= 14)."
+        ],
+        "recommended_uses": [
+            "Exact QUBO baseline and FM->QUBO formulation verification."
+        ],
         "sample_code": "from qudas.algorithms import DimodExact\nres = DimodExact().run(problem)",
     },
     "annealing.simulated_annealing": {
         "category": "annealing_heuristic",
         "supported_frameworks": ["dimod", "dwave-neal"],
         "supported_backends": ["dwave_neal_sa"],
-        "recommended_metrics": ["problem_objective", "minimized_energy", "feasibility", "total_time", "num_reads"],
-        "constraints_and_limitations": ["Stochastic heuristic sampler; global optimality is not guaranteed."],
-        "recommended_uses": ["Medium-scale QUBO sampling without requiring cloud QPU credentials."],
+        "recommended_metrics": [
+            "problem_objective",
+            "minimized_energy",
+            "feasibility",
+            "total_time",
+            "num_reads",
+        ],
+        "constraints_and_limitations": [
+            "Stochastic heuristic sampler; global optimality is not guaranteed."
+        ],
+        "recommended_uses": [
+            "Medium-scale QUBO sampling without requiring cloud QPU credentials."
+        ],
         "sample_code": "from qudas.algorithms import SimulatedAnnealing\nres = SimulatedAnnealing(num_reads=100, seed=42).run(problem)",
     },
     "qaoa.qiskit": {
         "category": "variational_gate",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits", "gate_count", "circuit_depth", "shots"],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "total_time",
+            "num_qubits",
+            "gate_count",
+            "circuit_depth",
+            "shots",
+        ],
         "constraints_and_limitations": [
             "Supports both Qiskit (qiskit_aer / Statevector) and PennyLane (default.qubit) via shared QUBO->Ising Hamiltonian and QdAlgorithmIR.",
             "Default problem_scope='maxcut' restricts inputs to MaxCut; set problem_scope='general_qubo' for small Knapsack (items + capacity slack <= max_qubits) or TSP (N<=3, 9 qubits) within max_qubits (default 12).",
             "Variational heuristic with standard X-mixer; constraint-preserving XY-mixer QAOA and N>=4 TSP QUBO simulation are unimplemented.",
         ],
-        "recommended_uses": ["Gate-based QAOA benchmarking with Qiskit/PennyLane portability on MaxCut and small QUBO instances."],
+        "recommended_uses": [
+            "Gate-based QAOA benchmarking with Qiskit/PennyLane portability on MaxCut and small QUBO instances."
+        ],
         "sample_code": "from qudas.algorithms import QAOA\nres = QAOA(p=2, shots=1024, backend='pennylane', seed=42).run(maxcut_problem)",
     },
     "vqe.qiskit": {
         "category": "variational_gate",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "vqe_exact_gap", "total_time", "num_qubits", "gate_count", "circuit_depth", "shots"],
-        "constraints_and_limitations": ["Small-qubit simulator focus; variational parameters do not guarantee global ground state."],
-        "recommended_uses": ["Pauli Hamiltonian ground-state estimation with Qiskit/PennyLane backend portability."],
+        "recommended_metrics": [
+            "problem_objective",
+            "vqe_exact_gap",
+            "total_time",
+            "num_qubits",
+            "gate_count",
+            "circuit_depth",
+            "shots",
+        ],
+        "constraints_and_limitations": [
+            "Small-qubit simulator focus; variational parameters do not guarantee global ground state."
+        ],
+        "recommended_uses": [
+            "Pauli Hamiltonian ground-state estimation with Qiskit/PennyLane backend portability."
+        ],
         "sample_code": "from qudas.algorithms import VQE\nres = VQE(ansatz='two_local', reps=2, expectation_mode='exact', seed=42).run(hamiltonian_problem)",
     },
     "qae.iterative": {
         "category": "amplitude_estimation",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["estimation_error_bound", "absolute_estimation_error", "oracle_queries", "total_time", "num_qubits", "circuit_depth", "shots"],
+        "recommended_metrics": [
+            "estimation_error_bound",
+            "absolute_estimation_error",
+            "oracle_queries",
+            "total_time",
+            "num_qubits",
+            "circuit_depth",
+            "shots",
+        ],
         "constraints_and_limitations": [
             "Discrete distributions up to 64 outcomes (num_state_qubits <= 6).",
             "Default ci_method='martingale_cs' guarantees finite-sample simultaneous >= confidence coverage across adaptive k pooling and stopping under noiseless ideal circuits; reaching half_width <= epsilon depends on total budget (shots * max_iterations).",
             "Legacy ci_method='clopper_pearson_bonferroni' does not guarantee overall coverage under adaptive pooling/stopping.",
             "VaR / CVaR not implemented.",
         ],
-        "recommended_uses": ["Discrete event probability and normalized expected-loss estimation with SDK portability."],
+        "recommended_uses": [
+            "Discrete event probability and normalized expected-loss estimation with SDK portability."
+        ],
         "sample_code": "from qudas.algorithms import IterativeAmplitudeEstimation\nres = IterativeAmplitudeEstimation(backend='pennylane', epsilon=0.02, confidence=0.95, seed=42).run(ae_problem)",
     },
     "aa.grover": {
         "category": "amplitude_amplification",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits", "circuit_depth", "shots"],
+        "recommended_metrics": [
+            "success_probability",
+            "theoretical_success_probability",
+            "oracle_applications",
+            "total_time",
+            "num_qubits",
+            "circuit_depth",
+            "shots",
+        ],
         "constraints_and_limitations": [
             "Search over marked-state or structurally synthesized CNF oracles (up to 12 state qubits + clause ancillas + 1 flag).",
             "solution_count='known' (default) selects optimal k from M; solution_count='unknown' runs BBHT without using M for iteration choice.",
@@ -332,31 +403,53 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
             "M=0 / BBHT budget exhaustion returns found=False without proving unsatisfiability; M=N is trivially satisfied.",
             "truth_table synthesis enumerates marked states classically; reversible_cnf synthesizes from CNF without 2^n enumeration. Query complexity ≠ gate complexity; no quantum advantage is claimed.",
         ],
-        "recommended_uses": ["Small-scale Grover / BBHT verification across Qiskit and PennyLane."],
+        "recommended_uses": [
+            "Small-scale Grover / BBHT verification across Qiskit and PennyLane."
+        ],
         "sample_code": "from qudas.algorithms import AmplitudeAmplification\nres = AmplitudeAmplification(execution_mode='exact', backend='pennylane', solution_count='unknown', max_oracle_queries=64, seed=42).run(grover_problem)",
     },
     "quantum_kernel.qiskit": {
         "category": "quantum_kernel",
         "supported_frameworks": ["qiskit", "qiskit-aer", "pennylane"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["kernel_alignment", "kernel_min_eigenvalue", "kernel_psd_delta", "total_time", "num_qubits", "gate_count", "circuit_depth", "shots"],
+        "recommended_metrics": [
+            "kernel_alignment",
+            "kernel_min_eigenvalue",
+            "kernel_psd_delta",
+            "total_time",
+            "num_qubits",
+            "gate_count",
+            "circuit_depth",
+            "shots",
+        ],
         "constraints_and_limitations": [
             "Pairwise circuit scaling O(N^2); recommended for small/medium tabular datasets.",
             "Shot noise may yield non-PSD K_train; enforce_psd projects square K_train only (never K_test).",
         ],
-        "recommended_uses": ["Reusable quantum kernel estimation for clustering and supervised SVM classification."],
+        "recommended_uses": [
+            "Reusable quantum kernel estimation for clustering and supervised SVM classification."
+        ],
         "sample_code": "from qudas.algorithms import QuantumKernel\nres = QuantumKernel(feature_map='zz_feature_map', reps=2, execution_mode='exact').run(kernel_problem)",
     },
     "fmqa.hybrid": {
         "category": "hybrid_annealing",
         "supported_frameworks": ["numpy", "scipy", "dimod", "dwave-neal"],
         "supported_backends": ["simulated_annealing", "dimod_exact", "random_search"],
-        "recommended_metrics": ["problem_objective", "fm_qubo_mismatch", "blackbox_evaluations", "total_time", "num_variables", "num_reads"],
+        "recommended_metrics": [
+            "problem_objective",
+            "fm_qubo_mismatch",
+            "blackbox_evaluations",
+            "total_time",
+            "num_variables",
+            "num_reads",
+        ],
         "constraints_and_limitations": [
             "Surrogate-assisted heuristic optimizer; does not guarantee global black-box optimality.",
             "dimod_exact sampler restricted to num_variables <= 14.",
         ],
-        "recommended_uses": ["Black-box binary optimization (feature selection, discrete engineering design)."],
+        "recommended_uses": [
+            "Black-box binary optimization (feature selection, discrete engineering design)."
+        ],
         "sample_code": "from qudas.algorithms import FMQA\nres = FMQA(latent_dim=4, max_iterations=15, seed=42).run(blackbox_problem)",
     },
 }
@@ -364,24 +457,66 @@ _ALGORITHM_CATALOG_META: Dict[str, Dict[str, Any]] = {
 _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
     "maxcut.network_partition": {
         "category": "combinatorial_optimization",
-        "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing", "qaoa.qiskit"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits", "circuit_depth"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
+        "supported_algorithms": [
+            "classical.exact",
+            "annealing.dimod_exact",
+            "annealing.simulated_annealing",
+            "qaoa.qiskit",
+        ],
+        "supported_backends": [
+            "numpy_exact",
+            "dimod_exact",
+            "dwave_neal_sa",
+            "qiskit",
+            "pennylane",
+        ],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "total_time",
+            "num_qubits",
+            "circuit_depth",
+        ],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+        },
         "constraints_and_limitations": [
             "Graph partitioning over weighted undirected graphs.",
             "QAOA runs on Qiskit or PennyLane within max_qubits (default 12); business constraints use QUBO penalties in constraint_mode='constrained' and post-hoc evaluation/filtering.",
         ],
-        "recommended_uses": ["Network partitioning and multi-paradigm solver / multi-SDK QAOA benchmarking."],
+        "recommended_uses": [
+            "Network partitioning and multi-paradigm solver / multi-SDK QAOA benchmarking."
+        ],
         "sample_code": "from qudas.application import MaxCutNetworkPartitionAdapter\nout = MaxCutNetworkPartitionAdapter().execute(app_input, algorithm='qaoa.qiskit', backend='pennylane', p=2, seed=42)",
     },
     "knapsack.resource_allocation": {
         "category": "combinatorial_optimization",
-        "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing"],
-        "opt_in_algorithms": ["qaoa.qiskit (problem_scope='general_qubo', total qubits <= 12)"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
+        "supported_algorithms": [
+            "classical.exact",
+            "annealing.dimod_exact",
+            "annealing.simulated_annealing",
+        ],
+        "opt_in_algorithms": [
+            "qaoa.qiskit (problem_scope='general_qubo', total qubits <= 12)"
+        ],
+        "supported_backends": [
+            "numpy_exact",
+            "dimod_exact",
+            "dwave_neal_sa",
+            "qiskit",
+            "pennylane",
+        ],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "total_time",
+            "num_qubits",
+        ],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+        },
         "constraints_and_limitations": [
             "Integer capacity constraint encoded via slack variables in QUBO penalty or post-hoc filtering.",
             "Default supported_algorithms cover classical/annealing solvers for arbitrary small/medium capacity.",
@@ -392,24 +527,51 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
     },
     "tsp.route_optimization": {
         "category": "combinatorial_optimization",
-        "supported_algorithms": ["classical.exact", "annealing.dimod_exact", "annealing.simulated_annealing"],
-        "opt_in_algorithms": ["qaoa.qiskit (problem_scope='general_qubo', N <= 3 cities / 9 qubits)"],
-        "supported_backends": ["numpy_exact", "dimod_exact", "dwave_neal_sa", "qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "feasibility", "total_time", "num_qubits"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
+        "supported_algorithms": [
+            "classical.exact",
+            "annealing.dimod_exact",
+            "annealing.simulated_annealing",
+        ],
+        "opt_in_algorithms": [
+            "qaoa.qiskit (problem_scope='general_qubo', N <= 3 cities / 9 qubits)"
+        ],
+        "supported_backends": [
+            "numpy_exact",
+            "dimod_exact",
+            "dwave_neal_sa",
+            "qiskit",
+            "pennylane",
+        ],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "total_time",
+            "num_qubits",
+        ],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+        },
         "constraints_and_limitations": [
             "Tour constraints increase variables O(N^2); classical/annealing best suited to N <= 6 locally.",
             "Default supported_algorithms cover classical/annealing solvers (N >= 4 QAOA is unimplemented).",
             "QAOA (Qiskit/PennyLane) is opt-in only via explicit problem_scope='general_qubo' for N <= 3 (9 qubits <= 12); N >= 4 TSP is rejected cleanly.",
         ],
-        "recommended_uses": ["Routing optimization with symmetric or asymmetric distance matrices."],
+        "recommended_uses": [
+            "Routing optimization with symmetric or asymmetric distance matrices."
+        ],
         "sample_code": "from qudas.application import TSPRouteOptimizationAdapter\nout = TSPRouteOptimizationAdapter().execute(app_input, algorithm='classical.exact')",
     },
     "probability.risk_estimation": {
         "category": "probability_estimation",
         "supported_algorithms": ["qae.iterative"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["estimation_error_bound", "absolute_estimation_error", "oracle_queries", "total_time"],
+        "recommended_metrics": [
+            "estimation_error_bound",
+            "absolute_estimation_error",
+            "oracle_queries",
+            "total_time",
+        ],
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
@@ -434,7 +596,13 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
         "category": "search",
         "supported_algorithms": ["aa.grover"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["success_probability", "theoretical_success_probability", "oracle_applications", "total_time", "num_qubits"],
+        "recommended_metrics": [
+            "success_probability",
+            "theoretical_success_probability",
+            "oracle_applications",
+            "total_time",
+            "num_qubits",
+        ],
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
@@ -445,24 +613,47 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
             "Declarative oracle kinds: cnf, truth_table, linear_threshold/cardinality, parity, expression (AST; no eval/exec). BooleanOracleSpec supports CNF + structural AMO/EO constraints.",
             "Grover/BBHT candidates are re-verified classically; budget exhaustion does not prove unsatisfiability.",
         ],
-        "recommended_uses": ["Boolean feasibility / small SAT-style assignment search with optional structural CNF oracles."],
+        "recommended_uses": [
+            "Boolean feasibility / small SAT-style assignment search with optional structural CNF oracles."
+        ],
         "sample_code": "from qudas.applications import BooleanFeasibilitySearch\nout = BooleanFeasibilitySearch(num_variables=3, oracle_spec={'kind': 'cnf', 'clauses': [[1, 2], [-1, 3]]}, oracle_synthesis='reversible_cnf').solve(solution_count='unknown', max_oracle_queries=64, backend='pennylane', seed=42)",
     },
     "clustering.quantum_kernel": {
         "category": "clustering",
         "supported_algorithms": ["quantum_kernel.qiskit"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["kernel_alignment", "kernel_min_eigenvalue", "kernel_psd_delta", "total_time", "num_qubits"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["Includes classical RBF/k-means reference baseline; no assumed quantum speedup."],
-        "recommended_uses": ["Kernel spectral/agglomerative clustering on small tabular feature datasets."],
+        "recommended_metrics": [
+            "kernel_alignment",
+            "kernel_min_eigenvalue",
+            "kernel_psd_delta",
+            "total_time",
+            "num_qubits",
+        ],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+        },
+        "constraints_and_limitations": [
+            "Includes classical RBF/k-means reference baseline; no assumed quantum speedup."
+        ],
+        "recommended_uses": [
+            "Kernel spectral/agglomerative clustering on small tabular feature datasets."
+        ],
         "sample_code": "from qudas.applications import QuantumKernelClustering\nout = QuantumKernelClustering(features=..., n_clusters=2).solve(backend='pennylane')",
     },
     "classification.quantum_kernel": {
         "category": "classification",
         "supported_algorithms": ["quantum_kernel.qiskit"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["classification_accuracy", "classification_f1", "kernel_alignment", "kernel_min_eigenvalue", "kernel_psd_delta", "total_time", "num_qubits"],
+        "recommended_metrics": [
+            "classification_accuracy",
+            "classification_f1",
+            "kernel_alignment",
+            "kernel_min_eigenvalue",
+            "kernel_psd_delta",
+            "total_time",
+            "num_qubits",
+        ],
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
@@ -472,51 +663,89 @@ _APPLICATION_CATALOG_META: Dict[str, Dict[str, Any]] = {
             "Decision scores are uncalibrated margins unless probability=True (Platt CV calibration).",
             "PSD projection applies strictly to square K_train, never K_test.",
         ],
-        "recommended_uses": ["Supervised tabular binary/multi-class classification comparing Qiskit, PennyLane, and RBF SVM."],
+        "recommended_uses": [
+            "Supervised tabular binary/multi-class classification comparing Qiskit, PennyLane, and RBF SVM."
+        ],
         "sample_code": "from qudas.applications import QuantumKernelClassification\nout = QuantumKernelClassification(X_train, y_train, X_test, y_test=y_test).solve(backend='qiskit')",
     },
     "vqe.ground_state": {
         "category": "variational_eigenvalue",
         "supported_algorithms": ["vqe.qiskit"],
         "supported_backends": ["qiskit", "pennylane"],
-        "recommended_metrics": ["problem_objective", "vqe_exact_gap", "total_time", "num_qubits"],
-        "persistence": {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
-        "constraints_and_limitations": ["Small Pauli Hamiltonians; exact classical diagonalization reference for small qubits."],
-        "recommended_uses": ["Variational ground-state estimation across Qiskit and PennyLane."],
+        "recommended_metrics": [
+            "problem_objective",
+            "vqe_exact_gap",
+            "total_time",
+            "num_qubits",
+        ],
+        "persistence": {
+            "supports_pipeline_json": True,
+            "supports_trained_state_persistence": False,
+        },
+        "constraints_and_limitations": [
+            "Small Pauli Hamiltonians; exact classical diagonalization reference for small qubits."
+        ],
+        "recommended_uses": [
+            "Variational ground-state estimation across Qiskit and PennyLane."
+        ],
         "sample_code": "from qudas.applications import VQEGroundState\nout = VQEGroundState(pauli_terms={'Z': 0.5, 'X': 0.5}).solve(backend='pennylane')",
     },
     "fmqa.feature_selection": {
         "category": "feature_selection",
         "supported_algorithms": ["fmqa.hybrid"],
         "supported_backends": ["simulated_annealing", "dimod_exact", "random_search"],
-        "recommended_metrics": ["problem_objective", "feasibility", "fm_qubo_mismatch", "blackbox_evaluations", "total_time", "num_variables"],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "fm_qubo_mismatch",
+            "blackbox_evaluations",
+            "total_time",
+            "num_variables",
+        ],
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
             "notes": "Supports declarative evaluator_spec and registered evaluator_id; runtime Python callables refused for JSON save.",
         },
-        "constraints_and_limitations": ["Heuristic black-box surrogate search; exact brute-force baseline included for <=12 features."],
-        "recommended_uses": ["Feature subset selection under cardinality and domain constraints."],
+        "constraints_and_limitations": [
+            "Heuristic black-box surrogate search; exact brute-force baseline included for <=12 features."
+        ],
+        "recommended_uses": [
+            "Feature subset selection under cardinality and domain constraints."
+        ],
         "sample_code": "from qudas.applications import FeatureSelection\nout = FeatureSelection(features=X, targets=y, constraints={'max_features': 3}).solve(seed=42)",
     },
     "fmqa.design_optimization": {
         "category": "design_optimization",
         "supported_algorithms": ["fmqa.hybrid"],
         "supported_backends": ["simulated_annealing", "dimod_exact", "random_search"],
-        "recommended_metrics": ["problem_objective", "feasibility", "fm_qubo_mismatch", "blackbox_evaluations", "total_time", "num_variables"],
+        "recommended_metrics": [
+            "problem_objective",
+            "feasibility",
+            "fm_qubo_mismatch",
+            "blackbox_evaluations",
+            "total_time",
+            "num_variables",
+        ],
         "persistence": {
             "supports_pipeline_json": True,
             "supports_trained_state_persistence": False,
             "notes": "Supports declarative evaluator_spec and registered evaluator_id; runtime Python callables refused for JSON save.",
         },
-        "constraints_and_limitations": ["Heuristic surrogate optimizer; linear/implication/mutual-exclusion constraints enforced via penalty + report."],
-        "recommended_uses": ["Binary discrete design configuration under business and engineering constraints."],
+        "constraints_and_limitations": [
+            "Heuristic surrogate optimizer; linear/implication/mutual-exclusion constraints enforced via penalty + report."
+        ],
+        "recommended_uses": [
+            "Binary discrete design configuration under business and engineering constraints."
+        ],
         "sample_code": "from qudas.applications import BinaryDesignOptimization\nout = BinaryDesignOptimization(variables=['a','b','c'], evaluator_spec={'kind':'quadratic_binary','linear':[-1,2,-1]}).solve(seed=42)",
     },
 }
 
 
-def _extract_typed_parameters(cls: Any, default_params: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+def _extract_typed_parameters(
+    cls: Any, default_params: Dict[str, Any]
+) -> Dict[str, Dict[str, Any]]:
     import inspect
 
     out: Dict[str, Dict[str, Any]] = {}
@@ -529,12 +758,16 @@ def _extract_typed_parameters(cls: Any, default_params: Dict[str, Any]) -> Dict[
             ann_str = (
                 "Any"
                 if ann is inspect.Parameter.empty
-                else (ann if isinstance(ann, str) else getattr(ann, "__name__", str(ann)))
+                else (
+                    ann if isinstance(ann, str) else getattr(ann, "__name__", str(ann))
+                )
             )
             default_val = (
                 default_params.get(pname)
                 if pname in default_params
-                else (None if param.default is inspect.Parameter.empty else param.default)
+                else (
+                    None if param.default is inspect.Parameter.empty else param.default
+                )
             )
             out[pname] = {
                 "type": str(ann_str),
@@ -636,7 +869,10 @@ def catalog() -> Dict[str, Any]:
     """
     from qudas.algorithm.runners import has_runner
     from qudas.algorithms import ALGORITHM_CLASS_REGISTRY
-    from qudas.application import APPLICATION_ADAPTER_REGISTRY, list_application_adapters
+    from qudas.application import (
+        APPLICATION_ADAPTER_REGISTRY,
+        list_application_adapters,
+    )
     from qudas.metrics.registry import list_metrics
 
     alg_entries: List[Dict[str, Any]] = []
@@ -654,13 +890,23 @@ def catalog() -> Dict[str, Any]:
                 "class_name": cls.__name__,
                 "name": cls.name or cls.__name__,
                 "version": cls.version,
-                "category": meta.get("category", getattr(cls, "category", "optimization")),
+                "category": meta.get(
+                    "category", getattr(cls, "category", "optimization")
+                ),
                 "description": cls.description,
                 "compatible_problems": list(cls.compatible_problems),
-                "conditional_problems": list(getattr(cls, "conditional_problems", ()) or ()),
-                "support_conditions": dict(getattr(cls, "support_conditions", {}) or {}),
-                "supported_frameworks": list(meta.get("supported_frameworks", cls.backend_requirements)),
-                "supported_backends": list(meta.get("supported_backends", cls.backend_requirements)),
+                "conditional_problems": list(
+                    getattr(cls, "conditional_problems", ()) or ()
+                ),
+                "support_conditions": dict(
+                    getattr(cls, "support_conditions", {}) or {}
+                ),
+                "supported_frameworks": list(
+                    meta.get("supported_frameworks", cls.backend_requirements)
+                ),
+                "supported_backends": list(
+                    meta.get("supported_backends", cls.backend_requirements)
+                ),
                 "backend_requirements": list(cls.backend_requirements),
                 # 既定 backend 向け（後方互換）。backend 別は required_dependencies_by_backend。
                 "required_dependencies": list(cls.required_dependencies),
@@ -671,31 +917,43 @@ def catalog() -> Dict[str, Any]:
                     ).items()
                 },
                 "default_parameters": dict(spec.parameters),
-                "typed_parameters": _extract_typed_parameters(cls, dict(spec.parameters)),
+                "typed_parameters": _extract_typed_parameters(
+                    cls, dict(spec.parameters)
+                ),
                 "io_contract": {
-                    "input": {
-                        "layer": io_c.input_contract.layer.value,
-                        "data_kind": io_c.input_contract.data_kind,
-                        "schema_version": io_c.input_contract.schema_version,
-                    }
-                    if io_c is not None and io_c.input_contract is not None
-                    else None,
-                    "output": {
-                        "layer": io_c.output_contract.layer.value,
-                        "data_kind": io_c.output_contract.data_kind,
-                        "schema_version": io_c.output_contract.schema_version,
-                    }
-                    if io_c is not None and io_c.output_contract is not None
-                    else None,
+                    "input": (
+                        {
+                            "layer": io_c.input_contract.layer.value,
+                            "data_kind": io_c.input_contract.data_kind,
+                            "schema_version": io_c.input_contract.schema_version,
+                        }
+                        if io_c is not None and io_c.input_contract is not None
+                        else None
+                    ),
+                    "output": (
+                        {
+                            "layer": io_c.output_contract.layer.value,
+                            "data_kind": io_c.output_contract.data_kind,
+                            "schema_version": io_c.output_contract.schema_version,
+                        }
+                        if io_c is not None and io_c.output_contract is not None
+                        else None
+                    ),
                 },
-                "available_metrics": list(meta.get("recommended_metrics", ["total_time"])),
-                "recommended_metrics": list(meta.get("recommended_metrics", ["total_time"])),
+                "available_metrics": list(
+                    meta.get("recommended_metrics", ["total_time"])
+                ),
+                "recommended_metrics": list(
+                    meta.get("recommended_metrics", ["total_time"])
+                ),
                 "persistence": {
                     "supports_algorithm_package_json": True,
                     "supports_pipeline_json": True,
                     "stores_trained_runtime_state": False,
                 },
-                "constraints_and_limitations": list(meta.get("constraints_and_limitations", [])),
+                "constraints_and_limitations": list(
+                    meta.get("constraints_and_limitations", [])
+                ),
                 "recommended_uses": list(meta.get("recommended_uses", [])),
                 "implementation_status": "implemented",
                 "sample_code": meta.get("sample_code", ""),
@@ -712,11 +970,20 @@ def catalog() -> Dict[str, Any]:
                 "adapter_id": app_id,
                 "class_name": cls.__name__,
                 "name": app_id,
-                "category": meta.get("category", getattr(cls, "category", "optimization")),
+                "category": meta.get(
+                    "category", getattr(cls, "category", "optimization")
+                ),
                 "problem_id": getattr(cls, "problem_id", ""),
                 "schema_version": getattr(cls, "schema_version", "1.0.0"),
-                "default_algorithm": getattr(cls, "default_algorithm", "classical.exact"),
-                "supported_algorithms": list(meta.get("supported_algorithms", [getattr(cls, "default_algorithm", "classical.exact")])),
+                "default_algorithm": getattr(
+                    cls, "default_algorithm", "classical.exact"
+                ),
+                "supported_algorithms": list(
+                    meta.get(
+                        "supported_algorithms",
+                        [getattr(cls, "default_algorithm", "classical.exact")],
+                    )
+                ),
                 "opt_in_algorithms": list(meta.get("opt_in_algorithms", [])),
                 "supported_backends": list(meta.get("supported_backends", [])),
                 "io_schema": {
@@ -740,15 +1007,24 @@ def catalog() -> Dict[str, Any]:
                         "schema_version": inst.output_contract.schema_version,
                     },
                 },
-                "available_metrics": list(meta.get("recommended_metrics", ["total_time"])),
-                "recommended_metrics": list(meta.get("recommended_metrics", ["total_time"])),
+                "available_metrics": list(
+                    meta.get("recommended_metrics", ["total_time"])
+                ),
+                "recommended_metrics": list(
+                    meta.get("recommended_metrics", ["total_time"])
+                ),
                 "persistence": dict(
                     meta.get(
                         "persistence",
-                        {"supports_pipeline_json": True, "supports_trained_state_persistence": False},
+                        {
+                            "supports_pipeline_json": True,
+                            "supports_trained_state_persistence": False,
+                        },
                     )
                 ),
-                "constraints_and_limitations": list(meta.get("constraints_and_limitations", [])),
+                "constraints_and_limitations": list(
+                    meta.get("constraints_and_limitations", [])
+                ),
                 "recommended_uses": list(meta.get("recommended_uses", [])),
                 "implementation_status": "implemented",
                 "sample_code": meta.get("sample_code", ""),
@@ -770,8 +1046,16 @@ def catalog() -> Dict[str, Any]:
         "implementation_status_summary": {
             "implemented_algorithms": len(alg_entries),
             "implemented_applications": len(app_entries),
-            "partial_items": [e["id"] for e in _PARTIAL_OR_UNIMPLEMENTED_CATALOG if e["implementation_status"] == "partial"],
-            "unimplemented_items": [e["id"] for e in _PARTIAL_OR_UNIMPLEMENTED_CATALOG if e["implementation_status"] == "unimplemented"],
+            "partial_items": [
+                e["id"]
+                for e in _PARTIAL_OR_UNIMPLEMENTED_CATALOG
+                if e["implementation_status"] == "partial"
+            ],
+            "unimplemented_items": [
+                e["id"]
+                for e in _PARTIAL_OR_UNIMPLEMENTED_CATALOG
+                if e["implementation_status"] == "unimplemented"
+            ],
         },
     }
 

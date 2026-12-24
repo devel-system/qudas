@@ -26,7 +26,6 @@ from qudas.core.contract import (
 from qudas.problem.base import OptimizationProblem, QdProblem
 from qudas.result.common import QdExperimentResult
 
-
 COMMON_EVALUATION_REQUIRED: Tuple[str, ...] = (
     "algorithm",
     "backend",
@@ -75,9 +74,7 @@ def register_application_adapter(
 
     def _register(cls: Type["ApplicationAdapter"], aid: Optional[str] = None):
         if not issubclass(cls, ApplicationAdapter):
-            raise TypeError(
-                f"Expected ApplicationAdapter subclass, got {cls.__name__}"
-            )
+            raise TypeError(f"Expected ApplicationAdapter subclass, got {cls.__name__}")
         resolved_id = aid or getattr(cls, "adapter_id", None)
         if not resolved_id or not isinstance(resolved_id, str):
             raise ValueError(
@@ -95,6 +92,7 @@ def register_application_adapter(
         return cls
 
     if isinstance(adapter_cls_or_id, str):
+
         def deco(cls: Type["ApplicationAdapter"]) -> Type["ApplicationAdapter"]:
             return _register(cls, adapter_cls_or_id)
 
@@ -123,9 +121,9 @@ def list_application_adapters() -> List[Dict[str, Any]]:
                 "adapter_id": aid,
                 "problem_id": getattr(cls, "problem_id", ""),
                 "schema_version": getattr(cls, "schema_version", "1.0.0"),
-                "description": (cls.__doc__ or "").strip().splitlines()[0]
-                if cls.__doc__
-                else "",
+                "description": (
+                    (cls.__doc__ or "").strip().splitlines()[0] if cls.__doc__ else ""
+                ),
             }
         )
     return items
@@ -139,7 +137,12 @@ class ApplicationAdapter(ABC):
     schema_version: str = "1.0.0"
     category: str = "optimization"
     problem_data_kind: str = "optimization_problem"
-    required_problem_attrs: Tuple[str, ...] = ("evaluate", "to_model", "decode", "reevaluate")
+    required_problem_attrs: Tuple[str, ...] = (
+        "evaluate",
+        "to_model",
+        "decode",
+        "reevaluate",
+    )
     default_algorithm: str = "classical.exact"
 
     @property
@@ -336,9 +339,7 @@ class ApplicationAdapter(ABC):
                 )
             problem = self.to_problem(app_input)
         app_output = self._build_output(result, problem, app_input=app_input)
-        self.assert_valid_output(
-            app_output, app_input=app_input, problem=problem
-        )
+        self.assert_valid_output(app_output, app_input=app_input, problem=problem)
         return app_output
 
     def get_adapter_parameters(self) -> Dict[str, Any]:
@@ -470,7 +471,9 @@ class ApplicationAdapter(ABC):
                 backend_val = getattr(alg_inst, "backend", None)
                 max_q_val = getattr(alg_inst, "max_qubits", None)
             else:
-                alg_in_contract = make_problem_input_contract(spec.compatible_problems or ["*"])
+                alg_in_contract = make_problem_input_contract(
+                    spec.compatible_problems or ["*"]
+                )
                 req_deps_seq = spec.required_dependencies
                 compat_probs = spec.compatible_problems
                 backend_val = None

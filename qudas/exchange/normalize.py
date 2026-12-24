@@ -93,7 +93,11 @@ def normalize_framework_output(
             make_gate_output_contract(bit_order=eff_bit_order).assert_valid(
                 framework_output, context="framework:gate_output"
             )
-            if bit_order is not None and block_res.get("bit_order") and block_res["bit_order"] != bit_order:
+            if (
+                bit_order is not None
+                and block_res.get("bit_order")
+                and block_res["bit_order"] != bit_order
+            ):
                 raise ContractViolationError(
                     f"[framework:gate_output] Bit order mismatch: expected {bit_order!r}, "
                     f"got {block_res['bit_order']!r}",
@@ -109,8 +113,12 @@ def normalize_framework_output(
         if shots is None and counts:
             shots = int(sum(counts.values()))
 
-        var_list = list(variables) if variables is not None else (
-            list(getattr(problem, "variables", [])) if problem is not None else []
+        var_list = (
+            list(variables)
+            if variables is not None
+            else (
+                list(getattr(problem, "variables", [])) if problem is not None else []
+            )
         )
         raw_sol = block_res.get("solution")
         if raw_sol is None and counts:
@@ -173,7 +181,11 @@ def normalize_framework_output(
                 shots=int(shots) if shots is not None else None,
                 num_variables=len(var_list) if var_list else n_qubits,
             ),
-            sense=getattr(problem, "sense", "maximize") if problem is not None else "maximize",
+            sense=(
+                getattr(problem, "sense", "maximize")
+                if problem is not None
+                else "maximize"
+            ),
             raw={"gate_output": _json_safe(framework_output.to_dict())},
             provenance=prov,
         )
@@ -200,10 +212,14 @@ def normalize_framework_output(
         if num_reads is None and isinstance(block_res.get("energies"), list):
             num_reads = len(block_res["energies"])
 
-        var_list = list(variables) if variables is not None else (
-            list(getattr(problem, "variables", []))
-            if problem is not None
-            else sorted(str(k) for k in raw_sol)
+        var_list = (
+            list(variables)
+            if variables is not None
+            else (
+                list(getattr(problem, "variables", []))
+                if problem is not None
+                else sorted(str(k) for k in raw_sol)
+            )
         )
         reeval = problem.reevaluate(raw_sol) if problem is not None else None
         final_sol = _json_safe(reeval["solution"] if reeval else raw_sol)
@@ -217,9 +233,9 @@ def normalize_framework_output(
         prov = {
             "bit_order": str(block_res.get("bit_order") or "variable_keyed"),
             "variable_order": var_list,
-            "constant_offset": float(getattr(problem, "constant", 0.0))
-            if problem is not None
-            else 0.0,
+            "constant_offset": (
+                float(getattr(problem, "constant", 0.0)) if problem is not None else 0.0
+            ),
             "framework_type": "annealing",
             "block_label": lbl,
         }
@@ -245,7 +261,11 @@ def normalize_framework_output(
                 num_variables=len(var_list),
                 shots=int(num_reads) if num_reads is not None else None,
             ),
-            sense=getattr(problem, "sense", "minimize") if problem is not None else "minimize",
+            sense=(
+                getattr(problem, "sense", "minimize")
+                if problem is not None
+                else "minimize"
+            ),
             raw={"annealing_output": _json_safe(framework_output.to_dict())},
             provenance=prov,
         )

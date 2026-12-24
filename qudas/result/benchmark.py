@@ -153,9 +153,13 @@ class QdBenchmarkResult:
                 raise ValueError(
                     f"Cannot aggregate scaling across different problem_ids: {sorted(pids)}"
                 )
-            senses = {c.sense for c in self.comparisons if c.sense and c.sense != "mixed"}
+            senses = {
+                c.sense for c in self.comparisons if c.sense and c.sense != "mixed"
+            }
             if len(senses) > 1 or any(c.sense == "mixed" for c in self.comparisons):
-                raise ValueError("Cannot aggregate scaling across mixed optimization senses")
+                raise ValueError(
+                    "Cannot aggregate scaling across mixed optimization senses"
+                )
 
         points_by_alg: Dict[str, List[Dict[str, Any]]] = {}
         size_reports: List[Dict[str, Any]] = []
@@ -189,7 +193,8 @@ class QdBenchmarkResult:
                 {
                     str(r.provenance.get("problem_fingerprint"))
                     for r in comp.results
-                    if isinstance(r.provenance, dict) and r.provenance.get("problem_fingerprint")
+                    if isinstance(r.provenance, dict)
+                    and r.provenance.get("problem_fingerprint")
                 }
             )
             fp_val = fps[0] if len(fps) == 1 else None
@@ -207,7 +212,10 @@ class QdBenchmarkResult:
                     if cm is not None:
                         all_constraint_modes.add(bool(cm))
                     env = r.provenance.get("environment")
-                    if isinstance(env, dict) and any(env.get(k) for k in ("python_version", "qudas_version", "platform")):
+                    if isinstance(env, dict) and any(
+                        env.get(k)
+                        for k in ("python_version", "qudas_version", "platform")
+                    ):
                         all_env_sigs.add(
                             (
                                 str(env.get("python_version") or ""),
@@ -226,7 +234,9 @@ class QdBenchmarkResult:
                 g_time = time_sum["groups"].get(alg_key, {})
                 g_qpu = qpu_sum["groups"].get(alg_key, {})
                 alg_runs = [
-                    r for r in comp.results if (r.algorithm or "unknown") == alg_key and r.status == "ok"
+                    r
+                    for r in comp.results
+                    if (r.algorithm or "unknown") == alg_key and r.status == "ok"
                 ]
 
                 paradigms = g_obj.get("paradigms") or []
@@ -237,17 +247,27 @@ class QdBenchmarkResult:
                     depths = [_m_circuit_depth.extract(r) for r in alg_runs]
                     shots_v = [_m_shots.extract(r) for r in alg_runs]
                     gate_res = {
-                        "num_qubits_mean": _mean_or_none([float(x) for x in qubits if x is not None]),
-                        "gate_count_mean": _mean_or_none([float(x) for x in gates if x is not None]),
-                        "circuit_depth_mean": _mean_or_none([float(x) for x in depths if x is not None]),
-                        "shots_mean": _mean_or_none([float(x) for x in shots_v if x is not None]),
+                        "num_qubits_mean": _mean_or_none(
+                            [float(x) for x in qubits if x is not None]
+                        ),
+                        "gate_count_mean": _mean_or_none(
+                            [float(x) for x in gates if x is not None]
+                        ),
+                        "circuit_depth_mean": _mean_or_none(
+                            [float(x) for x in depths if x is not None]
+                        ),
+                        "shots_mean": _mean_or_none(
+                            [float(x) for x in shots_v if x is not None]
+                        ),
                     }
 
                 ann_res = None
                 if "annealing" in paradigms:
                     reads = [_m_num_reads.extract(r) for r in alg_runs]
                     ann_res = {
-                        "num_reads_mean": _mean_or_none([float(x) for x in reads if x is not None]),
+                        "num_reads_mean": _mean_or_none(
+                            [float(x) for x in reads if x is not None]
+                        ),
                     }
 
                 alg_point = {
@@ -390,7 +410,9 @@ def run_benchmark(
         results: List[QdExperimentResult] = []
         for alg in algorithms:
             trial_seeds = (
-                [seeds[0]] if (exact_single_trial and _is_deterministic_exact(alg)) else list(seeds)
+                [seeds[0]]
+                if (exact_single_trial and _is_deterministic_exact(alg))
+                else list(seeds)
             )
             for s in trial_seeds:
                 run_params = dict(common_params)
@@ -402,9 +424,14 @@ def run_benchmark(
                         res.random_seed = int(s)
                     results.append(res)
                 except Exception as exc:  # noqa: BLE001
-                    from qudas.model.provenance import collect_execution_environment, sanitize_parameters
+                    from qudas.model.provenance import (
+                        collect_execution_environment,
+                        sanitize_parameters,
+                    )
 
-                    alg_id = alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
+                    alg_id = (
+                        alg.algorithm_id if isinstance(alg, QdAlgorithm) else str(alg)
+                    )
                     results.append(
                         QdExperimentResult(
                             status="error",

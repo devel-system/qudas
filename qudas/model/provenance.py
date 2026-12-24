@@ -164,7 +164,9 @@ def collect_execution_environment(
     }
 
 
-def _close_values(a: Optional[float], b: Optional[float], *, atol: float, rtol: float) -> bool:
+def _close_values(
+    a: Optional[float], b: Optional[float], *, atol: float, rtol: float
+) -> bool:
     if a is None and b is None:
         return True
     if a is None or b is None:
@@ -202,13 +204,19 @@ def _solutions_close(sol_a: Any, sol_b: Any, *, atol: float, rtol: float) -> boo
     if isinstance(sol_a, dict) and isinstance(sol_b, dict):
         if set(sol_a.keys()) != set(sol_b.keys()):
             return False
-        return all(_solutions_close(sol_a[k], sol_b[k], atol=atol, rtol=rtol) for k in sol_a)
+        return all(
+            _solutions_close(sol_a[k], sol_b[k], atol=atol, rtol=rtol) for k in sol_a
+        )
     if isinstance(sol_a, list) and isinstance(sol_b, list):
         if len(sol_a) != len(sol_b):
             return False
-        return all(_solutions_close(x, y, atol=atol, rtol=rtol) for x, y in zip(sol_a, sol_b))
-    if isinstance(sol_a, (int, float)) and isinstance(sol_b, (int, float)) and not (
-        isinstance(sol_a, bool) or isinstance(sol_b, bool)
+        return all(
+            _solutions_close(x, y, atol=atol, rtol=rtol) for x, y in zip(sol_a, sol_b)
+        )
+    if (
+        isinstance(sol_a, (int, float))
+        and isinstance(sol_b, (int, float))
+        and not (isinstance(sol_a, bool) or isinstance(sol_b, bool))
     ):
         return math.isclose(float(sol_a), float(sol_b), rel_tol=rtol, abs_tol=atol)
     return sol_a == sol_b
@@ -242,27 +250,45 @@ def verify_result_reproducibility(
     cand_pid = cand_prov.get("problem_id")
 
     condition_checks: Dict[str, Any] = {
-        "algorithm_match": getattr(reference, "algorithm", None) == getattr(candidate, "algorithm", None),
-        "backend_match": getattr(reference, "backend", None) == getattr(candidate, "backend", None),
-        "problem_id_match": (ref_pid == cand_pid) if (ref_pid is not None and cand_pid is not None) else None,
+        "algorithm_match": getattr(reference, "algorithm", None)
+        == getattr(candidate, "algorithm", None),
+        "backend_match": getattr(reference, "backend", None)
+        == getattr(candidate, "backend", None),
+        "problem_id_match": (
+            (ref_pid == cand_pid)
+            if (ref_pid is not None and cand_pid is not None)
+            else None
+        ),
         "problem_fingerprint_match": (
-            (ref_fp == cand_fp) if (ref_fp is not None and cand_fp is not None) else None
+            (ref_fp == cand_fp)
+            if (ref_fp is not None and cand_fp is not None)
+            else None
         ),
         "seed_match": (
-            getattr(reference, "random_seed", None) == getattr(candidate, "random_seed", None)
-            if (getattr(reference, "random_seed", None) is not None or getattr(candidate, "random_seed", None) is not None)
+            getattr(reference, "random_seed", None)
+            == getattr(candidate, "random_seed", None)
+            if (
+                getattr(reference, "random_seed", None) is not None
+                or getattr(candidate, "random_seed", None) is not None
+            )
             else None
         ),
         "shots_match": (
             reference.resources.shots == candidate.resources.shots
-            if (reference.resources.shots is not None or candidate.resources.shots is not None)
+            if (
+                reference.resources.shots is not None
+                or candidate.resources.shots is not None
+            )
             else None
         ),
         "qudas_version_ref": (ref_prov.get("environment") or {}).get("qudas_version"),
         "qudas_version_cand": (cand_prov.get("environment") or {}).get("qudas_version"),
     }
 
-    if getattr(reference, "status", "ok") != "ok" or getattr(candidate, "status", "ok") != "ok":
+    if (
+        getattr(reference, "status", "ok") != "ok"
+        or getattr(candidate, "status", "ok") != "ok"
+    ):
         return {
             "reproducibility": ReproducibilityStatus.UNREPRODUCIBLE.value,
             "reproduced": False,
@@ -302,7 +328,9 @@ def verify_result_reproducibility(
     )
     feas_match = reference.feasibility == candidate.feasibility
     sol_exact = _solutions_equal(reference.solution, candidate.solution)
-    sol_close = _solutions_close(reference.solution, candidate.solution, atol=atol, rtol=rtol)
+    sol_close = _solutions_close(
+        reference.solution, candidate.solution, atol=atol, rtol=rtol
+    )
 
     differences = {
         "solution_exact": sol_exact,
@@ -311,7 +339,10 @@ def verify_result_reproducibility(
         "objective_close": obj_close,
         "objective_diff": (
             abs(float(reference.problem_objective) - float(candidate.problem_objective))
-            if (reference.problem_objective is not None and candidate.problem_objective is not None)
+            if (
+                reference.problem_objective is not None
+                and candidate.problem_objective is not None
+            )
             else None
         ),
         "energy_exact": eng_exact,

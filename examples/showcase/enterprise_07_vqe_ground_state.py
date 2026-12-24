@@ -30,7 +30,14 @@ def main() -> None:
     for label, alg in [
         (
             "vqe_exact_powell",
-            VQE(ansatz="two_local", reps=2, optimizer="powell", expectation_mode="exact", max_iter=80, seed=7),
+            VQE(
+                ansatz="two_local",
+                reps=2,
+                optimizer="powell",
+                expectation_mode="exact",
+                max_iter=80,
+                seed=7,
+            ),
         ),
         (
             "vqe_shots_cobyla",
@@ -51,7 +58,9 @@ def main() -> None:
             f"  VQE energy   : {out['estimated_ground_energy']:.6f} "
             f"(exact={out['exact_ground_energy']:.6f}, gap={out['gap_to_exact']:+.6f})"
         )
-        print(f"  Global opt?  : {out['global_optimality_guaranteed']} (variational heuristic)")
+        print(
+            f"  Global opt?  : {out['global_optimality_guaranteed']} (variational heuristic)"
+        )
         print(
             f"  Evaluations  : {len(out['convergence_history'])}, "
             f"depth={out['evaluation']['resources']['circuit_depth']}, "

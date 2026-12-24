@@ -11,7 +11,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_APP_INPUT, SEED, SHOTS, QAOA_OPT_STEPS, QAOA_P  # noqa: E402
+from problem_data import (
+    MAXCUT_APP_INPUT,
+    SEED,
+    SHOTS,
+    QAOA_OPT_STEPS,
+    QAOA_P,
+)  # noqa: E402
 
 from qudas.algorithms import ClassicalExact, DimodExact, QAOA
 from qudas.api import compare_experiments, solve
@@ -36,7 +42,9 @@ def main() -> None:
     print("dimod cut:", dimod_out["cut_value"])
 
     # QAOA（近似 Algorithm — Exact とは別物）
-    qaoa = QAOA(p=QAOA_P, shots=SHOTS, opt_steps=QAOA_OPT_STEPS, seed=SEED, backend="qiskit")
+    qaoa = QAOA(
+        p=QAOA_P, shots=SHOTS, opt_steps=QAOA_OPT_STEPS, seed=SEED, backend="qiskit"
+    )
     qaoa_out = adapter.execute(app_input, qaoa)
     print("qaoa cut:", qaoa_out["cut_value"], "note=approximate_algorithm")
 

@@ -116,7 +116,9 @@ class GroverSearchProblem(QdProblem):
             raw_budget = self.metadata.get("resource_budget")
             resource_budget = dict(raw_budget) if isinstance(raw_budget, dict) else None
         self.synthesis_strategy: str = (
-            str(synthesis_strategy).strip().lower() if synthesis_strategy else "standard"
+            str(synthesis_strategy).strip().lower()
+            if synthesis_strategy
+            else "standard"
         )
         self.resource_budget: Optional[Dict[str, Any]] = (
             dict(resource_budget) if isinstance(resource_budget, dict) else None
@@ -161,7 +163,10 @@ class GroverSearchProblem(QdProblem):
     def num_marked(self) -> int:
         if self._marked_count_override is not None:
             return int(self._marked_count_override)
-        if self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF and not self.marked_states:
+        if (
+            self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF
+            and not self.marked_states
+        ):
             if self.metadata.get("marked_count_known") is True:
                 return 0
             # 未知 M: 最適反復計算には使わない。互換のため 0 を返し marked_count_known=False
@@ -190,7 +195,10 @@ class GroverSearchProblem(QdProblem):
     @property
     def marked_fraction(self) -> float:
         """a = M / N = sin^2(theta)。M 未知のときは 0.0（theta=0）を返し、known-M 経路では使わない。"""
-        if not self.marked_count_known and self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF:
+        if (
+            not self.marked_count_known
+            and self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF
+        ):
             return 0.0
         return float(self.num_marked) / float(self.num_states)
 
@@ -253,7 +261,9 @@ class GroverSearchProblem(QdProblem):
             if self.boolean_oracle_spec is None:
                 errors.append("reversible_cnf synthesis requires boolean_oracle_spec")
             else:
-                spec_errs = list(getattr(self.boolean_oracle_spec, "validate", lambda: [])())
+                spec_errs = list(
+                    getattr(self.boolean_oracle_spec, "validate", lambda: [])()
+                )
                 errors.extend(spec_errs)
                 if int(getattr(self.boolean_oracle_spec, "num_variables", -1)) != n:
                     errors.append(
@@ -268,7 +278,9 @@ class GroverSearchProblem(QdProblem):
                 continue
             s = int(s)
             if s < 0 or s >= (1 << n):
-                errors.append(f"marked_states[{idx}]={s} out of range [0, {(1 << n) - 1}]")
+                errors.append(
+                    f"marked_states[{idx}]={s} out of range [0, {(1 << n) - 1}]"
+                )
             if s in seen:
                 errors.append(f"Duplicate state {s} in marked_states")
             seen.add(s)
@@ -348,7 +360,9 @@ class GroverSearchProblem(QdProblem):
         """A = (oracle) · H^{⊗n} を Qiskit ``QuantumCircuit`` として構築する。"""
         self._assert_valid()
         if self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF:
-            from qudas.application.reversible_oracle import synthesize_reversible_cnf_qiskit
+            from qudas.application.reversible_oracle import (
+                synthesize_reversible_cnf_qiskit,
+            )
 
             syn = synthesize_reversible_cnf_qiskit(
                 self.boolean_oracle_spec,
@@ -389,7 +403,9 @@ class GroverSearchProblem(QdProblem):
                 ),
                 extra={
                     "ancilla_qubits": syn.num_ancilla,
-                    "multi_controlled_gate_count": res.get("multi_controlled_gate_count"),
+                    "multi_controlled_gate_count": res.get(
+                        "multi_controlled_gate_count"
+                    ),
                     "oracle_build_time_s": syn.build_time_s,
                     "classical_enumerations_during_synthesis": 0,
                     "num_clauses": res.get("num_clauses"),
@@ -397,7 +413,9 @@ class GroverSearchProblem(QdProblem):
                     "synthesis_strategy": syn.synthesis_strategy,
                     "oracle_logical_gate_count": res.get("oracle_logical_gate_count"),
                     "oracle_logical_depth": res.get("oracle_logical_depth"),
-                    "oracle_decomposed_gate_count": res.get("oracle_decomposed_gate_count"),
+                    "oracle_decomposed_gate_count": res.get(
+                        "oracle_decomposed_gate_count"
+                    ),
                     "oracle_decomposed_depth": res.get("oracle_decomposed_depth"),
                     "decomposed_1q_gate_count": res.get("decomposed_1q_gate_count"),
                     "decomposed_2q_gate_count": res.get("decomposed_2q_gate_count"),
@@ -444,7 +462,9 @@ class GroverSearchProblem(QdProblem):
         )
         return a_qc, cost
 
-    def build_state_preparation_ir(self, *, backend: str = "qiskit") -> Tuple[Any, Dict[str, Any]]:
+    def build_state_preparation_ir(
+        self, *, backend: str = "qiskit"
+    ) -> Tuple[Any, Dict[str, Any]]:
         """A を SDK 非依存の ``QdAlgorithmIR`` として構築する（PennyLane は Qiskit を経由しない）。"""
         from qudas.gate.ir import QdAlgorithmIR, QdGateIR
 
@@ -460,7 +480,9 @@ class GroverSearchProblem(QdProblem):
         self._assert_valid()
 
         if self.oracle_synthesis == ORACLE_SYNTHESIS_REVERSIBLE_CNF:
-            from qudas.application.reversible_oracle import synthesize_reversible_cnf_pennylane
+            from qudas.application.reversible_oracle import (
+                synthesize_reversible_cnf_pennylane,
+            )
 
             syn = synthesize_reversible_cnf_pennylane(
                 self.boolean_oracle_spec,
@@ -499,14 +521,18 @@ class GroverSearchProblem(QdProblem):
                 ),
                 extra={
                     "ancilla_qubits": syn.num_ancilla,
-                    "multi_controlled_gate_count": res.get("multi_controlled_gate_count"),
+                    "multi_controlled_gate_count": res.get(
+                        "multi_controlled_gate_count"
+                    ),
                     "oracle_build_time_s": syn.build_time_s,
                     "classical_enumerations_during_synthesis": 0,
                     "num_clauses": res.get("num_clauses"),
                     "num_literals": res.get("num_literals"),
                     "synthesis_strategy": syn.synthesis_strategy,
                     "oracle_logical_gate_count": res.get("oracle_logical_gate_count"),
-                    "oracle_decomposed_gate_count": res.get("oracle_decomposed_gate_count"),
+                    "oracle_decomposed_gate_count": res.get(
+                        "oracle_decomposed_gate_count"
+                    ),
                     "oracle_decomposed_depth": res.get("oracle_decomposed_depth"),
                     "resource_budget": self.resource_budget,
                 },
@@ -518,9 +544,25 @@ class GroverSearchProblem(QdProblem):
         from qudas.exchange.pennylane_io import pennylane_tape_to_ir
 
         supported_ops = {
-            "Identity", "PauliX", "PauliY", "PauliZ", "Hadamard", "S", "T", "SX",
-            "RX", "RY", "RZ", "PhaseShift", "U3", "CNOT", "CY", "CZ", "SWAP",
-            "Adjoint(S)", "Adjoint(T)",
+            "Identity",
+            "PauliX",
+            "PauliY",
+            "PauliZ",
+            "Hadamard",
+            "S",
+            "T",
+            "SX",
+            "RX",
+            "RY",
+            "RZ",
+            "PhaseShift",
+            "U3",
+            "CNOT",
+            "CY",
+            "CZ",
+            "SWAP",
+            "Adjoint(S)",
+            "Adjoint(T)",
         }
         n = self.num_state_qubits
         obj_q = self.objective_qubit
@@ -543,7 +585,9 @@ class GroverSearchProblem(QdProblem):
                         control_values=ctrl_vals,
                     )
         if oracle_tape.operations:
-            [oracle_dec], _ = decompose(oracle_tape, gate_set=supported_ops, max_expansion=12)
+            [oracle_dec], _ = decompose(
+                oracle_tape, gate_set=supported_ops, max_expansion=12
+            )
             oracle_ir = pennylane_tape_to_ir(oracle_dec)
         else:
             oracle_ir = QdAlgorithmIR(gates=[], num_qubits=n + 1)
@@ -599,7 +643,9 @@ class GroverSearchProblem(QdProblem):
             variable_names=data.get("variable_names"),
             name=str(data.get("name", "grover_search")),
             metadata=dict(data.get("metadata") or {}),
-            oracle_synthesis=str(data.get("oracle_synthesis", ORACLE_SYNTHESIS_TRUTH_TABLE)),
+            oracle_synthesis=str(
+                data.get("oracle_synthesis", ORACLE_SYNTHESIS_TRUTH_TABLE)
+            ),
             boolean_oracle_spec=spec,
             marked_count=data.get("marked_count"),
             synthesis_strategy=data.get("synthesis_strategy"),

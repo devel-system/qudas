@@ -13,7 +13,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Tuple, Type
 
-from qudas.core.contract import ContractViolationError, DataContract, check_contract_compatibility
+from qudas.core.contract import (
+    ContractViolationError,
+    DataContract,
+    check_contract_compatibility,
+)
 from qudas.model.schema import ConversionKind
 
 from .artifacts import ArtifactBase, ClassicalArtifact, QuantumArtifact
@@ -41,7 +45,9 @@ class ArtifactConverterRegistry:
     """
 
     _registry: Dict[Tuple[Type[ArtifactBase], Type[ArtifactBase]], Callable] = {}
-    _specs: Dict[Tuple[Type[ArtifactBase], Type[ArtifactBase]], ArtifactConversionSpec] = {}
+    _specs: Dict[
+        Tuple[Type[ArtifactBase], Type[ArtifactBase]], ArtifactConversionSpec
+    ] = {}
 
     @classmethod
     def register(
@@ -201,7 +207,9 @@ class ArtifactConverterRegistry:
             )
 
         if target_contract is not None:
-            target_contract.assert_valid(converted, context="artifact_safe_convert_target")
+            target_contract.assert_valid(
+                converted, context="artifact_safe_convert_target"
+            )
 
         return converted
 

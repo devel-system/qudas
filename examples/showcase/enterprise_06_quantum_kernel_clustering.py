@@ -35,11 +35,19 @@ def main() -> None:
     )
 
     for mode_label, alg in [
-        ("exact_statevector", QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact")),
+        (
+            "exact_statevector",
+            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact"),
+        ),
         (
             "finite_shots_aer",
             QuantumKernel(
-                feature_map="angle_ry", reps=1, execution_mode="shots", shots=1024, enforce_psd=True, seed=42
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="shots",
+                shots=1024,
+                enforce_psd=True,
+                seed=42,
             ),
         ),
     ]:

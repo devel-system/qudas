@@ -91,10 +91,17 @@ def _validate_constraints_spec(
 
     if min_k is not None and max_k is not None and min_k > max_k:
         errors.append(f"min_active ({min_k}) > max_active ({max_k})")
-    if exact_k is not None and (min_k is not None and exact_k < min_k or max_k is not None and exact_k > max_k):
+    if exact_k is not None and (
+        min_k is not None and exact_k < min_k or max_k is not None and exact_k > max_k
+    ):
         errors.append("exact_active conflicts with min_active/max_active")
 
-    for key in ("required_features", "required_variables", "excluded_features", "excluded_variables"):
+    for key in (
+        "required_features",
+        "required_variables",
+        "excluded_features",
+        "excluded_variables",
+    ):
         if key in constraints and constraints[key] is not None:
             items = constraints[key]
             if not isinstance(items, (list, tuple)):
@@ -109,7 +116,9 @@ def _validate_constraints_spec(
     if "fixed_variables" in constraints and constraints["fixed_variables"] is not None:
         fv = constraints["fixed_variables"]
         if not isinstance(fv, dict):
-            errors.append("constraints.fixed_variables must be a dict mapping variable -> 0/1")
+            errors.append(
+                "constraints.fixed_variables must be a dict mapping variable -> 0/1"
+            )
         else:
             for k, v in fv.items():
                 try:
@@ -117,17 +126,23 @@ def _validate_constraints_spec(
                 except ValueError as exc:
                     errors.append(f"constraints.fixed_variables: {exc}")
                 if isinstance(v, bool) or v not in (0, 1):
-                    errors.append(f"constraints.fixed_variables[{k!r}] must be 0 or 1, got {v!r}")
+                    errors.append(
+                        f"constraints.fixed_variables[{k!r}] must be 0 or 1, got {v!r}"
+                    )
 
     for pair_key in ("mutually_exclusive_pairs", "implication_pairs"):
         if pair_key in constraints and constraints[pair_key] is not None:
             pairs = constraints[pair_key]
             if not isinstance(pairs, (list, tuple)):
-                errors.append(f"constraints.{pair_key} must be a list of 2-element pairs")
+                errors.append(
+                    f"constraints.{pair_key} must be a list of 2-element pairs"
+                )
             else:
                 for p in pairs:
                     if not isinstance(p, (list, tuple)) or len(p) != 2:
-                        errors.append(f"constraints.{pair_key} entry {p!r} must have length 2")
+                        errors.append(
+                            f"constraints.{pair_key} entry {p!r} must have length 2"
+                        )
                         continue
                     for ref in p:
                         try:
@@ -135,21 +150,34 @@ def _validate_constraints_spec(
                         except ValueError as exc:
                             errors.append(f"constraints.{pair_key}: {exc}")
 
-    if "linear_constraints" in constraints and constraints["linear_constraints"] is not None:
+    if (
+        "linear_constraints" in constraints
+        and constraints["linear_constraints"] is not None
+    ):
         lcs = constraints["linear_constraints"]
         if not isinstance(lcs, (list, tuple)):
             errors.append("constraints.linear_constraints must be a list")
         else:
             for idx, lc in enumerate(lcs):
                 if not isinstance(lc, dict):
-                    errors.append(f"constraints.linear_constraints[{idx}] must be a dict")
+                    errors.append(
+                        f"constraints.linear_constraints[{idx}] must be a dict"
+                    )
                     continue
                 sense = lc.get("sense", "<=")
                 if sense not in ("<=", ">=", "=="):
-                    errors.append(f"linear_constraints[{idx}].sense must be '<=', '>=', or '=='")
+                    errors.append(
+                        f"linear_constraints[{idx}].sense must be '<=', '>=', or '=='"
+                    )
                 rhs = lc.get("rhs")
-                if isinstance(rhs, bool) or not isinstance(rhs, (int, float)) or not math.isfinite(float(rhs)):
-                    errors.append(f"linear_constraints[{idx}].rhs must be finite number")
+                if (
+                    isinstance(rhs, bool)
+                    or not isinstance(rhs, (int, float))
+                    or not math.isfinite(float(rhs))
+                ):
+                    errors.append(
+                        f"linear_constraints[{idx}].rhs must be finite number"
+                    )
                 weights = lc.get("weights", {})
                 if not isinstance(weights, dict):
                     errors.append(f"linear_constraints[{idx}].weights must be dict")
@@ -159,8 +187,14 @@ def _validate_constraints_spec(
                             _resolve_var_index(k, var_names)
                         except ValueError as exc:
                             errors.append(f"linear_constraints[{idx}].weights: {exc}")
-                        if isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(float(w)):
-                            errors.append(f"linear_constraints[{idx}].weights[{k!r}] must be finite number")
+                        if (
+                            isinstance(w, bool)
+                            or not isinstance(w, (int, float))
+                            or not math.isfinite(float(w))
+                        ):
+                            errors.append(
+                                f"linear_constraints[{idx}].weights[{k!r}] must be finite number"
+                            )
 
     return errors
 
@@ -194,17 +228,38 @@ def evaluate_constraints(
         diff = abs(active_count - int(exact_k))
         ok = diff == 0
         violation += float(diff)
-        checks.append({"type": "exact_active", "target": int(exact_k), "actual": active_count, "satisfied": ok})
+        checks.append(
+            {
+                "type": "exact_active",
+                "target": int(exact_k),
+                "actual": active_count,
+                "satisfied": ok,
+            }
+        )
     if min_k is not None:
         short = max(0, int(min_k) - active_count)
         ok = short == 0
         violation += float(short)
-        checks.append({"type": "min_active", "bound": int(min_k), "actual": active_count, "satisfied": ok})
+        checks.append(
+            {
+                "type": "min_active",
+                "bound": int(min_k),
+                "actual": active_count,
+                "satisfied": ok,
+            }
+        )
     if max_k is not None:
         over = max(0, active_count - int(max_k))
         ok = over == 0
         violation += float(over)
-        checks.append({"type": "max_active", "bound": int(max_k), "actual": active_count, "satisfied": ok})
+        checks.append(
+            {
+                "type": "max_active",
+                "bound": int(max_k),
+                "actual": active_count,
+                "satisfied": ok,
+            }
+        )
 
     for key in ("required_features", "required_variables"):
         for ref in constraints.get(key) or []:
@@ -212,7 +267,14 @@ def evaluate_constraints(
             ok = x[idx] == 1
             if not ok:
                 violation += 1.0
-            checks.append({"type": "required", "variable": var_names[idx], "actual": x[idx], "satisfied": ok})
+            checks.append(
+                {
+                    "type": "required",
+                    "variable": var_names[idx],
+                    "actual": x[idx],
+                    "satisfied": ok,
+                }
+            )
 
     for key in ("excluded_features", "excluded_variables"):
         for ref in constraints.get(key) or []:
@@ -220,7 +282,14 @@ def evaluate_constraints(
             ok = x[idx] == 0
             if not ok:
                 violation += 1.0
-            checks.append({"type": "excluded", "variable": var_names[idx], "actual": x[idx], "satisfied": ok})
+            checks.append(
+                {
+                    "type": "excluded",
+                    "variable": var_names[idx],
+                    "actual": x[idx],
+                    "satisfied": ok,
+                }
+            )
 
     for ref, target_val in (constraints.get("fixed_variables") or {}).items():
         idx = _resolve_var_index(ref, var_names)
@@ -228,7 +297,13 @@ def evaluate_constraints(
         if not ok:
             violation += 1.0
         checks.append(
-            {"type": "fixed", "variable": var_names[idx], "expected": int(target_val), "actual": x[idx], "satisfied": ok}
+            {
+                "type": "fixed",
+                "variable": var_names[idx],
+                "expected": int(target_val),
+                "actual": x[idx],
+                "satisfied": ok,
+            }
         )
 
     for a_ref, b_ref in constraints.get("mutually_exclusive_pairs") or []:
@@ -237,7 +312,13 @@ def evaluate_constraints(
         ok = not (x[ia] == 1 and x[ib] == 1)
         if not ok:
             violation += 1.0
-        checks.append({"type": "mutually_exclusive", "pair": [var_names[ia], var_names[ib]], "satisfied": ok})
+        checks.append(
+            {
+                "type": "mutually_exclusive",
+                "pair": [var_names[ia], var_names[ib]],
+                "satisfied": ok,
+            }
+        )
 
     for a_ref, b_ref in constraints.get("implication_pairs") or []:
         ia = _resolve_var_index(a_ref, var_names)
@@ -245,7 +326,13 @@ def evaluate_constraints(
         ok = not (x[ia] == 1 and x[ib] == 0)
         if not ok:
             violation += 1.0
-        checks.append({"type": "implication", "pair": [var_names[ia], var_names[ib]], "satisfied": ok})
+        checks.append(
+            {
+                "type": "implication",
+                "pair": [var_names[ia], var_names[ib]],
+                "satisfied": ok,
+            }
+        )
 
     for idx_lc, lc in enumerate(constraints.get("linear_constraints") or []):
         lhs = 0.0
@@ -262,7 +349,14 @@ def evaluate_constraints(
         ok = viol <= 1e-9
         violation += viol
         checks.append(
-            {"type": "linear", "index": idx_lc, "lhs": lhs, "sense": sense, "rhs": rhs, "satisfied": ok}
+            {
+                "type": "linear",
+                "index": idx_lc,
+                "lhs": lhs,
+                "sense": sense,
+                "rhs": rhs,
+                "satisfied": ok,
+            }
         )
 
     satisfied = all(c["satisfied"] for c in checks)
@@ -304,7 +398,9 @@ def _run_classical_blackbox_baseline(
         evals = 1 << d
         for mask in range(evals):
             bits = [(mask >> i) & 1 for i in range(d)]
-            c_rep = evaluate_constraints(bits, constraints, var_names, penalty_weight=penalty_weight)
+            c_rep = evaluate_constraints(
+                bits, constraints, var_names, penalty_weight=penalty_weight
+            )
             raw_v = float(raw_eval(bits))
             if _is_better(raw_v, bool(c_rep["satisfied"])):
                 best_obj = raw_v
@@ -317,9 +413,15 @@ def _run_classical_blackbox_baseline(
         evals = max(int(budget), 32)
         for _ in range(evals):
             bits = [int(v) for v in rng.integers(0, 2, size=d)]
-            c_rep = evaluate_constraints(bits, constraints, var_names, penalty_weight=penalty_weight)
+            c_rep = evaluate_constraints(
+                bits, constraints, var_names, penalty_weight=penalty_weight
+            )
             raw_v = float(raw_eval(bits))
-            pen_v = raw_v + c_rep["penalty"] if sense == "minimize" else raw_v - c_rep["penalty"]
+            pen_v = (
+                raw_v + c_rep["penalty"]
+                if sense == "minimize"
+                else raw_v - c_rep["penalty"]
+            )
             if _is_better(pen_v, bool(c_rep["satisfied"])):
                 best_obj = raw_v if c_rep["satisfied"] else pen_v
                 best_raw = raw_v
@@ -363,7 +465,11 @@ class FeatureSelectionAdapter(ApplicationAdapter):
     schema_version: str = "1.0.0"
     category: str = "feature_selection"
     problem_data_kind: str = "blackbox_binary_problem"
-    required_problem_attrs: Tuple[str, ...] = ("validate", "evaluate_binary", "num_variables")
+    required_problem_attrs: Tuple[str, ...] = (
+        "validate",
+        "evaluate_binary",
+        "num_variables",
+    )
     default_algorithm: str = "fmqa.hybrid"
 
     @property
@@ -442,14 +548,18 @@ class FeatureSelectionAdapter(ApplicationAdapter):
         if "features" in app_input and app_input["features"] is not None:
             X = np.asarray(app_input["features"], dtype=float)
             if X.ndim != 2 or X.shape[1] < 2:
-                raise ValueError(f"features must be 2D with >= 2 columns, got shape {X.shape}")
+                raise ValueError(
+                    f"features must be 2D with >= 2 columns, got shape {X.shape}"
+                )
             d = int(X.shape[1])
         elif "num_features" in app_input and app_input["num_features"] is not None:
             d = int(app_input["num_features"])
         elif "feature_names" in app_input and app_input["feature_names"] is not None:
             d = len(app_input["feature_names"])
         else:
-            raise ValueError("Provide 'features' (2D matrix) or 'num_features'/'feature_names'")
+            raise ValueError(
+                "Provide 'features' (2D matrix) or 'num_features'/'feature_names'"
+            )
 
         raw_names = app_input.get("feature_names")
         names = (
@@ -478,7 +588,11 @@ class FeatureSelectionAdapter(ApplicationAdapter):
             errors.append(f"sense must be 'minimize' or 'maximize', got {sense!r}")
 
         pen = app_input.get("constraint_penalty", 20.0)
-        if isinstance(pen, bool) or not isinstance(pen, (int, float)) or float(pen) < 0.0:
+        if (
+            isinstance(pen, bool)
+            or not isinstance(pen, (int, float))
+            or float(pen) < 0.0
+        ):
             errors.append("constraint_penalty must be a number >= 0")
 
         errors.extend(
@@ -508,17 +622,23 @@ class FeatureSelectionAdapter(ApplicationAdapter):
 
         def _constrained_eval(bits: Sequence[int]) -> float:
             base = float(raw_eval(bits))
-            rep = evaluate_constraints(bits, constraints, names, penalty_weight=penalty_weight)
+            rep = evaluate_constraints(
+                bits, constraints, names, penalty_weight=penalty_weight
+            )
             if rep["satisfied"] or rep["penalty"] == 0.0:
                 return base
-            return base + rep["penalty"] if sense == "minimize" else base - rep["penalty"]
+            return (
+                base + rep["penalty"] if sense == "minimize" else base - rep["penalty"]
+            )
 
         meta: Dict[str, Any] = {
             "application_id": self.adapter_id,
             "constraints": dict(constraints) if constraints else None,
             "constraint_penalty": penalty_weight,
             "evaluator_provenance": dict(eval_prov),
-            "run_classical_baseline": bool(app_input.get("run_classical_baseline", True)),
+            "run_classical_baseline": bool(
+                app_input.get("run_classical_baseline", True)
+            ),
         }
         if eval_prov.get("serializable"):
             assert_json_safe_value(meta, path="problem.metadata")
@@ -552,7 +672,9 @@ class FeatureSelectionAdapter(ApplicationAdapter):
         eval_prov = dict(problem.metadata.get("evaluator_provenance") or {})
         raw_eval: EvaluatorFn = getattr(problem, "_raw_evaluator", problem.evaluator)
 
-        c_report = evaluate_constraints(best_binary, constraints, names, penalty_weight=penalty_weight)
+        c_report = evaluate_constraints(
+            best_binary, constraints, names, penalty_weight=penalty_weight
+        )
         raw_obj = float(raw_eval(best_binary))
         pen_obj = float(sol["best_objective"])
 
@@ -572,7 +694,9 @@ class FeatureSelectionAdapter(ApplicationAdapter):
         selected_features = [names[idx] for idx in selected_indices]
         surrogate = dict(raw.get("surrogate_summary") or {})
         surrogate["qubo_offset_preserved"] = bool(
-            (result.provenance or {}).get("verification_results", {}).get("qubo_offset_preserved", True)
+            (result.provenance or {})
+            .get("verification_results", {})
+            .get("qubo_offset_preserved", True)
         )
 
         return {
@@ -587,7 +711,9 @@ class FeatureSelectionAdapter(ApplicationAdapter):
             "constraints_satisfied": bool(c_report["satisfied"]),
             "constraint_report": c_report,
             "evaluation_history": list(raw.get("convergence_history") or []),
-            "num_evaluations": int(sol.get("num_evaluations", len(raw.get("convergence_history") or []))),
+            "num_evaluations": int(
+                sol.get("num_evaluations", len(raw.get("convergence_history") or []))
+            ),
             "stop_reason": str(sol.get("stop_reason", "")),
             "surrogate_diagnostics": surrogate,
             "classical_baseline_comparison": baseline,
@@ -680,9 +806,7 @@ class FeatureSelection:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else FMQA(**algorithm_params)
-            if algorithm_params
-            else "fmqa.hybrid"
+            else FMQA(**algorithm_params) if algorithm_params else "fmqa.hybrid"
         )
         pm = self.adapter.build_pipeline_model(eff_alg)
         req_eids: List[str] = []
@@ -744,7 +868,11 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
     schema_version: str = "1.0.0"
     category: str = "design_optimization"
     problem_data_kind: str = "blackbox_binary_problem"
-    required_problem_attrs: Tuple[str, ...] = ("validate", "evaluate_binary", "num_variables")
+    required_problem_attrs: Tuple[str, ...] = (
+        "validate",
+        "evaluate_binary",
+        "num_variables",
+    )
     default_algorithm: str = "fmqa.hybrid"
 
     @property
@@ -820,7 +948,9 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
         if "num_variables" in app_input and app_input["num_variables"] is not None:
             d = int(app_input["num_variables"])
             return d, [f"x_{i}" for i in range(d)]
-        raise ValueError("Provide 'variables' (list of variable names) or 'num_variables' (>= 2)")
+        raise ValueError(
+            "Provide 'variables' (list of variable names) or 'num_variables' (>= 2)"
+        )
 
     def _validate_business_input(self, app_input: Dict[str, Any]) -> List[str]:
         errors: List[str] = []
@@ -839,7 +969,11 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
             errors.append(f"sense must be 'minimize' or 'maximize', got {sense!r}")
 
         pen = app_input.get("constraint_penalty", 50.0)
-        if isinstance(pen, bool) or not isinstance(pen, (int, float)) or float(pen) < 0.0:
+        if (
+            isinstance(pen, bool)
+            or not isinstance(pen, (int, float))
+            or float(pen) < 0.0
+        ):
             errors.append("constraint_penalty must be a number >= 0")
 
         errors.extend(
@@ -862,21 +996,29 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
         sense = str(app_input.get("sense", "minimize")).lower()
         constraints = app_input.get("constraints")
         penalty_weight = float(app_input.get("constraint_penalty", 50.0))
-        raw_eval, eval_prov = resolve_blackbox_evaluator(app_input, d, default_mode=None)
+        raw_eval, eval_prov = resolve_blackbox_evaluator(
+            app_input, d, default_mode=None
+        )
 
         def _constrained_eval(bits: Sequence[int]) -> float:
             base = float(raw_eval(bits))
-            rep = evaluate_constraints(bits, constraints, names, penalty_weight=penalty_weight)
+            rep = evaluate_constraints(
+                bits, constraints, names, penalty_weight=penalty_weight
+            )
             if rep["satisfied"] or rep["penalty"] == 0.0:
                 return base
-            return base + rep["penalty"] if sense == "minimize" else base - rep["penalty"]
+            return (
+                base + rep["penalty"] if sense == "minimize" else base - rep["penalty"]
+            )
 
         meta: Dict[str, Any] = {
             "application_id": self.adapter_id,
             "constraints": dict(constraints) if constraints else None,
             "constraint_penalty": penalty_weight,
             "evaluator_provenance": dict(eval_prov),
-            "run_classical_baseline": bool(app_input.get("run_classical_baseline", True)),
+            "run_classical_baseline": bool(
+                app_input.get("run_classical_baseline", True)
+            ),
         }
         if eval_prov.get("serializable"):
             assert_json_safe_value(meta, path="problem.metadata")
@@ -909,7 +1051,9 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
         eval_prov = dict(problem.metadata.get("evaluator_provenance") or {})
         raw_eval: EvaluatorFn = getattr(problem, "_raw_evaluator", problem.evaluator)
 
-        c_report = evaluate_constraints(best_binary, constraints, names, penalty_weight=penalty_weight)
+        c_report = evaluate_constraints(
+            best_binary, constraints, names, penalty_weight=penalty_weight
+        )
         raw_obj = float(raw_eval(best_binary))
         pen_obj = float(sol["best_objective"])
 
@@ -929,7 +1073,9 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
         active_vars = [name for name, b in zip(names, best_binary) if b == 1]
         surrogate = dict(raw.get("surrogate_summary") or {})
         surrogate["qubo_offset_preserved"] = bool(
-            (result.provenance or {}).get("verification_results", {}).get("qubo_offset_preserved", True)
+            (result.provenance or {})
+            .get("verification_results", {})
+            .get("qubo_offset_preserved", True)
         )
 
         return {
@@ -943,7 +1089,9 @@ class BinaryDesignOptimizationAdapter(ApplicationAdapter):
             "constraints_satisfied": bool(c_report["satisfied"]),
             "constraint_report": c_report,
             "evaluation_history": list(raw.get("convergence_history") or []),
-            "num_evaluations": int(sol.get("num_evaluations", len(raw.get("convergence_history") or []))),
+            "num_evaluations": int(
+                sol.get("num_evaluations", len(raw.get("convergence_history") or []))
+            ),
             "stop_reason": str(sol.get("stop_reason", "")),
             "surrogate_diagnostics": surrogate,
             "classical_baseline_comparison": baseline,
@@ -1027,9 +1175,7 @@ class BinaryDesignOptimization:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else FMQA(**algorithm_params)
-            if algorithm_params
-            else "fmqa.hybrid"
+            else FMQA(**algorithm_params) if algorithm_params else "fmqa.hybrid"
         )
         pm = self.adapter.build_pipeline_model(eff_alg)
         req_eids: List[str] = []

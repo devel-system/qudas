@@ -139,7 +139,9 @@ def _build_cnf_oracle(params: Dict[str, Any], num_vars: int) -> PredicateFn:
     """DIMACS 風 CNF。リテラルは 1 始まり変数番号、負号で否定 (例: ``[[1, -2], [2, 3]]``)。"""
     clauses = params.get("clauses")
     if not isinstance(clauses, list) or not clauses:
-        raise ValueError("cnf oracle requires non-empty 'clauses' (list of literal lists)")
+        raise ValueError(
+            "cnf oracle requires non-empty 'clauses' (list of literal lists)"
+        )
     parsed: List[List[Tuple[int, bool]]] = []
     for ci, clause in enumerate(clauses):
         if not isinstance(clause, list) or not clause:
@@ -154,7 +156,10 @@ def _build_cnf_oracle(params: Dict[str, Any], num_vars: int) -> PredicateFn:
         parsed.append(lits)
 
     def _eval(bits: Sequence[int]) -> bool:
-        return all(any((int(bits[v]) == 1) == positive for v, positive in lits) for lits in parsed)
+        return all(
+            any((int(bits[v]) == 1) == positive for v, positive in lits)
+            for lits in parsed
+        )
 
     return _eval
 
@@ -168,19 +173,25 @@ def _build_truth_table_oracle(params: Dict[str, Any], num_vars: int) -> Predicat
             raise ValueError("'marked_states' must be a list of int state indices")
         for s in raw:
             if not _is_int(s) or int(s) < 0 or int(s) >= (1 << num_vars):
-                raise ValueError(f"marked_states entry {s!r} out of range [0, {(1 << num_vars) - 1}]")
+                raise ValueError(
+                    f"marked_states entry {s!r} out of range [0, {(1 << num_vars) - 1}]"
+                )
             marked.add(int(s))
     if params.get("assignments") is not None:
         raw_a = params["assignments"]
         if not isinstance(raw_a, list):
-            raise ValueError("'assignments' must be a list of bit lists [x_0, ..., x_{n-1}]")
+            raise ValueError(
+                "'assignments' must be a list of bit lists [x_0, ..., x_{n-1}]"
+            )
         for a in raw_a:
             if (
                 not isinstance(a, list)
                 or len(a) != num_vars
                 or any((not _is_int(b)) or int(b) not in (0, 1) for b in a)
             ):
-                raise ValueError(f"assignment {a!r} must be a list of {num_vars} bits (0/1)")
+                raise ValueError(
+                    f"assignment {a!r} must be a list of {num_vars} bits (0/1)"
+                )
             marked.add(sum(int(b) << j for j, b in enumerate(a)))
     if params.get("marked_states") is None and params.get("assignments") is None:
         raise ValueError("truth_table oracle requires 'marked_states' or 'assignments'")
@@ -191,7 +202,9 @@ def _build_truth_table_oracle(params: Dict[str, Any], num_vars: int) -> Predicat
     return _eval
 
 
-def _build_linear_threshold_oracle(params: Dict[str, Any], num_vars: int) -> PredicateFn:
+def _build_linear_threshold_oracle(
+    params: Dict[str, Any], num_vars: int
+) -> PredicateFn:
     """``sum_j w_j x_j  <relation>  rhs`` (``weights`` 省略時は全て 1 = cardinality)。"""
     weights = params.get("weights", [1] * num_vars)
     if (
@@ -202,7 +215,9 @@ def _build_linear_threshold_oracle(params: Dict[str, Any], num_vars: int) -> Pre
         raise ValueError(f"'weights' must be a list of {num_vars} numbers")
     relation = str(params.get("relation", "==")).strip()
     if relation not in _RELATIONS:
-        raise ValueError(f"relation must be one of {list(_RELATIONS)}, got {relation!r}")
+        raise ValueError(
+            f"relation must be one of {list(_RELATIONS)}, got {relation!r}"
+        )
     rhs = params.get("rhs", params.get("k"))
     if rhs is None or not _is_num(rhs):
         raise ValueError("linear_threshold oracle requires numeric 'rhs' (or 'k')")
@@ -238,7 +253,9 @@ def _compile_expr(node: Any, num_vars: int, depth: int = 0) -> PredicateFn:
     if depth > _MAX_EXPR_DEPTH:
         raise ValueError(f"expression nesting exceeds {_MAX_EXPR_DEPTH}")
     if not isinstance(node, dict):
-        raise ValueError(f"expression node must be an object, got {type(node).__name__}")
+        raise ValueError(
+            f"expression node must be an object, got {type(node).__name__}"
+        )
     if "var" in node:
         v = node["var"]
         if not _is_int(v) or int(v) < 0 or int(v) >= num_vars:
@@ -317,7 +334,9 @@ def resolve_boolean_oracle(
     has_id = app_input.get("oracle_id") is not None
     has_spec = app_input.get("oracle_spec") is not None
     if sum(bool(f) for f in (has_callable, has_id, has_spec)) > 1:
-        raise ValueError("Specify at most one of 'oracle', 'oracle_id', or 'oracle_spec'")
+        raise ValueError(
+            "Specify at most one of 'oracle', 'oracle_id', or 'oracle_spec'"
+        )
 
     if has_callable:
         fn = app_input["oracle"]
@@ -361,7 +380,9 @@ def resolve_boolean_oracle(
                 f"Unsupported declarative oracle_spec kind {kind!r}. "
                 f"Supported: {sorted(DECLARATIVE_ORACLE_FACTORIES)}"
             )
-        spec_params = dict(spec.get("params") or {k: v for k, v in spec.items() if k != "kind"})
+        spec_params = dict(
+            spec.get("params") or {k: v for k, v in spec.items() if k != "kind"}
+        )
         return DECLARATIVE_ORACLE_FACTORIES[kind](spec_params, num_vars), {
             "mode": "declarative_spec",
             "serializable": True,
@@ -398,7 +419,9 @@ def enumerate_marked_states(predicate: PredicateFn, num_vars: int) -> List[int]:
         try:
             res = predicate(bits)
         except Exception as exc:  # noqa: BLE001
-            raise ValueError(f"oracle raised {type(exc).__name__} on assignment {bits}: {exc}") from exc
+            raise ValueError(
+                f"oracle raised {type(exc).__name__} on assignment {bits}: {exc}"
+            ) from exc
         if isinstance(res, (bool, np.bool_)) or (_is_int(res) and int(res) in (0, 1)):
             if bool(res):
                 marked.append(idx)
@@ -419,7 +442,9 @@ def assert_boolean_oracle_serializable_input(app_input: Dict[str, Any]) -> None:
     if app_input.get("oracle_id") is not None:
         oid = str(app_input["oracle_id"]).strip()
         if not has_boolean_oracle(oid):
-            raise ValueError(f"Cannot serialize unregistered oracle_id {oid!r} into a Pipeline.")
+            raise ValueError(
+                f"Cannot serialize unregistered oracle_id {oid!r} into a Pipeline."
+            )
     if app_input.get("oracle_params") is not None:
         assert_json_safe_value(app_input["oracle_params"], path="oracle_params")
     if app_input.get("oracle_spec") is not None:

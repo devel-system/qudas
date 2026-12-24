@@ -69,7 +69,10 @@ class BlackBoxBinaryProblem(QdProblem):
                 f"variable_names length ({len(self.variable_names)}) != num_variables ({self.num_variables})"
             )
         if self.initial_X is not None:
-            if self.initial_X.ndim != 2 or self.initial_X.shape[1] != self.num_variables:
+            if (
+                self.initial_X.ndim != 2
+                or self.initial_X.shape[1] != self.num_variables
+            ):
                 errors.append(
                     f"initial_X must have shape (n_samples, {self.num_variables}), got {self.initial_X.shape}"
                 )
@@ -78,7 +81,10 @@ class BlackBoxBinaryProblem(QdProblem):
         if self.initial_y is not None:
             if self.initial_X is None:
                 errors.append("initial_y provided without initial_X")
-            elif self.initial_y.ndim != 1 or self.initial_y.shape[0] != self.initial_X.shape[0]:
+            elif (
+                self.initial_y.ndim != 1
+                or self.initial_y.shape[0] != self.initial_X.shape[0]
+            ):
                 errors.append("initial_y length must match initial_X rows")
             elif not np.all(np.isfinite(self.initial_y)):
                 errors.append("initial_y must contain only finite floats")
@@ -88,7 +94,9 @@ class BlackBoxBinaryProblem(QdProblem):
         """バイナリベクトル x in {0, 1}^d を元問題の符号規約で評価する。"""
         bits = [int(b) for b in x]
         if len(bits) != self.num_variables or any(b not in (0, 1) for b in bits):
-            raise ValueError(f"Expected binary vector of length {self.num_variables}, got {bits!r}")
+            raise ValueError(
+                f"Expected binary vector of length {self.num_variables}, got {bits!r}"
+            )
         val = float(self.evaluator(bits))
         if not math.isfinite(val):
             raise ValueError(f"BlackBox evaluator returned non-finite value: {val!r}")
@@ -145,7 +153,9 @@ class BlackBoxBinaryProblem(QdProblem):
             "sense": self.sense,
             "variable_names": list(self.variable_names),
             "has_initial_dataset": self.initial_X is not None,
-            "num_initial_samples": int(self.initial_X.shape[0]) if self.initial_X is not None else 0,
+            "num_initial_samples": (
+                int(self.initial_X.shape[0]) if self.initial_X is not None else 0
+            ),
             "metadata": dict(self.metadata),
         }
 
@@ -182,7 +192,11 @@ class BlackBoxBinaryProblem(QdProblem):
             mse = float(np.mean((y_va - pred) ** 2)) / y_var
             return mse + float(sparsity_penalty) * (len(idx) / float(d))
 
-        names = list(feature_names) if feature_names is not None else [f"feat_{i}" for i in range(d)]
+        names = (
+            list(feature_names)
+            if feature_names is not None
+            else [f"feat_{i}" for i in range(d)]
+        )
         return cls(
             num_variables=d,
             evaluator=_eval_subset,
@@ -190,7 +204,10 @@ class BlackBoxBinaryProblem(QdProblem):
             variable_names=names,
             name=name,
             domain="feature_selection",
-            metadata={"sparsity_penalty": float(sparsity_penalty), "num_samples": n_samples},
+            metadata={
+                "sparsity_penalty": float(sparsity_penalty),
+                "num_samples": n_samples,
+            },
         )
 
 

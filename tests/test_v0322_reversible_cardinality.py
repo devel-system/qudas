@@ -113,7 +113,10 @@ def test_no_enumeration_during_synthesis_and_beyond_binomial():
     assert after == before  # EnumerationGuard 外の enumerate 呼び出しも増えない
     assert syn.resources["search_space_qubits"] == 16
     assert syn.num_ancilla >= counter_width(16)  # counter + flag 以上
-    assert syn.resources["cardinality_synthesis"] == CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+    assert (
+        syn.resources["cardinality_synthesis"]
+        == CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+    )
 
 
 def test_qiskit_pennylane_build_and_small_qiskit_semantics():
@@ -164,10 +167,13 @@ def test_backward_compatible_binomial_default():
         constraints=[{"type": "exactly_one", "items": ["A", "B", "C"]}],
     )
     assert spec.metadata["encoding"]["cardinality_synthesis"] == "binomial"
-    assert "structured_cardinality" not in spec.compilation_options or not spec.compilation_options.get(
-        "structured_cardinality"
+    assert (
+        "structured_cardinality" not in spec.compilation_options
+        or not spec.compilation_options.get("structured_cardinality")
     )
-    assert sum(1 for i in range(8) if spec.evaluate([(i >> q) & 1 for q in range(3)])) == 3
+    assert (
+        sum(1 for i in range(8) if spec.evaluate([(i >> q) & 1 for q in range(3)])) == 3
+    )
 
 
 def test_application_api_cardinality_synthesis_classical_and_grover():
@@ -233,7 +239,9 @@ def test_large_sizes_resource_only():
             constraints=[{"type": "exactly_k", "items": items, "k": k}],
             cardinality_synthesis="reversible_counter",
         )
-        syn = synthesize_reversible_cnf(spec, backend="qiskit", include_state_prep=False)
+        syn = synthesize_reversible_cnf(
+            spec, backend="qiskit", include_state_prep=False
+        )
         rows.append(
             {
                 "n": n,
@@ -243,7 +251,9 @@ def test_large_sizes_resource_only():
                 "ancilla": syn.num_ancilla,
                 "logical_gates": syn.resources.get("oracle_logical_gate_count"),
                 "build_time_s": syn.build_time_s,
-                "enumerations": syn.resources.get("classical_enumerations_during_synthesis"),
+                "enumerations": syn.resources.get(
+                    "classical_enumerations_during_synthesis"
+                ),
             }
         )
         assert syn.resources["classical_enumerations_during_synthesis"] == 0
@@ -265,4 +275,7 @@ def test_model_exchange_roundtrip():
     for i in range(16):
         bits = [(i >> q) & 1 for q in range(4)]
         assert restored.evaluate(bits) == spec.evaluate(bits)
-    assert restored.compilation_options.get("cardinality_synthesis") == "reversible_counter"
+    assert (
+        restored.compilation_options.get("cardinality_synthesis")
+        == "reversible_counter"
+    )

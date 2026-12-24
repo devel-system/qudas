@@ -82,7 +82,9 @@ def _outcome_value(item: Dict[str, Any], value_field: str) -> float:
     raise KeyError(value_field)
 
 
-def _resolve_value_field(app_input: Dict[str, Any], outcomes: Sequence[Dict[str, Any]]) -> str:
+def _resolve_value_field(
+    app_input: Dict[str, Any], outcomes: Sequence[Dict[str, Any]]
+) -> str:
     explicit = app_input.get("value_field")
     if explicit is not None:
         return str(explicit)
@@ -229,7 +231,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 errors.append(f"Duplicate outcome label: {lbl!r}")
             seen_labels.add(lbl)
             p = item.get("probability")
-            if isinstance(p, bool) or not isinstance(p, (int, float)) or not math.isfinite(float(p)):
+            if (
+                isinstance(p, bool)
+                or not isinstance(p, (int, float))
+                or not math.isfinite(float(p))
+            ):
                 errors.append(f"outcomes[{idx}].probability must be finite number")
             elif float(p) < -1e-12 or float(p) > 1.0 + 1e-12:
                 errors.append(f"outcomes[{idx}].probability must be in [0, 1], got {p}")
@@ -237,15 +243,23 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                 probs.append(float(p))
 
         if probs and not math.isclose(sum(probs), 1.0, abs_tol=1e-6):
-            errors.append(f"Sum of outcome probabilities must be 1.0 (got {sum(probs):.6f})")
+            errors.append(
+                f"Sum of outcome probabilities must be 1.0 (got {sum(probs):.6f})"
+            )
 
         if mode == "expected_loss":
             for idx, item in enumerate(outcomes):
                 if "loss" not in item:
-                    errors.append(f"outcomes[{idx}] missing 'loss' for expected_loss mode")
+                    errors.append(
+                        f"outcomes[{idx}] missing 'loss' for expected_loss mode"
+                    )
                 else:
                     lv = item["loss"]
-                    if isinstance(lv, bool) or not isinstance(lv, (int, float)) or not math.isfinite(float(lv)):
+                    if (
+                        isinstance(lv, bool)
+                        or not isinstance(lv, (int, float))
+                        or not math.isfinite(float(lv))
+                    ):
                         errors.append(f"outcomes[{idx}].loss must be finite number")
         elif mode in ("threshold_exceedance", "multi_threshold"):
             value_field = _resolve_value_field(app_input, outcomes)
@@ -258,18 +272,32 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                     )
                     continue
                 if not math.isfinite(val):
-                    errors.append(f"outcomes[{idx}].{value_field} must be finite number")
+                    errors.append(
+                        f"outcomes[{idx}].{value_field} must be finite number"
+                    )
             if mode == "threshold_exceedance":
                 thr = app_input.get("threshold")
-                if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not math.isfinite(float(thr)):
-                    errors.append("threshold_exceedance mode requires finite numeric 'threshold'")
+                if (
+                    isinstance(thr, bool)
+                    or not isinstance(thr, (int, float))
+                    or not math.isfinite(float(thr))
+                ):
+                    errors.append(
+                        "threshold_exceedance mode requires finite numeric 'threshold'"
+                    )
             else:
                 thresholds = app_input.get("thresholds")
                 if not isinstance(thresholds, (list, tuple)) or len(thresholds) < 1:
-                    errors.append("multi_threshold mode requires non-empty 'thresholds' list")
+                    errors.append(
+                        "multi_threshold mode requires non-empty 'thresholds' list"
+                    )
                 else:
                     for i, thr in enumerate(thresholds):
-                        if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not math.isfinite(float(thr)):
+                        if (
+                            isinstance(thr, bool)
+                            or not isinstance(thr, (int, float))
+                            or not math.isfinite(float(thr))
+                        ):
                             errors.append(f"thresholds[{i}] must be a finite number")
                 alloc = str(app_input.get("alpha_allocation", "bonferroni"))
                 if alloc not in ("bonferroni", "none"):
@@ -287,17 +315,31 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
                     )
                     continue
                 if not math.isfinite(val):
-                    errors.append(f"outcomes[{idx}].{value_field} must be finite number")
+                    errors.append(
+                        f"outcomes[{idx}].{value_field} must be finite number"
+                    )
             alpha = app_input.get("alpha", 0.95)
-            if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not (0.0 < float(alpha) < 1.0):
+            if (
+                isinstance(alpha, bool)
+                or not isinstance(alpha, (int, float))
+                or not (0.0 < float(alpha) < 1.0)
+            ):
                 errors.append("var_cvar mode requires alpha in (0, 1)")
             if "delta" in app_input:
                 delta = app_input.get("delta")
-                if isinstance(delta, bool) or not isinstance(delta, (int, float)) or not (0.0 < float(delta) < 1.0):
-                    errors.append("var_cvar mode requires delta in (0, 1) when provided")
+                if (
+                    isinstance(delta, bool)
+                    or not isinstance(delta, (int, float))
+                    or not (0.0 < float(delta) < 1.0)
+                ):
+                    errors.append(
+                        "var_cvar mode requires delta in (0, 1) when provided"
+                    )
         else:
             if not any("is_event" in item for item in outcomes):
-                errors.append("event_probability mode requires 'is_event' boolean on outcomes")
+                errors.append(
+                    "event_probability mode requires 'is_event' boolean on outcomes"
+                )
 
         return errors
 
@@ -363,9 +405,13 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             )
 
         if mode == "threshold_exceedance":
-            return self._build_threshold_problem(app_input, float(app_input["threshold"]))
+            return self._build_threshold_problem(
+                app_input, float(app_input["threshold"])
+            )
 
-        good_states = [idx for idx, o in enumerate(outcomes) if bool(o.get("is_event", False))]
+        good_states = [
+            idx for idx, o in enumerate(outcomes) if bool(o.get("is_event", False))
+        ]
         return AmplitudeEstimationProblem(
             probabilities=probs,
             good_states=good_states,
@@ -386,10 +432,18 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
             "max_grover_power": extra_res.get("max_grover_power"),
             "max_circuit_depth": result.resources.circuit_depth,
             "max_gate_count": result.resources.gate_count,
-            "state_prep_gate_count": cost_info.get("state_prep_gate_count", extra_res.get("state_prep_gate_count")),
-            "state_prep_depth": cost_info.get("state_prep_depth", extra_res.get("state_prep_depth")),
-            "oracle_gate_count": cost_info.get("oracle_gate_count", extra_res.get("oracle_gate_count")),
-            "oracle_depth": cost_info.get("oracle_depth", extra_res.get("oracle_depth")),
+            "state_prep_gate_count": cost_info.get(
+                "state_prep_gate_count", extra_res.get("state_prep_gate_count")
+            ),
+            "state_prep_depth": cost_info.get(
+                "state_prep_depth", extra_res.get("state_prep_depth")
+            ),
+            "oracle_gate_count": cost_info.get(
+                "oracle_gate_count", extra_res.get("oracle_gate_count")
+            ),
+            "oracle_depth": cost_info.get(
+                "oracle_depth", extra_res.get("oracle_depth")
+            ),
             "grover_operator_gate_count": extra_res.get("grover_operator_gate_count"),
             "grover_operator_depth": extra_res.get("grover_operator_depth"),
             "decomposition_sdk": cost_info.get("decomposition_sdk"),
@@ -406,7 +460,11 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         sol = result.solution if isinstance(result.solution, dict) else {}
         raw = result.raw or {}
         domain = (
-            str(app_input.get("domain", problem.metadata.get("domain", "custom_discrete_event")))
+            str(
+                app_input.get(
+                    "domain", problem.metadata.get("domain", "custom_discrete_event")
+                )
+            )
             if app_input is not None
             else str(problem.metadata.get("domain", "custom_discrete_event"))
         )
@@ -490,7 +548,9 @@ class ProbabilityEstimationAdapter(ApplicationAdapter):
         self.assert_valid_input(app_input)
         mode = self._resolve_mode(app_input)
         if mode == "multi_threshold":
-            return self.execute_multi_threshold(app_input, algorithm=algorithm, **params)
+            return self.execute_multi_threshold(
+                app_input, algorithm=algorithm, **params
+            )
         if mode == "var_cvar":
             return execute_var_cvar(self, app_input, algorithm=algorithm, **params)
         return super().execute(app_input, algorithm=algorithm, **params)
@@ -682,17 +742,17 @@ class ProbabilityEstimation:
                 eff_alg = IterativeAmplitudeEstimation(**algorithm_params)
             else:
                 eff_alg = "qae.iterative"
-            return self.adapter.build_pipeline_model(
-                eff_alg, app_input=self.app_input
-            )
+            return self.adapter.build_pipeline_model(eff_alg, app_input=self.app_input)
         if mode == "var_cvar":
             return self._build_var_cvar_pipeline_model(algorithm, **algorithm_params)
         eff_alg = (
             algorithm
             if algorithm is not None
-            else IterativeAmplitudeEstimation(**algorithm_params)
-            if algorithm_params
-            else "qae.iterative"
+            else (
+                IterativeAmplitudeEstimation(**algorithm_params)
+                if algorithm_params
+                else "qae.iterative"
+            )
         )
         return self.adapter.build_pipeline_model(eff_alg)
 
@@ -809,7 +869,9 @@ class ProbabilityEstimation:
         """
         if algorithm is None:
             alg_obj: Union[QdAlgorithm, str] = (
-                IterativeAmplitudeEstimation(**params) if params else IterativeAmplitudeEstimation()
+                IterativeAmplitudeEstimation(**params)
+                if params
+                else IterativeAmplitudeEstimation()
             )
             return self.adapter.execute(self.app_input, algorithm=alg_obj)
         return self.adapter.execute(self.app_input, algorithm=algorithm, **params)
@@ -825,7 +887,9 @@ class ProbabilityEstimation:
             app_input["thresholds"] = [float(t) for t in thresholds]
             app_input["mode"] = "multi_threshold"
             app_input["domain"] = app_input.get("domain") or "multi_threshold_risk"
-        return self.adapter.execute_multi_threshold(app_input, algorithm=algorithm, **params)
+        return self.adapter.execute_multi_threshold(
+            app_input, algorithm=algorithm, **params
+        )
 
 
 __all__ = [

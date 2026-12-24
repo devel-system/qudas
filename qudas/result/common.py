@@ -57,7 +57,17 @@ class ResourceInfo:
     @classmethod
     def from_dict(cls, data: Optional[Dict[str, Any]]) -> "ResourceInfo":
         data = data or {}
-        known = {k: data.get(k) for k in ("gate_count", "circuit_depth", "num_qubits", "num_variables", "shots", "num_reads")}
+        known = {
+            k: data.get(k)
+            for k in (
+                "gate_count",
+                "circuit_depth",
+                "num_qubits",
+                "num_variables",
+                "shots",
+                "num_reads",
+            )
+        }
         extra = dict(data.get("extra") or {})
         for k, v in data.items():
             if k not in known and k != "extra":

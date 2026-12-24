@@ -43,7 +43,9 @@ def main() -> None:
     mc_prob = MaxCutProblem.from_edge_list(
         [(0, 1, 1.0), (1, 2, 1.5), (2, 3, 1.0), (3, 0, 1.5), (0, 2, 0.5)]
     )
-    ising = qubo_to_ising_hamiltonian(mc_prob.qubo, mc_prob.variables, offset=mc_prob.constant)
+    ising = qubo_to_ising_hamiltonian(
+        mc_prob.qubo, mc_prob.variables, offset=mc_prob.constant
+    )
     gamma, beta = [0.45, 0.85], [0.35, 0.25]
     ir = build_qaoa_ir(ising, gamma, beta, include_measurements=False)
 
@@ -61,8 +63,12 @@ def main() -> None:
     exp_pl = float(np.dot(np.abs(sv_pl) ** 2, diag))
 
     print("\n[1. Mathematical Equivalence (p=2 MaxCut, 4 qubits)]")
-    print(f"  |<psi_qk | psi_pl>|^2   = {fidelity_qk_pl:.15f} (infidelity={1.0 - fidelity_qk_pl:.3e})")
-    print(f"  |<psi_ref | psi_pl>|^2  = {fidelity_ref_pl:.15f} (infidelity={1.0 - fidelity_ref_pl:.3e})")
+    print(
+        f"  |<psi_qk | psi_pl>|^2   = {fidelity_qk_pl:.15f} (infidelity={1.0 - fidelity_qk_pl:.3e})"
+    )
+    print(
+        f"  |<psi_ref | psi_pl>|^2  = {fidelity_ref_pl:.15f} (infidelity={1.0 - fidelity_ref_pl:.3e})"
+    )
     print(f"  |<H_C>_qk - <H_C>_pl|   = {abs(exp_qk - exp_pl):.3e}")
     print(f"  |<H_C>_ref - <H_C>_pl|  = {abs(exp_ref - exp_pl):.3e}")
 
@@ -130,11 +136,37 @@ def main() -> None:
     ks_exact = ks_app.execute(ks_input, ClassicalExact())
     tsp_exact = tsp_app.execute(tsp_input, ClassicalExact())
 
-    print("\n[2. Cross-SDK Application Portability (0 lines changed in Application Input)]")
+    print(
+        "\n[2. Cross-SDK Application Portability (0 lines changed in Application Input)]"
+    )
     for label, app, inp, ref_key, exact_val, scope, steps in [
-        ("MaxCut (4q, constrained)", mc_app, mc_input, "cut_value", mc_exact["cut_value"], "maxcut", 15),
-        ("Knapsack (4q, slack)", ks_app, ks_input, "total_value", ks_exact["total_value"], "general_qubo", 25),
-        ("TSP N=3 (9q)", tsp_app, tsp_input, "total_distance", tsp_exact["total_distance"], "general_qubo", 20),
+        (
+            "MaxCut (4q, constrained)",
+            mc_app,
+            mc_input,
+            "cut_value",
+            mc_exact["cut_value"],
+            "maxcut",
+            15,
+        ),
+        (
+            "Knapsack (4q, slack)",
+            ks_app,
+            ks_input,
+            "total_value",
+            ks_exact["total_value"],
+            "general_qubo",
+            25,
+        ),
+        (
+            "TSP N=3 (9q)",
+            tsp_app,
+            tsp_input,
+            "total_distance",
+            tsp_exact["total_distance"],
+            "general_qubo",
+            20,
+        ),
     ]:
         for b in ("qiskit", "pennylane"):
             out = app.execute(
@@ -183,7 +215,9 @@ def main() -> None:
         )
     except ValueError as exc:
         dt = time.perf_counter() - t0
-        print(f"  Early size-limit rejection (TSP N=4, 16 qubits > 12): {dt*1000:.2f} ms -> {exc}")
+        print(
+            f"  Early size-limit rejection (TSP N=4, 16 qubits > 12): {dt*1000:.2f} ms -> {exc}"
+        )
 
     # 比較テーブル確認
     comp = compare_experiments(
@@ -194,7 +228,9 @@ def main() -> None:
             QAOA(p=2, shots=512, opt_steps=10, seed=42, backend="pennylane"),
         ],
     )
-    print(f"  Comparison entries={len(comp)}, algorithms={[r.backend for r in comp.results]}")
+    print(
+        f"  Comparison entries={len(comp)}, algorithms={[r.backend for r in comp.results]}"
+    )
 
 
 if __name__ == "__main__":

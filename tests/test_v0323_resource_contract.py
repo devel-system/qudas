@@ -25,7 +25,10 @@ from qudas.application.reversible_oracle import (
     synthesize_reversible_cnf,
     verify_bit_oracle_on_basis_qiskit,
 )
-from qudas.result import visualize_oracle_scaling, visualize_resource_contract_comparison
+from qudas.result import (
+    visualize_oracle_scaling,
+    visualize_resource_contract_comparison,
+)
 
 
 def _small_spec():
@@ -117,7 +120,9 @@ def test_budget_stage_uses_decomposed_by_default():
             spec,
             backend="qiskit",
             include_state_prep=False,
-            resource_budget=ResourceBudget(max_gate_count=0, resource_stage="decomposed"),
+            resource_budget=ResourceBudget(
+                max_gate_count=0, resource_stage="decomposed"
+            ),
         )
     assert ei.value.details.get("resource_stage") == "decomposed"
 
@@ -147,7 +152,10 @@ def test_cardinality_scaling_rows_and_viz(tmp_path):
             except ValueError:
                 continue
             syn = synthesize_reversible_cnf(
-                spec, backend="qiskit", include_state_prep=False, synthesis_strategy="standard"
+                spec,
+                backend="qiskit",
+                include_state_prep=False,
+                synthesis_strategy="standard",
             )
             rows.append(
                 {
@@ -197,7 +205,10 @@ def test_measure_compiled_helper_standalone():
     compiled = measure_compiled_resources_qiskit(syn.circuit, optimization_level=0)
     assert compiled["measurement_status"] == "measured"
     assert compiled["compiled_gate_count"] >= 0
-    assert "Physical QPU" not in compiled.get("note", "") or "not a Physical" in compiled["note"]
+    assert (
+        "Physical QPU" not in compiled.get("note", "")
+        or "not a Physical" in compiled["note"]
+    )
 
 
 def test_select_strategies_still_works_with_extended_budget():

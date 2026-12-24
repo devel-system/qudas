@@ -71,7 +71,9 @@ class TestUnknownIdentifiers:
 
     def test_unknown_algorithm_id_in_algorithm_package_json(self, tmp_path):
         """未知 algorithm_id の Package は読み込めても実行時に明示拒否される。"""
-        pkg = AlgorithmPackage.from_dict({"algorithm_id": "no.such.algorithm", "name": "ghost"})
+        pkg = AlgorithmPackage.from_dict(
+            {"algorithm_id": "no.such.algorithm", "name": "ghost"}
+        )
         path = tmp_path / "ghost.json"
         pkg.save(path)
         loaded = AlgorithmPackage.load(path)
@@ -105,7 +107,10 @@ class TestUnknownIdentifiers:
 
         def bad_adapter(data):
             for n in data["payload"]["nodes"]:
-                if n["type_id"] in ("qudas.application.encode", "qudas.application.decode"):
+                if n["type_id"] in (
+                    "qudas.application.encode",
+                    "qudas.application.decode",
+                ):
                     n["parameters"]["adapter_id"] = "no.such.adapter"
 
         compat = _tamper(model, bad_adapter).check_environment_compatibility()
@@ -114,7 +119,13 @@ class TestUnknownIdentifiers:
 
         # 汎用 runner ノード（algorithm_id パラメータ）で未知 Algorithm を指す場合
         runner_model = _design_app().build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="random_search", seed=1)
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="random_search",
+                seed=1,
+            )
         )
 
         def bad_alg(data):
@@ -141,7 +152,11 @@ class TestSchemaVersion:
     def test_major_mismatch_rejected_for_envelope_and_pipeline(self):
         major = int(SCHEMA_VERSION.split(".")[0])
         bad = json.dumps(
-            {"schema_version": f"{major + 1}.0.0", "model_type": "pipeline", "payload": {"nodes": []}}
+            {
+                "schema_version": f"{major + 1}.0.0",
+                "model_type": "pipeline",
+                "payload": {"nodes": []},
+            }
         )
         with pytest.raises(ValueError, match="Unsupported schema major version"):
             QdModelEnvelope.from_json(bad)
@@ -149,13 +164,19 @@ class TestSchemaVersion:
             QdPipelineModel.from_json(bad)
         with pytest.raises(ValueError, match="Unsupported schema major version"):
             QdModelEnvelope.from_json(
-                json.dumps({"schema_version": "x.y", "model_type": "pipeline", "payload": {}})
+                json.dumps(
+                    {"schema_version": "x.y", "model_type": "pipeline", "payload": {}}
+                )
             )
 
     def test_minor_bump_is_forward_compatible(self):
         major = SCHEMA_VERSION.split(".")[0]
         text = json.dumps(
-            {"schema_version": f"{major}.99.0", "model_type": "pipeline", "payload": {"nodes": []}}
+            {
+                "schema_version": f"{major}.99.0",
+                "model_type": "pipeline",
+                "payload": {"nodes": []},
+            }
         )
         env = QdModelEnvelope.from_json(text)
         assert env.schema_version == f"{major}.99.0"
@@ -188,7 +209,9 @@ class TestSchemaVersion:
 # 秘密情報
 # ---------------------------------------------------------------------------
 class TestSecrets:
-    @pytest.mark.parametrize("key", ["token", "api_key", "password", "secret", "ibm_token", "amplify_token"])
+    @pytest.mark.parametrize(
+        "key", ["token", "api_key", "password", "secret", "ibm_token", "amplify_token"]
+    )
     def test_find_and_sanitize_secret_keys(self, key):
         nested = {"outer": {"inner": [{key: "v"}]}}
         assert find_secret_paths(nested), key
@@ -239,18 +262,32 @@ class TestSecrets:
 # ---------------------------------------------------------------------------
 class TestEvaluators:
     def test_unregistered_evaluator_rejected_at_application_input(self):
-        with pytest.raises(ApplicationValidationError, match="Unregistered black-box evaluator_id"):
-            BinaryDesignOptimization(variables=["a", "b"], evaluator_id="no.such.evaluator")
+        with pytest.raises(
+            ApplicationValidationError, match="Unregistered black-box evaluator_id"
+        ):
+            BinaryDesignOptimization(
+                variables=["a", "b"], evaluator_id="no.such.evaluator"
+            )
 
     def test_unregistered_evaluator_detected_by_environment_compatibility(self):
         model = _design_app().build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="random_search", seed=1)
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="random_search",
+                seed=1,
+            )
         )
-        assert "qudas.design.quadratic" in model.execution_requirements.get("required_evaluator_ids", [])
+        assert "qudas.design.quadratic" in model.execution_requirements.get(
+            "required_evaluator_ids", []
+        )
         assert model.check_environment_compatibility()["compatible"] is True
 
         def mutate(data):
-            data["payload"]["execution_requirements"]["required_evaluator_ids"] = ["no.such.evaluator"]
+            data["payload"]["execution_requirements"]["required_evaluator_ids"] = [
+                "no.such.evaluator"
+            ]
 
         compat = _tamper(model, mutate).check_environment_compatibility()
         assert compat["compatible"] is False
@@ -259,10 +296,18 @@ class TestEvaluators:
     def test_run_with_unregistered_evaluator_input_fails_cleanly(self):
         app = _design_app()
         model = app.build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="random_search", seed=1)
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="random_search",
+                seed=1,
+            )
         )
         bad_input = dict(app.app_input, evaluator_id="no.such.evaluator")
-        with pytest.raises(Exception) as exc_info:  # noqa: PT011 - 例外種別は内部実装依存
+        with pytest.raises(
+            Exception
+        ) as exc_info:  # noqa: PT011 - 例外種別は内部実装依存
             model.run(bad_input)
         assert "evaluator" in str(exc_info.value).lower()
 
@@ -272,12 +317,18 @@ class TestEvaluators:
 # ---------------------------------------------------------------------------
 class TestNoArbitraryCallableRestore:
     def test_callable_evaluator_refused_for_json_export(self):
-        app = BinaryDesignOptimization(variables=["a", "b"], evaluator=lambda x: float(sum(x)))
-        with pytest.raises(ApplicationValidationError, match="arbitrary Python callable"):
+        app = BinaryDesignOptimization(
+            variables=["a", "b"], evaluator=lambda x: float(sum(x))
+        )
+        with pytest.raises(
+            ApplicationValidationError, match="arbitrary Python callable"
+        ):
             app.build_pipeline_model()
 
     def test_callable_boolean_oracle_refused_for_json_export(self):
-        app = BooleanFeasibilitySearch(num_variables=2, oracle=lambda bits: bits[0] == 1)
+        app = BooleanFeasibilitySearch(
+            num_variables=2, oracle=lambda bits: bits[0] == 1
+        )
         with pytest.raises(ApplicationValidationError):
             app.build_pipeline_model()
         with pytest.raises(Exception):  # noqa: B017, PT011
@@ -315,7 +366,9 @@ class TestNoArbitraryCallableRestore:
             empty.create("qudas.algorithm.classical_exact", {})
 
     def test_envelope_json_rejects_non_json_payload(self):
-        env = QdModelEnvelope(model_type=ModelType.PIPELINE, payload={"nodes": [], "hook": (lambda: 1)})
+        env = QdModelEnvelope(
+            model_type=ModelType.PIPELINE, payload={"nodes": [], "hook": (lambda: 1)}
+        )
         with pytest.raises(TypeError):
             env.to_json()
 
@@ -333,13 +386,21 @@ class TestPipelineModelRoundtrip:
         assert loaded.to_dict() == model.to_dict()
         loaded.save(p2)
         d1, d2 = json.loads(p1.read_text()), json.loads(p2.read_text())
-        assert d1["payload"] == d2["payload"], "save(load(save(m))) payload must be stable"
+        assert (
+            d1["payload"] == d2["payload"]
+        ), "save(load(save(m))) payload must be stable"
         assert d1["model_type"] == "pipeline"
 
     def test_roundtrip_with_registered_evaluator_reproduces(self, tmp_path):
         app = _design_app()
         model = app.build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="random_search", seed=9)
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="random_search",
+                seed=9,
+            )
         )
         path = tmp_path / "design.json"
         model.save(path)

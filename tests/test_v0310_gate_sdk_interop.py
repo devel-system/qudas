@@ -28,7 +28,9 @@ pennylane = pytest.importorskip("pennylane")
 
 
 class TestGateSDKSemanticEquivalence:
-    def test_statevector_exact_equivalence_qiskit_vs_pennylane_non_symmetric_circuit(self):
+    def test_statevector_exact_equivalence_qiskit_vs_pennylane_non_symmetric_circuit(
+        self,
+    ):
         """非対称な 3-qubit パラメータ付きエンタングル回路で Qiskit と PennyLane の状態ベクトルが厳密一致すること。"""
         from qiskit.quantum_info import Statevector
 
@@ -52,7 +54,9 @@ class TestGateSDKSemanticEquivalence:
             ],
             num_qubits=3,
         )
-        sv_qk = np.asarray(Statevector.from_instruction(ir.to_qiskit()).data, dtype=complex)
+        sv_qk = np.asarray(
+            Statevector.from_instruction(ir.to_qiskit()).data, dtype=complex
+        )
         sv_pl = simulate_ir_statevector_pennylane(ir)
 
         assert sv_qk.shape == sv_pl.shape == (8,)
@@ -61,7 +65,9 @@ class TestGateSDKSemanticEquivalence:
         fidelity = float(np.abs(np.vdot(sv_qk, sv_pl)) ** 2)
         assert math.isclose(fidelity, 1.0, abs_tol=1e-11)
 
-    def test_conversion_graph_roundtrip_qiskit_ir_pennylane_and_reject_unsupported(self):
+    def test_conversion_graph_roundtrip_qiskit_ir_pennylane_and_reject_unsupported(
+        self,
+    ):
         from qiskit.quantum_info import Statevector
 
         graph = ensure_graph_initialized()
@@ -90,7 +96,10 @@ class TestGateSDKSemanticEquivalence:
         assert math.isclose(fidelity, 1.0, abs_tol=1e-11)
 
         # 非対応命令（barrier / 未知ゲート / 中間測定）は暗黙無視せず明示拒否
-        bad_barrier = QdAlgorithmIR(gates=[QdGateIR("h", targets=[0]), QdGateIR("barrier", targets=[0])], num_qubits=1)
+        bad_barrier = QdAlgorithmIR(
+            gates=[QdGateIR("h", targets=[0]), QdGateIR("barrier", targets=[0])],
+            num_qubits=1,
+        )
         with pytest.raises(ValueError, match="barrier"):
             ir_to_pennylane_tape(bad_barrier)
 
@@ -106,7 +115,9 @@ class TestGateSDKSemanticEquivalence:
         with pytest.raises(ValueError, match="Mid-circuit measurement"):
             ir_to_pennylane_tape(bad_mid_meas)
 
-        bad_unknown = QdAlgorithmIR(gates=[QdGateIR("my_custom_gate", targets=[0])], num_qubits=1)
+        bad_unknown = QdAlgorithmIR(
+            gates=[QdGateIR("my_custom_gate", targets=[0])], num_qubits=1
+        )
         with pytest.raises(ValueError, match="Unsupported gate"):
             ir_to_pennylane_tape(bad_unknown)
 
@@ -123,8 +134,12 @@ class TestGateSDKSemanticEquivalence:
             label="asym_state",
         )
         inp = QdGateInput(blocks=[blk_asym])
-        out_qk = QdGateExecutor(provider="qiskit", provider_config={"shots": 200, "seed_simulator": 42}).run(inp)
-        out_pl = QdGateExecutor(provider="pennylane", provider_config={"shots": 200, "seed": 42}).run(inp)
+        out_qk = QdGateExecutor(
+            provider="qiskit", provider_config={"shots": 200, "seed_simulator": 42}
+        ).run(inp)
+        out_pl = QdGateExecutor(
+            provider="pennylane", provider_config={"shots": 200, "seed": 42}
+        ).run(inp)
 
         assert out_qk.results["asym_state"]["bit_order"] == "little_endian"
         assert out_pl.results["asym_state"]["bit_order"] == "little_endian"
@@ -133,7 +148,10 @@ class TestGateSDKSemanticEquivalence:
 
         # run_split で Qiskit ブロックと PennyLane ブロックを同一 Executor で混在実行
         blk_bell = QdGateBlock(
-            gates=[QdGateIR("h", targets=[0]), QdGateIR("cx", controls=[0], targets=[1])],
+            gates=[
+                QdGateIR("h", targets=[0]),
+                QdGateIR("cx", controls=[0], targets=[1]),
+            ],
             num_qubits=2,
             label="bell_pl",
         )
@@ -159,28 +177,58 @@ class TestApplicationPortabilityAcrossGateSDKs:
             system_name="2q_portable_vqe",
         )
         out_qk = app.solve(
-            VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42, backend="qiskit")
+            VQE(
+                ansatz="two_local",
+                reps=1,
+                optimizer="powell",
+                expectation_mode="exact",
+                max_iter=60,
+                seed=42,
+                backend="qiskit",
+            )
         )
         out_pl = app.solve(
-            VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42, backend="pennylane")
+            VQE(
+                ansatz="two_local",
+                reps=1,
+                optimizer="powell",
+                expectation_mode="exact",
+                max_iter=60,
+                seed=42,
+                backend="pennylane",
+            )
         )
         assert math.isclose(
             out_qk["estimated_ground_energy"],
             out_pl["estimated_ground_energy"],
             abs_tol=1e-6,
         )
-        assert abs(out_pl["estimated_ground_energy"] - out_pl["exact_ground_energy"]) < 0.02
+        assert (
+            abs(out_pl["estimated_ground_energy"] - out_pl["exact_ground_energy"])
+            < 0.02
+        )
         assert out_qk["evaluation"]["backend"] == "qiskit_statevector"
         assert out_pl["evaluation"]["backend"] == "pennylane_exact"
 
         # shots モードでも PennyLane で動作
         out_pl_sh = app.solve(
-            VQE(ansatz="ry_cnot", reps=1, optimizer="cobyla", expectation_mode="shots", shots=256, max_iter=10, seed=7, backend="pennylane")
+            VQE(
+                ansatz="ry_cnot",
+                reps=1,
+                optimizer="cobyla",
+                expectation_mode="shots",
+                shots=256,
+                max_iter=10,
+                seed=7,
+                backend="pennylane",
+            )
         )
         assert out_pl_sh["evaluation"]["backend"] == "pennylane_shots"
         assert out_pl_sh["evaluation"]["resources"]["shots"] == 256
 
-    def test_quantum_kernel_clustering_application_identical_across_qiskit_and_pennylane(self):
+    def test_quantum_kernel_clustering_application_identical_across_qiskit_and_pennylane(
+        self,
+    ):
         app = QuantumKernelClustering(
             features=[[0.1, 0.2], [0.2, 0.1], [5.0, 5.1], [5.1, 4.9]],
             sample_ids=["p0", "p1", "p2", "p3"],
@@ -188,8 +236,22 @@ class TestApplicationPortabilityAcrossGateSDKs:
             clustering_method="spectral",
             random_state=0,
         )
-        out_qk = app.solve(QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="qiskit"))
-        out_pl = app.solve(QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="pennylane"))
+        out_qk = app.solve(
+            QuantumKernel(
+                feature_map="zz_feature_map",
+                reps=2,
+                execution_mode="exact",
+                backend="qiskit",
+            )
+        )
+        out_pl = app.solve(
+            QuantumKernel(
+                feature_map="zz_feature_map",
+                reps=2,
+                execution_mode="exact",
+                backend="pennylane",
+            )
+        )
 
         np.testing.assert_allclose(
             np.asarray(out_qk["kernel_matrix"]),
@@ -201,7 +263,15 @@ class TestApplicationPortabilityAcrossGateSDKs:
 
         # shots モードでも PennyLane で近似一致
         out_pl_sh = app.solve(
-            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="shots", shots=1024, enforce_psd=True, seed=42, backend="pennylane")
+            QuantumKernel(
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="shots",
+                shots=1024,
+                enforce_psd=True,
+                seed=42,
+                backend="pennylane",
+            )
         )
         assert out_pl_sh["kernel_diagnostics"]["is_psd"] is True
         assert out_pl_sh["evaluation"]["backend"] == "pennylane_shots"

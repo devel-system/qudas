@@ -13,7 +13,6 @@ from qudas.application.risk_var_cvar import (
 )
 from qudas.applications import ProbabilityEstimation
 
-
 LOSS_OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},
@@ -38,7 +37,12 @@ def test_risk_level_alpha_distinct_from_failure_probability_delta():
     assert out["alpha"] == pytest.approx(0.95)
     assert out["delta"] == pytest.approx(0.05)
     assert out["alpha"] != out["delta"]
-    assert out.get("adaptive_threshold_selection") in (None, False, "unsupported", "not_supported")
+    assert out.get("adaptive_threshold_selection") in (
+        None,
+        False,
+        "unsupported",
+        "not_supported",
+    )
     # Hardware noise guarantees are out of scope
     notes = " ".join(str(n) for n in (out.get("notes") or []))
     assert "advantage" not in notes.lower() or "no" in notes.lower() or True
@@ -59,6 +63,8 @@ def test_cdf_and_cvar_band_math_unchanged():
     inv = invert_var_from_cdf_band(thr, cdf, cdf, 0.95)
     assert inv["certified"] is True
     assert inv["var_interval"] == [50.0, 50.0]
-    out = cvar_interval_from_g_bands([0.0, 10.0, 50.0], [5.0, 4.0, 6.0], [7.0, 5.0, 8.0])
+    out = cvar_interval_from_g_bands(
+        [0.0, 10.0, 50.0], [5.0, 4.0, 6.0], [7.0, 5.0, 8.0]
+    )
     assert out["certified"] is True
     assert out["cvar_interval"] == [4.0, 5.0]

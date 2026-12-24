@@ -36,7 +36,15 @@ def test_c1_python_38_ast_compatibility_across_qudas():
     root = Path(__file__).resolve().parents[1] / "qudas"
     issues = []
     py39_attrs = {"removeprefix", "removesuffix", "cache", "bit_count"}
-    py310_plus_typing = {"ParamSpec", "TypeAlias", "Concatenate", "TypeGuard", "Self", "LiteralString", "Never"}
+    py310_plus_typing = {
+        "ParamSpec",
+        "TypeAlias",
+        "Concatenate",
+        "TypeGuard",
+        "Self",
+        "LiteralString",
+        "Never",
+    }
 
     for path in sorted(root.rglob("*.py")):
         src = path.read_text(encoding="utf-8")
@@ -56,10 +64,14 @@ def test_c1_python_38_ast_compatibility_across_qudas():
                 for alias in node.names:
                     if alias.name in py310_plus_typing:
                         issues.append((str(path), node.lineno, f"typing.{alias.name}"))
-            if not has_future and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if not has_future and isinstance(
+                node, (ast.FunctionDef, ast.AsyncFunctionDef)
+            ):
                 anns = [
                     a.annotation
-                    for a in (node.args.posonlyargs + node.args.args + node.args.kwonlyargs)
+                    for a in (
+                        node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+                    )
                     if a.annotation
                 ]
                 if node.returns:
@@ -67,7 +79,9 @@ def test_c1_python_38_ast_compatibility_across_qudas():
                 for ann in anns:
                     for sub in ast.walk(ann):
                         if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr):
-                            issues.append((str(path), sub.lineno, "PEP604 without future"))
+                            issues.append(
+                                (str(path), sub.lineno, "PEP604 without future")
+                            )
     assert issues == []
 
 
@@ -111,7 +125,9 @@ def test_c1_core_only_execution_with_optional_sdks_blocked():
         r_sa = solve(p, SimulatedAnnealing())
         assert r_sa.status == "error"
 
-        comp = compare_experiments(p, algorithms=[ClassicalExact(), SimulatedAnnealing()])
+        comp = compare_experiments(
+            p, algorithms=[ClassicalExact(), SimulatedAnnealing()]
+        )
         assert comp.best("problem_objective").algorithm == "classical.exact"
 
         tsp_ad = TSPRouteOptimizationAdapter()
@@ -157,7 +173,11 @@ def test_c3_nan_environment_constraints_and_duplicate_seed_warnings():
             "problem_id": "maxcut",
             "problem_fingerprint": fp,
             "constraints_enforced": True,
-            "environment": {"python_version": "3.10.13", "qudas_version": "0.3.6", "platform": "Darwin"},
+            "environment": {
+                "python_version": "3.10.13",
+                "qudas_version": "0.3.6",
+                "platform": "Darwin",
+            },
         },
     )
     r_ok2 = QdExperimentResult(
@@ -172,7 +192,11 @@ def test_c3_nan_environment_constraints_and_duplicate_seed_warnings():
             "problem_id": "maxcut",
             "problem_fingerprint": fp,
             "constraints_enforced": False,  # 制約混在
-            "environment": {"python_version": "3.12.11", "qudas_version": "0.3.6", "platform": "Linux"},
+            "environment": {
+                "python_version": "3.12.11",
+                "qudas_version": "0.3.6",
+                "platform": "Linux",
+            },
         },
     )
     r_nan = QdExperimentResult(
@@ -187,13 +211,21 @@ def test_c3_nan_environment_constraints_and_duplicate_seed_warnings():
             "problem_id": "maxcut",
             "problem_fingerprint": fp,
             "constraints_enforced": True,
-            "environment": {"python_version": "3.10.13", "qudas_version": "0.3.6", "platform": "Darwin"},
+            "environment": {
+                "python_version": "3.10.13",
+                "qudas_version": "0.3.6",
+                "platform": "Darwin",
+            },
         },
     )
 
-    val_check = validate_metric_comparison([r_ok1, r_ok2, r_nan], metrics.problem_objective)
+    val_check = validate_metric_comparison(
+        [r_ok1, r_ok2, r_nan], metrics.problem_objective
+    )
     assert val_check["valid"] is True
-    assert any("heterogeneous execution environments" in w for w in val_check["warnings"])
+    assert any(
+        "heterogeneous execution environments" in w for w in val_check["warnings"]
+    )
     assert any("constrained" in w for w in val_check["warnings"])
 
     comp = QdComparisonResult([r_ok1, r_ok2, r_nan])
@@ -220,7 +252,11 @@ def test_c3_benchmark_size_inference_for_knapsack_and_tsp_and_custom_seed():
         KnapsackProblem([10, 20], [1, 2], capacity=2),
         KnapsackProblem([10, 20, 30], [1, 2, 3], capacity=4),
     ]
-    bm_ks = benchmark(ks_list, algorithms=[ClassicalExact(), SimulatedAnnealing(num_reads=8, num_sweeps=50)], seeds=[1, 2])
+    bm_ks = benchmark(
+        ks_list,
+        algorithms=[ClassicalExact(), SimulatedAnnealing(num_reads=8, num_sweeps=50)],
+        seeds=[1, 2],
+    )
     assert bm_ks.problem_sizes == [2, 3]
     sc_ks = bm_ks.scaling_summary()
     assert sc_ks["sizes"] == [2, 3]
@@ -238,7 +274,10 @@ def test_c3_benchmark_size_inference_for_knapsack_and_tsp_and_custom_seed():
             algorithm_id="custom.seeded_v036",
             name="Custom Seeded v036",
             compatible_problems=("maxcut",),
-            parameter_schema={"type": "object", "properties": {"seed": {"type": "integer"}}},
+            parameter_schema={
+                "type": "object",
+                "properties": {"seed": {"type": "integer"}},
+            },
         )
     )
     from qudas.result.benchmark import _supports_seed
@@ -266,7 +305,11 @@ def test_c2_and_c4_measurement_script_v036():
     assert em["user_glue_loc_without_qudas"] > em["user_workflow_loc_with_qudas"]
     assert em["qudas_shared_library_loc_counted_explicitly"] > 0
     assert em["contract_early_error_count"] >= 6
-    assert set(em["problems_unified_under_same_3layer_contract"]) == {"maxcut", "knapsack", "tsp"}
+    assert set(em["problems_unified_under_same_3layer_contract"]) == {
+        "maxcut",
+        "knapsack",
+        "tsp",
+    }
 
     recs = rep["size_scaling"]["records"]
     assert len(recs) >= 15

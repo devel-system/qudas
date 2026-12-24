@@ -16,7 +16,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_EDGES, exact_maxcut_value, maxcut_qubo_dict  # noqa: E402
+from problem_data import (
+    MAXCUT_EDGES,
+    exact_maxcut_value,
+    maxcut_qubo_dict,
+)  # noqa: E402
 
 from qudas.annealing import QdAnnealingBlock, QdAnnealingExecutor, QdAnnealingInput
 

@@ -398,7 +398,8 @@ class QuDataInput(QuDataBase):
             ]
         else:
             q = [
-                LpVariable(name, lowBound=0, upBound=1, cat='Binary') for name in variables
+                LpVariable(name, lowBound=0, upBound=1, cat='Binary')
+                for name in variables
             ]
         _qubo = 0
         for key, value in self.prob.items():

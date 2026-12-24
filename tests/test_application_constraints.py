@@ -97,9 +97,7 @@ def test_maxcut_case3_constrained_mode_finds_feasible_optimum_for_exact_and_dimo
         assert out["assignment"]["gw"] == out["assignment"]["db"]
 
     # QAOA は発見的手法のため、実行可能解を得ても厳密最適認証は False
-    out_qaoa = adapter.execute(
-        app_input, QAOA(p=1, shots=64, seed=7, opt_steps=4)
-    )
+    out_qaoa = adapter.execute(app_input, QAOA(p=1, shots=64, seed=7, opt_steps=4))
     assert out_qaoa["evaluation"]["constrained_optimal_certified"] is False
     if out_qaoa["feasibility"]:
         assert out_qaoa["assignment"]["gw"] == out_qaoa["assignment"]["db"]
@@ -109,7 +107,10 @@ def test_maxcut_case4_structurally_infeasible_distinguished():
     # (1) 奇数長サイクル in must_separate (3ノードで全ペア分離は不可能)
     odd_cycle_input = {
         "nodes": ["a", "b", "c"],
-        "edges": [{"u": "a", "v": "b", "weight": 1.0}, {"u": "b", "v": "c", "weight": 1.0}],
+        "edges": [
+            {"u": "a", "v": "b", "weight": 1.0},
+            {"u": "b", "v": "c", "weight": 1.0},
+        ],
         "constraints": {"must_separate": [["a", "b"], ["b", "c"], ["c", "a"]]},
     }
     # (2) must_group_together で3ノード結合 + min_group_size=2 in 4ノード
@@ -216,7 +217,9 @@ def test_knapsack_adapter_second_problem_and_constraints(tmp_path):
         assert out["capacity_remaining"] == pytest.approx(0.0)
         assert set(out["selected_items"]) == {"A", "B"}
         assert out["evaluation"]["objective_consistent"] is True
-        assert out["constraint_checks"]["enforcement_mode"] == "capacity_only_in_problem"
+        assert (
+            out["constraint_checks"]["enforcement_mode"] == "capacity_only_in_problem"
+        )
 
     # Case 2 vs Case 3: excluded_items=["B"]
     # post_hoc では無制約解(A+B)を返し違反; constrained では C(value=18, weight=4) を選択
@@ -250,7 +253,9 @@ def test_knapsack_adapter_second_problem_and_constraints(tmp_path):
         **base_input,
         "constraints": {"required_items": ["B", "C"]},
     }
-    out_inf = adapter.execute(infeas_input, ClassicalExact(), constraint_mode="constrained")
+    out_inf = adapter.execute(
+        infeas_input, ClassicalExact(), constraint_mode="constrained"
+    )
     assert out_inf["feasibility"] is False
     assert out_inf["constraint_checks"]["problem_structurally_feasible"] is False
     assert (
@@ -260,9 +265,9 @@ def test_knapsack_adapter_second_problem_and_constraints(tmp_path):
     assert out_inf["evaluation"]["constrained_optimal_certified"] is False
 
     # Case 5: 実行可能問題に対して Solver が容量超過解を返した場合
-    problem = KnapsackResourceAllocationAdapter(constraint_mode="constrained").to_problem(
-        biz_input
-    )
+    problem = KnapsackResourceAllocationAdapter(
+        constraint_mode="constrained"
+    ).to_problem(biz_input)
     bad_res = QdExperimentResult(
         solution={"x0": 1, "x1": 1, "x2": 1},
         objective_value=43.0,
@@ -275,18 +280,16 @@ def test_knapsack_adapter_second_problem_and_constraints(tmp_path):
         constraint_mode="constrained"
     ).from_result(bad_res, app_input=biz_input, problem=problem)
     assert out_solver_fail["feasibility"] is False
-    assert (
-        out_solver_fail["constraint_checks"]["problem_structurally_feasible"] is True
-    )
+    assert out_solver_fail["constraint_checks"]["problem_structurally_feasible"] is True
     assert (
         out_solver_fail["constraint_checks"]["feasibility_status"]
         == "solver_no_feasible_solution_found"
     )
 
     # 3階層 Pipeline Model 保存・復元・実行
-    model = KnapsackResourceAllocationAdapter(constraint_mode="constrained").build_pipeline_model(
-        ClassicalExact()
-    )
+    model = KnapsackResourceAllocationAdapter(
+        constraint_mode="constrained"
+    ).build_pipeline_model(ClassicalExact())
     p = tmp_path / "knapsack_3layer.json"
     model.save(p)
     reloaded = QdPipelineModel.load(p)

@@ -15,7 +15,6 @@ from qudas.application.risk_var_cvar import (
 from qudas.applications import ProbabilityEstimation
 from qudas.pipeline.model import QdPipelineModel
 
-
 LOSS_OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},
@@ -39,7 +38,9 @@ def test_classical_var_cvar_definitions():
     g_var = classical_g(losses, probs, 50.0, 0.95)
     assert exact["cvar"] == pytest.approx(g_var, abs=1e-12)
     cond = (0.15 * 50.0 + 0.05 * 200.0) / 0.20
-    assert exact["cvar"] != pytest.approx(cond, abs=1e-6) or True  # may or may not equal; document
+    assert (
+        exact["cvar"] != pytest.approx(cond, abs=1e-6) or True
+    )  # may or may not equal; document
     # For alpha=0.95 with mass at 50, CVaR = VaR + E[(L-VaR)+]/(1-alpha)
     assert exact["cvar"] == pytest.approx(50.0 + (0.05 * 150.0) / 0.05, abs=1e-12)
 
@@ -86,17 +87,23 @@ def test_var_cvar_exact_mode_covers_classical(backend):
     assert out["cvar"]["estimate"] == pytest.approx(200.0, abs=1e-6)
     assert out["var"]["certified"] is True
     assert out["cvar"]["certified"] is True
-    assert out["var"]["certified_interval"][0] <= 50.0 <= out["var"]["certified_interval"][1]
-    assert out["cvar"]["certified_interval"][0] <= 200.0 <= out["cvar"]["certified_interval"][1]
+    assert (
+        out["var"]["certified_interval"][0]
+        <= 50.0
+        <= out["var"]["certified_interval"][1]
+    )
+    assert (
+        out["cvar"]["certified_interval"][0]
+        <= 200.0
+        <= out["cvar"]["certified_interval"][1]
+    )
     assert out["cvar"]["not_conditional_tail_expectation"] is True
     assert out["unsupported_metrics"] == []
     assert out["simultaneous_coverage"]["policy"] == "bonferroni"
 
 
 def test_var_cvar_pipeline_roundtrip(tmp_path):
-    app = ProbabilityEstimation(
-        LOSS_OUTCOMES, mode="var_cvar", alpha=0.9, delta=0.1
-    )
+    app = ProbabilityEstimation(LOSS_OUTCOMES, mode="var_cvar", alpha=0.9, delta=0.1)
     alg = IterativeAmplitudeEstimation(
         backend="pennylane", execution_mode="exact", epsilon=0.03, seed=3
     )
@@ -104,4 +111,6 @@ def test_var_cvar_pipeline_roundtrip(tmp_path):
     app.build_pipeline_model(alg).save(path)
     out = QdPipelineModel.load(path).run(app.app_input)
     assert out["mode"] == "var_cvar"
-    assert out["var"]["exact"] == classical_var([0, 10, 50, 200], [0.5, 0.3, 0.15, 0.05], 0.9)
+    assert out["var"]["exact"] == classical_var(
+        [0, 10, 50, 200], [0.5, 0.3, 0.15, 0.05], 0.9
+    )

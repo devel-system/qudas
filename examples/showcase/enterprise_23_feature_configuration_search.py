@@ -17,7 +17,11 @@ def main() -> None:
             {"type": "required", "item": "Auth"},
             {"type": "implies", "if": "SSO", "then": "Auth"},
             {"type": "mutually_exclusive", "items": ["SSO", "LegacyLogin"]},
-            {"type": "exactly_k", "items": ["Auth", "SSO", "AuditLog", "LegacyLogin", "ApiGateway"], "k": 3},
+            {
+                "type": "exactly_k",
+                "items": ["Auth", "SSO", "AuditLog", "LegacyLogin", "ApiGateway"],
+                "k": 3,
+            },
             {"type": "implies", "if": "ApiGateway", "then": "AuditLog"},
         ],
         "name": "feature_configuration_search",

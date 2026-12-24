@@ -177,17 +177,28 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
         if isinstance(n, bool) or not isinstance(n, int):
             return ["num_variables must be int"]
         if n < 1 or n > MAX_GROVER_STATE_QUBITS:
-            errors.append(f"num_variables must be in [1, {MAX_GROVER_STATE_QUBITS}], got {n}")
+            errors.append(
+                f"num_variables must be in [1, {MAX_GROVER_STATE_QUBITS}], got {n}"
+            )
             return errors
         names = self._variable_names(app_input)
         if len(names) != n:
-            errors.append(f"variable_names length ({len(names)}) != num_variables ({n})")
+            errors.append(
+                f"variable_names length ({len(names)}) != num_variables ({n})"
+            )
         if len(set(names)) != len(names):
             errors.append("variable_names must be unique")
-        if app_input.get("oracle_params") is not None and app_input.get("oracle_id") is None:
+        if (
+            app_input.get("oracle_params") is not None
+            and app_input.get("oracle_id") is None
+        ):
             errors.append("'oracle_params' requires 'oracle_id'")
         try:
-            synth = str(app_input.get("oracle_synthesis", ORACLE_SYNTHESIS_TRUTH_TABLE)).strip().lower()
+            synth = (
+                str(app_input.get("oracle_synthesis", ORACLE_SYNTHESIS_TRUTH_TABLE))
+                .strip()
+                .lower()
+            )
             if synth not in SUPPORTED_ORACLE_SYNTHESIS:
                 errors.append(
                     f"oracle_synthesis must be one of {SUPPORTED_ORACLE_SYNTHESIS}, got {synth!r}"
@@ -210,7 +221,9 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
     ) -> List[str]:
         errors: List[str] = []
         if app_output.get("found") and not app_output.get("is_feasible"):
-            errors.append("found=True requires is_feasible=True (classical oracle verification)")
+            errors.append(
+                "found=True requires is_feasible=True (classical oracle verification)"
+            )
         if app_output.get("found") and app_output.get("assignment") is None:
             errors.append("found=True requires a non-null assignment")
         if app_output.get("quantum_advantage_claimed"):
@@ -225,7 +238,9 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
 
         if synth == ORACLE_SYNTHESIS_REVERSIBLE_CNF:
             try:
-                bos: BooleanOracleSpec = build_boolean_oracle_spec_from_app_input(app_input)
+                bos: BooleanOracleSpec = build_boolean_oracle_spec_from_app_input(
+                    app_input
+                )
                 bos.assert_valid()
                 bos.estimate_resources()
             except Exception as exc:  # noqa: BLE001
@@ -235,11 +250,15 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                     context=f"application:{self.adapter_id}:boolean_oracle_spec",
                 ) from exc
             marked_count = app_input.get("marked_count")
-            synthesis_strategy = str(
-                app_input.get("synthesis_strategy")
-                or (bos.compilation_options or {}).get("synthesis_strategy")
-                or "standard"
-            ).strip().lower()
+            synthesis_strategy = (
+                str(
+                    app_input.get("synthesis_strategy")
+                    or (bos.compilation_options or {}).get("synthesis_strategy")
+                    or "standard"
+                )
+                .strip()
+                .lower()
+            )
             resource_budget = app_input.get("resource_budget")
             if resource_budget is None:
                 resource_budget = (bos.compilation_options or {}).get("resource_budget")
@@ -282,18 +301,20 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                     "marked_count_known": marked_count is not None,
                     "marked_count": marked_count,
                     "synthesis_strategy": synthesis_strategy,
-                    "resource_budget": dict(resource_budget)
-                    if isinstance(resource_budget, dict)
-                    else None,
+                    "resource_budget": (
+                        dict(resource_budget)
+                        if isinstance(resource_budget, dict)
+                        else None
+                    ),
                 },
                 oracle_synthesis=ORACLE_SYNTHESIS_REVERSIBLE_CNF,
                 boolean_oracle_spec=bos,
                 feasibility_predicate=bos.evaluate,
                 marked_count=int(marked_count) if marked_count is not None else None,
                 synthesis_strategy=synthesis_strategy,
-                resource_budget=dict(resource_budget)
-                if isinstance(resource_budget, dict)
-                else None,
+                resource_budget=(
+                    dict(resource_budget) if isinstance(resource_budget, dict) else None
+                ),
             )
 
         predicate, oracle_prov = resolve_boolean_oracle(app_input, n)
@@ -342,7 +363,11 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
         names = list(problem.variable_names)
 
         cand_state = sol.get("candidate_state")
-        candidate_bits = list(sol["candidate_bits"]) if sol.get("candidate_bits") is not None else None
+        candidate_bits = (
+            list(sol["candidate_bits"])
+            if sol.get("candidate_bits") is not None
+            else None
+        )
         # 古典 oracle による最終検証（Grover の測定結果は常に再検証する）
         found = bool(cand_state is not None and problem.is_marked(int(cand_state)))
         assignment = (
@@ -373,8 +398,13 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
                 "Grover candidate is always re-verified by the classical oracle (is_feasible).",
             ]
         if getattr(problem, "marked_count_known", True) and problem.num_marked == 0:
-            notes.append("M=0: no feasible assignment exists; Grover cannot prove unsatisfiability.")
-        elif getattr(problem, "marked_count_known", True) and problem.num_marked == problem.num_states:
+            notes.append(
+                "M=0: no feasible assignment exists; Grover cannot prove unsatisfiability."
+            )
+        elif (
+            getattr(problem, "marked_count_known", True)
+            and problem.num_marked == problem.num_states
+        ):
             notes.append("M=N: every assignment is feasible (trivial search).")
         if sol.get("outcome") == "not_found_within_budget":
             notes.append(
@@ -387,14 +417,24 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
             "num_ancilla_qubits": getattr(problem, "num_ancilla", 0),
             "total_shots": result.resources.shots,
             "grover_iterations": extra_res.get("grover_iterations"),
-            "oracle_applications_per_circuit": extra_res.get("oracle_applications_per_circuit"),
+            "oracle_applications_per_circuit": extra_res.get(
+                "oracle_applications_per_circuit"
+            ),
             "total_oracle_applications": extra_res.get("total_oracle_applications"),
             "max_circuit_depth": result.resources.circuit_depth,
             "max_gate_count": result.resources.gate_count,
-            "state_prep_gate_count": cost_info.get("state_prep_gate_count", extra_res.get("state_prep_gate_count")),
-            "state_prep_depth": cost_info.get("state_prep_depth", extra_res.get("state_prep_depth")),
-            "oracle_gate_count": cost_info.get("oracle_gate_count", extra_res.get("oracle_gate_count")),
-            "oracle_depth": cost_info.get("oracle_depth", extra_res.get("oracle_depth")),
+            "state_prep_gate_count": cost_info.get(
+                "state_prep_gate_count", extra_res.get("state_prep_gate_count")
+            ),
+            "state_prep_depth": cost_info.get(
+                "state_prep_depth", extra_res.get("state_prep_depth")
+            ),
+            "oracle_gate_count": cost_info.get(
+                "oracle_gate_count", extra_res.get("oracle_gate_count")
+            ),
+            "oracle_depth": cost_info.get(
+                "oracle_depth", extra_res.get("oracle_depth")
+            ),
             "grover_operator_gate_count": extra_res.get("grover_operator_gate_count"),
             "grover_operator_depth": extra_res.get("grover_operator_depth"),
             "decomposition_sdk": cost_info.get("decomposition_sdk"),
@@ -419,7 +459,9 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
             "num_marked": num_marked_out,
             "found": found,
             "assignment": assignment,
-            "assignment_bits": list(candidate_bits) if found and candidate_bits is not None else None,
+            "assignment_bits": (
+                list(candidate_bits) if found and candidate_bits is not None else None
+            ),
             "candidate_bits": candidate_bits,
             "is_feasible": found,
             "iterations": (
@@ -438,9 +480,11 @@ class BooleanFeasibilitySearchAdapter(ApplicationAdapter):
             "does_not_prove_unsatisfiability": bool(
                 sol.get(
                     "does_not_prove_unsatisfiability",
-                    True
-                    if not getattr(problem, "marked_count_known", True)
-                    else problem.num_marked == 0,
+                    (
+                        True
+                        if not getattr(problem, "marked_count_known", True)
+                        else problem.num_marked == 0
+                    ),
                 )
             ),
             "probability_kind": str(sol.get("probability_kind", "")),
@@ -507,7 +551,12 @@ class BooleanFeasibilitySearch:
     ) -> None:
         self.adapter = BooleanFeasibilitySearchAdapter()
         # 業務 DSL: items + constraints → BooleanOracleSpec（CNF 手書き不要）
-        if items is not None and boolean_oracle_spec is None and oracle_spec is None and oracle_id is None:
+        if (
+            items is not None
+            and boolean_oracle_spec is None
+            and oracle_spec is None
+            and oracle_id is None
+        ):
             from .business_constraints import business_input_to_app_input
 
             biz = business_input_to_app_input(
@@ -516,9 +565,11 @@ class BooleanFeasibilitySearch:
                     "constraints": constraints or [],
                     "clauses": clauses,
                     "name": name,
-                    "oracle_synthesis": oracle_synthesis
-                    if oracle_synthesis != ORACLE_SYNTHESIS_TRUTH_TABLE
-                    else ORACLE_SYNTHESIS_REVERSIBLE_CNF,
+                    "oracle_synthesis": (
+                        oracle_synthesis
+                        if oracle_synthesis != ORACLE_SYNTHESIS_TRUTH_TABLE
+                        else ORACLE_SYNTHESIS_REVERSIBLE_CNF
+                    ),
                     "synthesis_strategy": synthesis_strategy,
                     "resource_budget": resource_budget,
                     "cardinality_synthesis": cardinality_synthesis,
@@ -607,9 +658,11 @@ class BooleanFeasibilitySearch:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else AmplitudeAmplification(**algorithm_params)
-            if algorithm_params
-            else "aa.grover"
+            else (
+                AmplitudeAmplification(**algorithm_params)
+                if algorithm_params
+                else "aa.grover"
+            )
         )
         pm = self.adapter.build_pipeline_model(eff_alg)
         req_oids: List[str] = []
@@ -737,7 +790,9 @@ class BooleanFeasibilitySearch:
             "classical_baseline": baseline,
             "oracle_synthesis": "classical_only",
             "quantum_advantage_claimed": False,
-            "does_not_prove_unsatisfiability": not bool(baseline.get("proves_unsatisfiability")),
+            "does_not_prove_unsatisfiability": not bool(
+                baseline.get("proves_unsatisfiability")
+            ),
             "boolean_oracle_spec": bos.to_dict(),
         }
 

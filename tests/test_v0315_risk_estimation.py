@@ -11,7 +11,6 @@ from qudas.application.base import ApplicationValidationError
 from qudas.applications import ProbabilityEstimation
 from qudas.pipeline.model import QdPipelineModel
 
-
 LOSS_OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},
@@ -52,11 +51,16 @@ class TestThresholdExceedance:
 
     def test_expected_loss_still_works(self):
         app = ProbabilityEstimation(LOSS_OUTCOMES, domain="expected_loss")
-        out = app.solve(backend="pennylane", execution_mode="exact", epsilon=0.02, seed=2)
+        out = app.solve(
+            backend="pennylane", execution_mode="exact", epsilon=0.02, seed=2
+        )
         exact = sum(o["probability"] * o["loss"] for o in LOSS_OUTCOMES)
         assert out["mode"] == "expected_loss"
         assert out["exact_expected_loss"] == pytest.approx(exact, abs=1e-9)
-        assert out["classical_monte_carlo_comparison"] is not None or out["exact_within_ci"] is True
+        assert (
+            out["classical_monte_carlo_comparison"] is not None
+            or out["exact_within_ci"] is True
+        )
 
 
 class TestMultiThreshold:
@@ -78,15 +82,20 @@ class TestMultiThreshold:
         assert out["simultaneous_coverage"]["policy"] == "bonferroni"
         assert out["simultaneous_coverage"]["num_thresholds"] == 3
         # Bonferroni: 1 - 0.05/3
-        assert out["simultaneous_coverage"]["effective_per_threshold_confidence"] == pytest.approx(
-            1.0 - 0.05 / 3.0, abs=1e-12
-        )
+        assert out["simultaneous_coverage"][
+            "effective_per_threshold_confidence"
+        ] == pytest.approx(1.0 - 0.05 / 3.0, abs=1e-12)
         assert "VaR" in out["unsupported_metrics"]
         for row, thr in zip(out["threshold_results"], thresholds):
             assert row["threshold"] == thr
-            assert row["exact_probability"] == pytest.approx(_exact_exceedance(thr), abs=1e-12)
+            assert row["exact_probability"] == pytest.approx(
+                _exact_exceedance(thr), abs=1e-12
+            )
             assert row["classical_exact_probability"] == row["exact_probability"]
-            assert row["statistical_audit_per_threshold"]["overall_coverage_guaranteed"] is True
+            assert (
+                row["statistical_audit_per_threshold"]["overall_coverage_guaranteed"]
+                is True
+            )
             assert row["classical_monte_carlo_comparison"] is not None
 
     def test_solve_multi_threshold_facade(self):
@@ -94,7 +103,9 @@ class TestMultiThreshold:
         app = ProbabilityEstimation(outcomes, domain="loss_probability")
         out = app.solve_multi_threshold(
             [10.0, 50.0],
-            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", seed=3),
+            IterativeAmplitudeEstimation(
+                backend="pennylane", execution_mode="exact", seed=3
+            ),
         )
         assert len(out["threshold_results"]) == 2
         assert out["simultaneous_coverage"]["policy"] == "bonferroni"
@@ -104,7 +115,9 @@ class TestMultiThreshold:
             LOSS_OUTCOMES, domain="multi_threshold_risk", thresholds=[10.0, 50.0]
         )
         model = app.build_pipeline_model(
-            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", seed=1)
+            IterativeAmplitudeEstimation(
+                backend="pennylane", execution_mode="exact", seed=1
+            )
         )
         assert model.control_flow.kind == "parallel"
         path = tmp_path / "mt_v0315_compat.json"
@@ -126,6 +139,10 @@ class TestRiskPipelineAndSDK:
         app.build_pipeline_model(alg).save(path)
         out1 = app.solve(alg)
         out2 = QdPipelineModel.load(path).run(app.app_input)
-        assert out1["estimated_probability"] == pytest.approx(out2["estimated_probability"], abs=1e-12)
+        assert out1["estimated_probability"] == pytest.approx(
+            out2["estimated_probability"], abs=1e-12
+        )
         assert out1["mode"] == "threshold_exceedance"
-        assert out2["classical_exact_probability"] == pytest.approx(_exact_exceedance(50.0))
+        assert out2["classical_exact_probability"] == pytest.approx(
+            _exact_exceedance(50.0)
+        )

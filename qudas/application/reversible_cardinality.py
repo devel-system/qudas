@@ -55,7 +55,13 @@ SUPPORTED_COMPARATOR_STRATEGIES = (
 )
 DEFAULT_COMPARATOR_STRATEGY = COMPARATOR_STRATEGY_DIRECT
 
-CARDINALITY_KINDS = ("at_most_k", "at_least_k", "exactly_k", "at_most_one", "exactly_one")
+CARDINALITY_KINDS = (
+    "at_most_k",
+    "at_least_k",
+    "exactly_k",
+    "at_most_one",
+    "exactly_one",
+)
 
 # 合成・資源計測の安全上限（状態ベクトル・フルシミュは別制限）
 MAX_REVERSIBLE_CARDINALITY_N = 64
@@ -271,7 +277,9 @@ def parse_structured_cardinality_list(
     return [StructuredCardinalityConstraint.from_dict(dict(x)) for x in raw]
 
 
-def get_structured_cardinality_from_spec(spec: Any) -> List[StructuredCardinalityConstraint]:
+def get_structured_cardinality_from_spec(
+    spec: Any,
+) -> List[StructuredCardinalityConstraint]:
     """BooleanOracleSpec から構造化 Cardinality を取り出す。"""
     opts = getattr(spec, "compilation_options", None) or {}
     raw = opts.get("structured_cardinality") or []
@@ -293,7 +301,10 @@ def spec_uses_reversible_cardinality(spec: Any) -> bool:
 # Qiskit circuit primitives
 # ---------------------------------------------------------------------------
 
-def _controlled_increment_qiskit(qc: Any, ctrls: Sequence[int], counter: Sequence[int]) -> None:
+
+def _controlled_increment_qiskit(
+    qc: Any, ctrls: Sequence[int], counter: Sequence[int]
+) -> None:
     """|ctrl…⟩|c⟩ → |ctrl…⟩|c + 1⟩ when all ctrls are 1（幅内 modulo 2^w）。
 
     下位ビットが未更新のまま上位へキャリーするよう、MSB→LSB 順に適用する。
@@ -515,7 +526,9 @@ def _population_count_uncompute_qiskit(
         _controlled_decrement_qiskit(qc, [q], counter)
 
 
-def _controlled_decrement_qiskit(qc: Any, ctrls: Sequence[int], counter: Sequence[int]) -> None:
+def _controlled_decrement_qiskit(
+    qc: Any, ctrls: Sequence[int], counter: Sequence[int]
+) -> None:
     """controlled increment の逆（LSB→MSB 順の逆操作）。"""
     ctrls = list(ctrls)
     counter = list(counter)
@@ -639,7 +652,9 @@ def plan_cardinality_layout(
     )
 
 
-def _emit_cardinality_blocks_qiskit(qc: Any, layout: CardinalityLayout, *, uncompute: bool = False) -> None:
+def _emit_cardinality_blocks_qiskit(
+    qc: Any, layout: CardinalityLayout, *, uncompute: bool = False
+) -> None:
     blocks = list(layout.counter_blocks)
     if uncompute:
         blocks = list(reversed(blocks))
@@ -740,7 +755,10 @@ def build_cardinality_oracle_qiskit(
 # PennyLane emitters (mirror Qiskit semantics)
 # ---------------------------------------------------------------------------
 
-def _pl_controlled_x(qml: Any, ctrls: Sequence[int], tgt: int, ctrl_vals: Optional[Sequence[int]] = None) -> None:
+
+def _pl_controlled_x(
+    qml: Any, ctrls: Sequence[int], tgt: int, ctrl_vals: Optional[Sequence[int]] = None
+) -> None:
     ctrls = list(ctrls)
     if ctrl_vals is None:
         ctrl_vals = [1] * len(ctrls)
@@ -760,7 +778,9 @@ def _pl_controlled_x(qml: Any, ctrls: Sequence[int], tgt: int, ctrl_vals: Option
         qml.MultiControlledX(wires=list(ctrls) + [tgt], control_values=ctrl_vals)
 
 
-def _controlled_increment_pennylane(qml: Any, ctrls: Sequence[int], counter: Sequence[int]) -> None:
+def _controlled_increment_pennylane(
+    qml: Any, ctrls: Sequence[int], counter: Sequence[int]
+) -> None:
     ctrls = list(ctrls)
     counter = list(counter)
     w = len(counter)
@@ -769,7 +789,9 @@ def _controlled_increment_pennylane(qml: Any, ctrls: Sequence[int], counter: Seq
     _pl_controlled_x(qml, ctrls, counter[0])
 
 
-def _controlled_decrement_pennylane(qml: Any, ctrls: Sequence[int], counter: Sequence[int]) -> None:
+def _controlled_decrement_pennylane(
+    qml: Any, ctrls: Sequence[int], counter: Sequence[int]
+) -> None:
     ctrls = list(ctrls)
     counter = list(counter)
     w = len(counter)
@@ -778,7 +800,9 @@ def _controlled_decrement_pennylane(qml: Any, ctrls: Sequence[int], counter: Seq
         _pl_controlled_x(qml, list(ctrls) + counter[:i], counter[i])
 
 
-def _match_value_to_flag_pennylane(qml: Any, counter: Sequence[int], value: int, flag: int) -> None:
+def _match_value_to_flag_pennylane(
+    qml: Any, counter: Sequence[int], value: int, flag: int
+) -> None:
     counter = list(counter)
     w = len(counter)
     if value < 0 or value >= (1 << w):
@@ -931,7 +955,9 @@ def _compare_counter_pennylane(
     )
 
 
-def _emit_cardinality_blocks_pennylane(qml: Any, layout: CardinalityLayout, *, uncompute: bool = False) -> None:
+def _emit_cardinality_blocks_pennylane(
+    qml: Any, layout: CardinalityLayout, *, uncompute: bool = False
+) -> None:
     blocks = list(layout.counter_blocks)
     if uncompute:
         blocks = list(reversed(blocks))
@@ -1026,10 +1052,16 @@ def build_cardinality_oracle_pennylane_ir(
             oracle_ir = QdAlgorithmIR(gates=[], num_qubits=layout.total_qubits)
 
         if include_state_prep:
-            sp = [QdGateIR(gate="h", targets=[q]) for q in range(layout.num_state_qubits)]
-            a_ir = QdAlgorithmIR(gates=sp + list(oracle_ir.gates), num_qubits=layout.total_qubits)
+            sp = [
+                QdGateIR(gate="h", targets=[q]) for q in range(layout.num_state_qubits)
+            ]
+            a_ir = QdAlgorithmIR(
+                gates=sp + list(oracle_ir.gates), num_qubits=layout.total_qubits
+            )
         else:
-            a_ir = QdAlgorithmIR(gates=list(oracle_ir.gates), num_qubits=layout.total_qubits)
+            a_ir = QdAlgorithmIR(
+                gates=list(oracle_ir.gates), num_qubits=layout.total_qubits
+            )
         build_time = time.perf_counter() - t0
 
     resources = {
@@ -1156,7 +1188,7 @@ def audit_binomial_vs_reversible(
         # at_most + at_least
         n_clauses_at_most = _ncr(n, k + 1) if k < n else 0
         n_clauses_at_least = _ncr(n, (n - k) + 1) if k > 0 else 0
-        # encode_at_least_k uses at_most_(n-k) on negated → C(n, n-k+1) = C(n, k-1)? 
+        # encode_at_least_k uses at_most_(n-k) on negated → C(n, n-k+1) = C(n, k-1)?
         # Actually encode_at_least_k_binomial(lits, k) = encode_at_most_k(neg, n-k)
         # which creates C(n, (n-k)+1) = C(n, n-k+1) = C(n, k-1) for k>=1
         n_clauses = n_clauses_at_most + (
@@ -1201,9 +1233,7 @@ def audit_comparator_strategies(
 ) -> Dict[str, Any]:
     """OR-of-Equality と Direct Comparator の論理資源比較（列挙なし）。"""
     cons = [
-        StructuredCardinalityConstraint(
-            kind=kind, qubit_indices=tuple(range(n)), k=k
-        )
+        StructuredCardinalityConstraint(kind=kind, qubit_indices=tuple(range(n)), k=k)
     ]
     rows: Dict[str, Any] = {}
     for strategy in SUPPORTED_COMPARATOR_STRATEGIES:
@@ -1232,11 +1262,15 @@ def audit_comparator_strategies(
             entry["wall_time_s"] = time.perf_counter() - t0
             del qc
         rows[strategy] = entry
-    direct_g = rows[COMPARATOR_STRATEGY_DIRECT].get("measured", {}).get(
-        "oracle_logical_gate_count"
+    direct_g = (
+        rows[COMPARATOR_STRATEGY_DIRECT]
+        .get("measured", {})
+        .get("oracle_logical_gate_count")
     )
-    or_g = rows[COMPARATOR_STRATEGY_OR_EQUALITY].get("measured", {}).get(
-        "oracle_logical_gate_count"
+    or_g = (
+        rows[COMPARATOR_STRATEGY_OR_EQUALITY]
+        .get("measured", {})
+        .get("oracle_logical_gate_count")
     )
     delta = None
     if direct_g is not None and or_g is not None:

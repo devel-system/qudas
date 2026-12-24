@@ -16,7 +16,12 @@ from qudas.algorithms import (
     QdAlgorithm,
     SimulatedAnnealing,
 )
-from qudas.annealing import QdAnnealingBlock, QdAnnealingExecutor, QdAnnealingIR, QdAnnealingInput
+from qudas.annealing import (
+    QdAnnealingBlock,
+    QdAnnealingExecutor,
+    QdAnnealingIR,
+    QdAnnealingInput,
+)
 from qudas.api import benchmark, catalog, compare_experiments, solve
 from qudas.application import (
     ApplicationValidationError,
@@ -48,7 +53,6 @@ from qudas.result import (
     normalize_provider_metadata,
 )
 
-
 # ---------------------------------------------------------------------------
 # B1: 第三の Application Adapter (TSP)
 # ---------------------------------------------------------------------------
@@ -65,7 +69,11 @@ def test_tsp_application_adapter_symmetric_asymmetric_and_canonicalization():
     assert tours_equivalent(["A", "B", "C"], ["A", "C", "B"], symmetric=False) is False
     assert tours_equivalent(["A", "B", "C"], ["A", "C", "B"], symmetric=True) is True
     assert canonicalize_tour(["B", "C", "A"], start="A") == ["A", "B", "C"]
-    assert canonicalize_tour(["A", "C", "B"], start="A", allow_reverse=True) == ["A", "B", "C"]
+    assert canonicalize_tour(["A", "C", "B"], start="A", allow_reverse=True) == [
+        "A",
+        "B",
+        "C",
+    ]
 
     adapter = get_application_adapter("tsp.route_optimization")
     assert isinstance(adapter, TSPRouteOptimizationAdapter)
@@ -86,7 +94,9 @@ def test_tsp_application_adapter_symmetric_asymmetric_and_canonicalization():
         assert out["is_valid_tour"] is True
         assert out["feasibility"] is True
         assert out["evaluation"]["objective_consistent"] is True
-        assert out["total_distance"] == pytest.approx(out["evaluation"]["independent_total_distance"])
+        assert out["total_distance"] == pytest.approx(
+            out["evaluation"]["independent_total_distance"]
+        )
         assert len(out["cycle_edges"]) == 3
 
     # Tokyo(0)->Nagoya(1)->Osaka(2)->Tokyo(0): 1 + 2 + 2 = 5 < reverse (10+8+5=23)
@@ -133,9 +143,7 @@ def test_tsp_constraints_post_hoc_vs_constrained_and_feasibility_analysis(tmp_pa
     assert out_cons["feasibility"] is True
     assert out_cons["route"][0] == "C"
     assert out_cons["constraint_checks"]["enforcement_mode"] == "in_problem_constraints"
-    assert not any(
-        e["from"] == "A" and e["to"] == "B" for e in out_cons["cycle_edges"]
-    )
+    assert not any(e["from"] == "A" and e["to"] == "B" for e in out_cons["cycle_edges"])
 
     # 構造的実行不可能ケース: A から出辺がなくなる forbidden_edges
     infeasible_in = {
@@ -145,7 +153,10 @@ def test_tsp_constraints_post_hoc_vs_constrained_and_feasibility_analysis(tmp_pa
     }
     out_inf = ad_cons.execute(infeasible_in, ClassicalExact())
     assert out_inf["feasibility"] is False
-    assert out_inf["feasibility_status"] == "solver_no_feasible_solution_found_problem_infeasible"
+    assert (
+        out_inf["feasibility_status"]
+        == "solver_no_feasible_solution_found_problem_infeasible"
+    )
     assert out_inf["constraint_checks"]["problem_structurally_feasible"] is False
     assert out_inf["total_distance"] is None
 
@@ -219,7 +230,9 @@ def test_simulated_annealing_algorithm_class_and_runner(tmp_path):
     with pytest.raises(ValueError):
         SimulatedAnnealing.validate_parameters({"token": "secret"})
 
-    sa = SimulatedAnnealing(num_reads=60, num_sweeps=300, beta_range=(0.1, 4.0), seed=123)
+    sa = SimulatedAnnealing(
+        num_reads=60, num_sweeps=300, beta_range=(0.1, 4.0), seed=123
+    )
     path = tmp_path / "sa_alg.json"
     sa.save(path)
     restored = QdAlgorithm.load(path)
@@ -230,7 +243,12 @@ def test_simulated_annealing_algorithm_class_and_runner(tmp_path):
     # MaxCut / Knapsack / TSP すべてで実行でき、同一 seed で決定的に再現する
     mc = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 0)])
     r1 = solve(mc, sa)
-    r2 = solve(mc, SimulatedAnnealing(num_reads=60, num_sweeps=300, beta_range=(0.1, 4.0), seed=123))
+    r2 = solve(
+        mc,
+        SimulatedAnnealing(
+            num_reads=60, num_sweeps=300, beta_range=(0.1, 4.0), seed=123
+        ),
+    )
     assert r1.status == "ok"
     assert r1.problem_objective == pytest.approx(2.0)
     assert r1.problem_objective == r2.problem_objective
@@ -251,12 +269,29 @@ def test_simulated_annealing_algorithm_class_and_runner(tmp_path):
     # 比較・Benchmark 連携確認（収束保証区分と seed 伝播）
     comp = compare_experiments(mc, [ClassicalExact(), DimodExact(), sa])
     summary = comp.summarize_by_algorithm("problem_objective", small_sample_threshold=5)
-    assert summary["groups"]["classical.exact"]["convergence_guarantee"] == "exact_deterministic"
-    assert summary["groups"]["annealing.simulated_annealing"]["convergence_guarantee"] == "stochastic_annealing_heuristic"
+    assert (
+        summary["groups"]["classical.exact"]["convergence_guarantee"]
+        == "exact_deterministic"
+    )
+    assert (
+        summary["groups"]["annealing.simulated_annealing"]["convergence_guarantee"]
+        == "stochastic_annealing_heuristic"
+    )
 
-    bm = benchmark(mc, [ClassicalExact(), SimulatedAnnealing(num_reads=40, num_sweeps=200)], seeds=(0, 1))
+    bm = benchmark(
+        mc,
+        [ClassicalExact(), SimulatedAnnealing(num_reads=40, num_sweeps=200)],
+        seeds=(0, 1),
+    )
     sc = bm.scaling_summary()
-    assert len(sc["by_size"][0]["algorithms"]["annealing.simulated_annealing"]["execution_conditions"]["seeds"]) == 2
+    assert (
+        len(
+            sc["by_size"][0]["algorithms"]["annealing.simulated_annealing"][
+                "execution_conditions"
+            ]["seeds"]
+        )
+        == 2
+    )
 
     # QAOA の runner パラメータ境界と非対応 Problem 拒否
     with pytest.raises(ValueError):
@@ -341,7 +376,9 @@ def test_annealing_sdk_interoperability_and_coimport_safety():
     assert rep_a.kind == ConversionKind.LOSSLESS
     ir_from_a, rep_a_back = safe_convert(poly, "amplify", "annealing_ir")
     assert rep_a_back.kind == ConversionKind.LOSSLESS
-    assert verify_annealing_equivalence(ir, "annealing_ir", ir_from_a, "annealing_ir").passed
+    assert verify_annealing_equivalence(
+        ir, "annealing_ir", ir_from_a, "annealing_ir"
+    ).passed
 
     with pytest.raises(ConversionError, match="constant"):
         safe_convert(poly, "amplify", "qubo", allow_constant_shift=False)
@@ -357,7 +394,9 @@ def test_annealing_sdk_interoperability_and_coimport_safety():
     pq_expr = -2.0 * bx0 + 3.0 * bx0 * bx1 + 1.5 * bx1 + 4.25
     ir_from_pq, rep_pq = safe_convert(pq_expr, "pyqubo", "annealing_ir")
     assert rep_pq.kind == ConversionKind.LOSSLESS
-    assert verify_annealing_equivalence(pq_expr, "pyqubo", ir_from_pq, "annealing_ir").passed
+    assert verify_annealing_equivalence(
+        pq_expr, "pyqubo", ir_from_pq, "annealing_ir"
+    ).passed
     pq_back, rep_pq2 = safe_convert(ir, "annealing_ir", "pyqubo")
     assert rep_pq2.kind == ConversionKind.LOSSLESS
     assert verify_annealing_equivalence(ir, "annealing_ir", pq_back, "pyqubo").passed
@@ -367,7 +406,9 @@ def test_annealing_sdk_interoperability_and_coimport_safety():
     sym_expr = -2 * sx0 + 3 * sx0 * sx1 + 1.5 * sx1 + 4.25
     ir_from_sym, rep_sym = safe_convert(sym_expr, "sympy", "annealing_ir")
     assert rep_sym.kind == ConversionKind.LOSSLESS
-    assert verify_annealing_equivalence(sym_expr, "sympy", ir_from_sym, "annealing_ir").passed
+    assert verify_annealing_equivalence(
+        sym_expr, "sympy", ir_from_sym, "annealing_ir"
+    ).passed
     sym_back, rep_sym2 = safe_convert(ir, "annealing_ir", "sympy")
     assert rep_sym2.kind == ConversionKind.LOSSLESS
     assert verify_annealing_equivalence(ir, "annealing_ir", sym_back, "sympy").passed
@@ -375,11 +416,15 @@ def test_annealing_sdk_interoperability_and_coimport_safety():
     # 4. PuLP <-> annealing_ir (線形 + 定数項、二次項は明示拒否)
     lin_ir = QdAnnealingIR(qubo={("x0", "x0"): 2.0, ("x1", "x1"): -1.0}, offset=3.5)
     assert check_conversion("annealing_ir", "pulp").kind == ConversionKind.PROBLEM_LEVEL
-    lp_prob, rep_lp = safe_convert(lin_ir, "annealing_ir", "pulp", allow_problem_level=True)
+    lp_prob, rep_lp = safe_convert(
+        lin_ir, "annealing_ir", "pulp", allow_problem_level=True
+    )
     assert rep_lp.success
     ir_from_lp, rep_lp_back = safe_convert(lp_prob, "pulp", "annealing_ir")
     assert rep_lp_back.kind == ConversionKind.LOSSLESS
-    assert verify_annealing_equivalence(lin_ir, "annealing_ir", ir_from_lp, "annealing_ir").passed
+    assert verify_annealing_equivalence(
+        lin_ir, "annealing_ir", ir_from_lp, "annealing_ir"
+    ).passed
     with pytest.raises(ValueError, match="pulp"):
         safe_convert(ir, "annealing_ir", "pulp", allow_problem_level=True)
 

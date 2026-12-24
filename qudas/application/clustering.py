@@ -69,7 +69,9 @@ def _preprocess_features(
             "std": stds.tolist(),
             "transform": "tanh(z) * (pi/2)",
         }
-    raise ValueError(f"Unsupported preprocess method: {method!r} (expected one of {SUPPORTED_PREPROCESS})")
+    raise ValueError(
+        f"Unsupported preprocess method: {method!r} (expected one of {SUPPORTED_PREPROCESS})"
+    )
 
 
 def _cluster_from_kernel(
@@ -111,7 +113,9 @@ def _cluster_from_kernel(
     )
 
 
-def _compute_silhouette_from_kernel(K: np.ndarray, labels: Sequence[int]) -> Optional[float]:
+def _compute_silhouette_from_kernel(
+    K: np.ndarray, labels: Sequence[int]
+) -> Optional[float]:
     unique_labels = set(labels)
     n = K.shape[0]
     if len(unique_labels) < 2 or len(unique_labels) >= n:
@@ -133,7 +137,11 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
     schema_version: str = "1.0.0"
     category: str = "clustering"
     problem_data_kind: str = "quantum_kernel_problem"
-    required_problem_attrs: Tuple[str, ...] = ("validate", "X_train", "train_sample_ids")
+    required_problem_attrs: Tuple[str, ...] = (
+        "validate",
+        "X_train",
+        "train_sample_ids",
+    )
     default_algorithm: str = "quantum_kernel.qiskit"
 
     @property
@@ -193,7 +201,9 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
         }
 
     @staticmethod
-    def _extract_features_and_ids(app_input: Dict[str, Any]) -> Tuple[np.ndarray, List[str]]:
+    def _extract_features_and_ids(
+        app_input: Dict[str, Any],
+    ) -> Tuple[np.ndarray, List[str]]:
         if "records" in app_input and app_input["records"] is not None:
             recs = app_input["records"]
             if not isinstance(recs, list) or len(recs) < 2:
@@ -220,30 +230,42 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
             return [str(exc)]
 
         if feats.ndim != 2 or feats.shape[0] < 2 or feats.shape[1] < 1:
-            errors.append(f"features must be 2D array with >=2 samples and >=1 feature, got shape {feats.shape}")
+            errors.append(
+                f"features must be 2D array with >=2 samples and >=1 feature, got shape {feats.shape}"
+            )
         elif not np.all(np.isfinite(feats)):
             errors.append("features must contain only finite numbers")
 
         if len(ids) != feats.shape[0]:
-            errors.append(f"sample_ids length ({len(ids)}) != num samples ({feats.shape[0]})")
+            errors.append(
+                f"sample_ids length ({len(ids)}) != num samples ({feats.shape[0]})"
+            )
         if len(set(ids)) != len(ids):
             errors.append("sample_ids must be unique")
 
         n_clusters = int(app_input.get("n_clusters", 0))
         if n_clusters < 2 or n_clusters >= feats.shape[0]:
-            errors.append(f"n_clusters ({n_clusters}) must satisfy 2 <= n_clusters < num_samples ({feats.shape[0]})")
+            errors.append(
+                f"n_clusters ({n_clusters}) must satisfy 2 <= n_clusters < num_samples ({feats.shape[0]})"
+            )
 
         preprocess = str(app_input.get("preprocess", "minmax_pi"))
         if preprocess not in SUPPORTED_PREPROCESS:
-            errors.append(f"preprocess must be one of {SUPPORTED_PREPROCESS}, got {preprocess!r}")
+            errors.append(
+                f"preprocess must be one of {SUPPORTED_PREPROCESS}, got {preprocess!r}"
+            )
 
         method = str(app_input.get("clustering_method", "spectral"))
         if method not in SUPPORTED_CLUSTERING_METHODS:
-            errors.append(f"clustering_method must be one of {SUPPORTED_CLUSTERING_METHODS}, got {method!r}")
+            errors.append(
+                f"clustering_method must be one of {SUPPORTED_CLUSTERING_METHODS}, got {method!r}"
+            )
 
         cls_k = str(app_input.get("compare_classical_kernel", "rbf"))
         if cls_k not in ("rbf", "linear"):
-            errors.append(f"compare_classical_kernel must be 'rbf' or 'linear', got {cls_k!r}")
+            errors.append(
+                f"compare_classical_kernel must be 'rbf' or 'linear', got {cls_k!r}"
+            )
 
         return errors
 
@@ -257,8 +279,12 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
             name=str(app_input.get("name", "quantum_kernel_clustering")),
             metadata={
                 "n_clusters": int(app_input["n_clusters"]),
-                "clustering_method": str(app_input.get("clustering_method", "spectral")),
-                "compare_classical_kernel": str(app_input.get("compare_classical_kernel", "rbf")),
+                "clustering_method": str(
+                    app_input.get("clustering_method", "spectral")
+                ),
+                "compare_classical_kernel": str(
+                    app_input.get("compare_classical_kernel", "rbf")
+                ),
                 "random_state": int(app_input.get("random_state", 0)),
                 "preprocessing": prep_info,
             },
@@ -277,11 +303,19 @@ class QuantumKernelClusteringAdapter(ApplicationAdapter):
 
         meta = problem.metadata or {}
         n_clusters = int((app_input or {}).get("n_clusters", meta.get("n_clusters", 2)))
-        method = str((app_input or {}).get("clustering_method", meta.get("clustering_method", "spectral")))
-        cls_kernel_name = str(
-            (app_input or {}).get("compare_classical_kernel", meta.get("compare_classical_kernel", "rbf"))
+        method = str(
+            (app_input or {}).get(
+                "clustering_method", meta.get("clustering_method", "spectral")
+            )
         )
-        random_state = int((app_input or {}).get("random_state", meta.get("random_state", 0)))
+        cls_kernel_name = str(
+            (app_input or {}).get(
+                "compare_classical_kernel", meta.get("compare_classical_kernel", "rbf")
+            )
+        )
+        random_state = int(
+            (app_input or {}).get("random_state", meta.get("random_state", 0))
+        )
 
         # 古典クラスタリングを量子カーネル行列へ適用
         q_labels = _cluster_from_kernel(
@@ -398,9 +432,11 @@ class QuantumKernelClustering:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else QuantumKernel(**algorithm_params)
-            if algorithm_params
-            else "quantum_kernel.qiskit"
+            else (
+                QuantumKernel(**algorithm_params)
+                if algorithm_params
+                else "quantum_kernel.qiskit"
+            )
         )
         return self.adapter.build_pipeline_model(eff_alg)
 
@@ -437,7 +473,9 @@ class QuantumKernelClustering:
         [0, 0, 1, 1]
         """
         if algorithm is None:
-            alg_obj: Union[QdAlgorithm, str] = QuantumKernel(**params) if params else QuantumKernel()
+            alg_obj: Union[QdAlgorithm, str] = (
+                QuantumKernel(**params) if params else QuantumKernel()
+            )
             return self.adapter.execute(self.app_input, algorithm=alg_obj)
         return self.adapter.execute(self.app_input, algorithm=algorithm, **params)
 

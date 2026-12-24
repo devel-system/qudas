@@ -232,7 +232,9 @@ def verify_measurement_probabilities(
         - ``"both"``: 理論確率分布の一致と有限標本分布の整合（有限標本誤差）を両方検証する。
     """
     if mode not in ("exact", "sampled", "both"):
-        raise ValueError(f"Unsupported mode={mode!r}; expected 'exact', 'sampled', or 'both'")
+        raise ValueError(
+            f"Unsupported mode={mode!r}; expected 'exact', 'sampled', or 'both'"
+        )
     try:
         from qiskit import QuantumCircuit
         from qiskit.quantum_info import Statevector
@@ -265,7 +267,9 @@ def verify_measurement_probabilities(
                 continue
             if name == "barrier":
                 continue
-            unitary_qc.append(inst, [unitary_qc.qubits[qc2.qubits.index(q)] for q in qargs])
+            unitary_qc.append(
+                inst, [unitary_qc.qubits[qc2.qubits.index(q)] for q in qargs]
+            )
 
         sv = Statevector.from_instruction(unitary_qc)
         sv_probs = sv.probabilities_dict()
@@ -297,9 +301,15 @@ def verify_measurement_probabilities(
             from qiskit_aer import AerSimulator
 
             sim = AerSimulator()
-            counts = sim.run(qc_run, shots=int(shots), seed_simulator=run_seed).result().get_counts()
+            counts = (
+                sim.run(qc_run, shots=int(shots), seed_simulator=run_seed)
+                .result()
+                .get_counts()
+            )
         total = max(sum(counts.values()), 1)
-        return {str(k).replace(" ", ""): float(v) / float(total) for k, v in counts.items()}
+        return {
+            str(k).replace(" ", ""): float(v) / float(total) for k, v in counts.items()
+        }
 
     def dist_metrics(pa: Dict[str, float], pb: Dict[str, float]) -> Tuple[float, float]:
         keys = set(pa) | set(pb)
@@ -413,7 +423,9 @@ def _extract_model_variables_and_eval(
         blk = model.block
         ir = blk.qubo
         if hasattr(ir, "qubo"):
-            return _extract_model_variables_and_eval(ir, "annealing_ir", variables=variables)
+            return _extract_model_variables_and_eval(
+                ir, "annealing_ir", variables=variables
+            )
         return _extract_model_variables_and_eval(dict(ir), "qubo", variables=variables)
 
     if fmt_l == "dimod_bqm":
@@ -442,7 +454,9 @@ def _extract_model_variables_and_eval(
         for u, v in quadratic:
             var_set.add(u)
             var_set.add(v)
-        vars_out = list(variables) if variables is not None else sorted(var_set, key=str)
+        vars_out = (
+            list(variables) if variables is not None else sorted(var_set, key=str)
+        )
 
         def eval_fn(assign: Dict[Any, int]) -> float:
             e = offset
@@ -464,7 +478,9 @@ def _extract_model_variables_and_eval(
         poly = model.objective if hasattr(model, "objective") else model
         p_vars = list(poly.variables)
         p_dict = poly.as_dict()
-        vars_out = list(variables) if variables is not None else [v.name for v in p_vars]
+        vars_out = (
+            list(variables) if variables is not None else [v.name for v in p_vars]
+        )
 
         def eval_fn(assign: Dict[Any, int]) -> float:
             e = 0.0
@@ -485,7 +501,9 @@ def _extract_model_variables_and_eval(
         vars_out = list(variables) if variables is not None else var_set
 
         def eval_fn(assign: Dict[Any, int]) -> float:
-            sample = {str(v): int(assign.get(v, assign.get(str(v), 0))) for v in var_set}
+            sample = {
+                str(v): int(assign.get(v, assign.get(str(v), 0))) for v in var_set
+            }
             return float(compiled.energy(sample, vartype="BINARY"))
 
         return vars_out, eval_fn
@@ -507,10 +525,15 @@ def _extract_model_variables_and_eval(
 
         arr = np.asarray(model, dtype=float)
         n = arr.shape[0]
-        vars_out = list(variables) if variables is not None else [f"q_{i}" for i in range(n)]
+        vars_out = (
+            list(variables) if variables is not None else [f"q_{i}" for i in range(n)]
+        )
 
         def eval_fn(assign: Dict[Any, int]) -> float:
-            xv = np.array([int(assign.get(v, assign.get(str(v), 0))) for v in vars_out], dtype=float)
+            xv = np.array(
+                [int(assign.get(v, assign.get(str(v), 0))) for v in vars_out],
+                dtype=float,
+            )
             return float(xv @ arr @ xv)
 
         return vars_out, eval_fn
@@ -532,7 +555,11 @@ def _extract_model_variables_and_eval(
     if fmt_l == "pulp":
         obj_dict = {d["name"]: float(d["value"]) for d in model.objective.to_dict()}
         const = float(getattr(model.objective, "constant", 0.0) or 0.0)
-        vars_out = list(variables) if variables is not None else sorted(obj_dict.keys(), key=str)
+        vars_out = (
+            list(variables)
+            if variables is not None
+            else sorted(obj_dict.keys(), key=str)
+        )
 
         def eval_fn(assign: Dict[Any, int]) -> float:
             return const + sum(
@@ -562,17 +589,21 @@ def verify_annealing_equivalence(
     - ``allow_constant_shift=True``: 全 2^n 割当てで定数差 ``delta = E_a(x) - E_b(x)`` が一定
       （かつ最適解集合 argmin が一致）であることを検証する。
     """
-    vars_a, eval_a = _extract_model_variables_and_eval(model_a, fmt_a, variables=variables)
-    vars_b, eval_b = _extract_model_variables_and_eval(model_b, fmt_b, variables=variables)
+    vars_a, eval_a = _extract_model_variables_and_eval(
+        model_a, fmt_a, variables=variables
+    )
+    vars_b, eval_b = _extract_model_variables_and_eval(
+        model_b, fmt_b, variables=variables
+    )
 
-    all_vars = list(variables) if variables is not None else sorted(
-        {str(v) for v in vars_a} | {str(v) for v in vars_b}
+    all_vars = (
+        list(variables)
+        if variables is not None
+        else sorted({str(v) for v in vars_a} | {str(v) for v in vars_b})
     )
     n = len(all_vars)
     if n > max_vars:
-        raise ValueError(
-            f"Exhaustive enumeration requires n <= {max_vars}, got n={n}"
-        )
+        raise ValueError(f"Exhaustive enumeration requires n <= {max_vars}, got n={n}")
 
     energies_a: List[float] = []
     energies_b: List[float] = []
@@ -674,7 +705,9 @@ def verify_pipeline_types(
 
         registry = default_registry
     for n in getattr(model, "nodes", []):
-        if getattr(n, "type_id", None) != "qudas.subpipeline" and not registry.has(n.type_id):
+        if getattr(n, "type_id", None) != "qudas.subpipeline" and not registry.has(
+            n.type_id
+        ):
             errors.append(f"unregistered type_id={n.type_id}")
         # 演算メタ
         meta = getattr(n, "metadata", {}) or {}
@@ -831,7 +864,11 @@ def verify_framework_output_contract(
             name="framework_output_contract",
             passed=not violations,
             message="ok" if not violations else "; ".join(violations),
-            details={"violations": violations, "layer": "framework", "kind": "annealing"},
+            details={
+                "violations": violations,
+                "layer": "framework",
+                "kind": "annealing",
+            },
         )
 
     return SemanticCheckResult(

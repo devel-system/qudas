@@ -231,7 +231,9 @@ class QdAlgorithm:
         return self.build_spec()
 
     @classmethod
-    def build_spec(cls, default_parameters: Optional[Dict[str, Any]] = None) -> AlgorithmSpec:
+    def build_spec(
+        cls, default_parameters: Optional[Dict[str, Any]] = None
+    ) -> AlgorithmSpec:
         """クラス定義から `AlgorithmSpec` を構築する。"""
         contract = StepIOContract(
             input_contract=cls._build_input_contract(),

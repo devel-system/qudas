@@ -80,7 +80,9 @@ class TestQuDataOutput(unittest.TestCase):
 
         qdo = QuDataOutput().from_scipy(res)
         expected_variables = {'q0': 0.0, 'q1': 1.0, 'q2': 1.0}
-        self.assertEqual(set(qdo.result['variables'].keys()), set(expected_variables.keys()))
+        self.assertEqual(
+            set(qdo.result['variables'].keys()), set(expected_variables.keys())
+        )
         for k, v in expected_variables.items():
             self.assertAlmostEqual(float(qdo.result['variables'][k]), v, places=6)
         self.assertAlmostEqual(float(qdo.result['objective']), -2.0, places=6)

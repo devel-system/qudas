@@ -46,7 +46,9 @@ class ResourceBudgetExceeded(ValueError):
     - ``resource_unverified``: 推定のみ等で予算内を証明できず拒否
     """
 
-    def __init__(self, message: str, *, details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(
+        self, message: str, *, details: Optional[Dict[str, Any]] = None
+    ) -> None:
         super().__init__(message)
         self.details: Dict[str, Any] = dict(details or {})
 
@@ -62,7 +64,9 @@ class ResourceBudgetExceeded(ValueError):
 class ResourceUnverified(ResourceBudgetExceeded):
     """資源が未検証のため安全な予算判定ができない（ResourceBudgetExceeded の下位）。"""
 
-    def __init__(self, message: str, *, details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(
+        self, message: str, *, details: Optional[Dict[str, Any]] = None
+    ) -> None:
         payload = dict(details or {})
         payload.setdefault("verdict", "resource_unverified")
         super().__init__(message, details=payload)
@@ -130,7 +134,9 @@ class ResourceBudget:
             val = getattr(self, name)
             if val is not None:
                 if isinstance(val, bool) or not isinstance(val, int) or int(val) < 0:
-                    raise ValueError(f"{name} must be a non-negative int or None, got {val!r}")
+                    raise ValueError(
+                        f"{name} must be a non-negative int or None, got {val!r}"
+                    )
                 setattr(self, name, int(val))
         if self.max_compilation_time is not None:
             try:
@@ -211,7 +217,9 @@ class ResourceBudget:
             max_compiled_depth=data.get("max_compiled_depth"),
             max_compilation_time=data.get("max_compilation_time"),
             measure_compiled=bool(data.get("measure_compiled", False)),
-            require_verified_resources=bool(data.get("require_verified_resources", False)),
+            require_verified_resources=bool(
+                data.get("require_verified_resources", False)
+            ),
             reject_unknown_resources=bool(data.get("reject_unknown_resources", False)),
             allow_partial_decompose=bool(data.get("allow_partial_decompose", True)),
             decompose_max_logical_gates=data.get("decompose_max_logical_gates"),
@@ -523,20 +531,29 @@ def check_resources_against_budget(
                 )
 
         # Legacy note: logical values must never be treated as verified decomposed.
-        if measured_gates is None and resources.get("oracle_logical_gate_count") is not None:
+        if (
+            measured_gates is None
+            and resources.get("oracle_logical_gate_count") is not None
+        ):
             notes.append(
                 "decomposed gate count missing; logical value is NOT used as verified "
                 "decomposed evidence (v0.3.26)"
             )
 
     # ---- qubits / ancilla (typically measured layout counts) ----
-    max_q = budget.max_total_qubits if budget.max_total_qubits is not None else budget.max_qubits
+    max_q = (
+        budget.max_total_qubits
+        if budget.max_total_qubits is not None
+        else budget.max_qubits
+    )
     if max_q is not None:
         if total_q is None:
             if budget.require_verified_resources or budget.reject_unknown_resources:
                 unverified.append("total_qubits required but not measured")
         elif int(total_q) > int(max_q):
-            exceeded.append(f"total_qubits={total_q} > max_total_qubits/max_qubits={max_q}")
+            exceeded.append(
+                f"total_qubits={total_q} > max_total_qubits/max_qubits={max_q}"
+            )
     if budget.max_ancilla is not None:
         if anc is None:
             if budget.require_verified_resources or budget.reject_unknown_resources:
@@ -625,14 +642,22 @@ def _score_resources(resources: Dict[str, Any], optimize_for: str) -> Tuple[floa
 
     未計測ゲート/depth は 0 埋めせず、大きなペナルティ（inf 相当）として扱う。
     """
-    anc = float(resources.get("ancilla_qubits") if resources.get("ancilla_qubits") is not None else 0)
+    anc = float(
+        resources.get("ancilla_qubits")
+        if resources.get("ancilla_qubits") is not None
+        else 0
+    )
     depth = resources.get("oracle_decomposed_depth")
     if depth is None:
         depth = resources.get("oracle_logical_depth")
     gates = resources.get("oracle_decomposed_gate_count")
     if gates is None:
         gates = resources.get("oracle_logical_gate_count")
-    total_q = float(resources.get("total_qubits") if resources.get("total_qubits") is not None else 0)
+    total_q = float(
+        resources.get("total_qubits")
+        if resources.get("total_qubits") is not None
+        else 0
+    )
     # Missing metrics: treat as worst (do not score as 0).
     depth_f = float(depth) if depth is not None else float("inf")
     gates_f = float(gates) if gates is not None else float("inf")
@@ -691,9 +716,7 @@ def compare_synthesis_strategies(
                 "ok": True,
             }
             if verify_semantics and backend == "qiskit" and spec.num_variables <= 6:
-                ver = verify_bit_oracle_on_basis_qiskit(
-                    spec, synthesis_strategy=strat
-                )
+                ver = verify_bit_oracle_on_basis_qiskit(spec, synthesis_strategy=strat)
                 entry["semantic_verification"] = {
                     "ok": ver.get("ok"),
                     "num_tested": ver.get("num_tested"),
@@ -729,7 +752,9 @@ def compare_synthesis_strategies(
         if r.get("ok") and r.get("within_budget", True) and "resources" in r
     ]
     optimize_for = (
-        resource_budget.optimize_for if resource_budget is not None else OPTIMIZE_FOR_BALANCED
+        resource_budget.optimize_for
+        if resource_budget is not None
+        else OPTIMIZE_FOR_BALANCED
     )
     selected = None
     if eligible:
@@ -832,13 +857,19 @@ def resources_from_synthesis_result(syn: Any) -> OracleResourceReport:
             or getattr(syn, "synthesis_strategy", SYNTHESIS_STRATEGY_STANDARD)
         ),
         backend=str(getattr(syn, "sdk", res.get("decomposition_sdk", "unknown"))),
-        num_variables=int(res.get("num_variables", getattr(syn, "num_state_qubits", 0))),
+        num_variables=int(
+            res.get("num_variables", getattr(syn, "num_state_qubits", 0))
+        ),
         num_clauses=int(res.get("num_clauses", 0)),
         num_literals=int(res.get("num_literals", 0)),
         ancilla_qubits=int(getattr(syn, "num_ancilla", res.get("ancilla_qubits", 0))),
-        logical_qubits_state=int(res.get("logical_qubits_state", getattr(syn, "num_state_qubits", 0))),
+        logical_qubits_state=int(
+            res.get("logical_qubits_state", getattr(syn, "num_state_qubits", 0))
+        ),
         total_qubits=int(getattr(syn, "total_qubits", res.get("total_qubits", 0))),
-        objective_qubit=int(getattr(syn, "objective_qubit", res.get("objective_qubit", 0))),
+        objective_qubit=int(
+            getattr(syn, "objective_qubit", res.get("objective_qubit", 0))
+        ),
         oracle_logical_gate_count=res.get("oracle_logical_gate_count"),
         oracle_logical_depth=res.get("oracle_logical_depth"),
         oracle_decomposed_gate_count=res.get("oracle_decomposed_gate_count"),
@@ -846,7 +877,9 @@ def resources_from_synthesis_result(syn: Any) -> OracleResourceReport:
         decomposed_1q_gate_count=res.get("decomposed_1q_gate_count"),
         decomposed_2q_gate_count=res.get("decomposed_2q_gate_count"),
         multi_controlled_gate_count=res.get("multi_controlled_gate_count"),
-        build_time_s=float(getattr(syn, "build_time_s", res.get("build_time_s") or 0.0)),
+        build_time_s=float(
+            getattr(syn, "build_time_s", res.get("build_time_s") or 0.0)
+        ),
         peak_memory_bytes=res.get("peak_memory_bytes"),
         classical_enumerations_during_synthesis=int(
             res.get("classical_enumerations_during_synthesis", 0)

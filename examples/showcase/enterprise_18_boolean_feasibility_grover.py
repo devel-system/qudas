@@ -23,9 +23,7 @@ def main() -> None:
     )
     for backend in ("qiskit", "pennylane"):
         out = app.solve(
-            AmplitudeAmplification(
-                backend=backend, execution_mode="exact", seed=3
-            )
+            AmplitudeAmplification(backend=backend, execution_mode="exact", seed=3)
         )
         print(
             f"[{backend}] found={out.get('found')} "

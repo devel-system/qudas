@@ -15,7 +15,11 @@ def main() -> None:
         constraints=[
             {"type": "exactly_one", "items": ["LineA", "LineB"]},
             {"type": "implies", "if": "NightShift", "then": "Inspector"},
-            {"type": "at_most_k", "items": ["LineA", "LineB", "Backup", "Inspector", "NightShift"], "k": 3},
+            {
+                "type": "at_most_k",
+                "items": ["LineA", "LineB", "Backup", "Inspector", "NightShift"],
+                "k": 3,
+            },
             {"type": "forbid", "item": "Backup"},  # 今回は予備系を使わない
         ],
         classical_baseline="dpll_like",
@@ -24,7 +28,11 @@ def main() -> None:
     )
 
     classical = app.solve_classical()
-    print("classical solutions hint:", classical.get("num_marked"), classical.get("assignment"))
+    print(
+        "classical solutions hint:",
+        classical.get("num_marked"),
+        classical.get("assignment"),
+    )
 
     out = app.solve(
         AmplitudeAmplification(
@@ -40,7 +48,9 @@ def main() -> None:
     # 資源比較（可視化はファイル保存のみ）
     bos = app.to_problem().boolean_oracle_spec
     cmp = compare_synthesis_strategies(bos, backend="qiskit")
-    visualize_oracle_resources(cmp, show=False, save_path="equipment_oracle_resources.png")
+    visualize_oracle_resources(
+        cmp, show=False, save_path="equipment_oracle_resources.png"
+    )
     print("selected strategy under default budget:", cmp.get("selected_strategy"))
     print("wrote equipment_oracle_resources.png")
 

@@ -53,7 +53,9 @@ def main() -> None:
         metrics.total_time,
         metrics.feasibility,
     ]
-    comparison = compare_experiments(p1, algorithms=algorithms, metrics=selected_metrics)
+    comparison = compare_experiments(
+        p1, algorithms=algorithms, metrics=selected_metrics
+    )
     for row in comparison.summary_table(selected_metrics):
         print(
             f"- {row['algorithm']}: obj={row['problem_objective']} "

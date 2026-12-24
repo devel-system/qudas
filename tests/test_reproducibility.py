@@ -8,7 +8,12 @@ import pytest
 from qudas.algorithms import ClassicalExact, DimodExact, QAOA
 from qudas.api import solve, solve_many
 from qudas.application import MaxCutNetworkPartitionAdapter
-from qudas.core.contract import ContractViolationError, DataContract, IOLayer, StepIOContract
+from qudas.core.contract import (
+    ContractViolationError,
+    DataContract,
+    IOLayer,
+    StepIOContract,
+)
 from qudas.model import (
     ConversionKind,
     QdModelEnvelope,
@@ -152,7 +157,10 @@ def test_reproducibility_four_classifications_and_seed_alone_not_sufficient():
 
     # 実行エラー / fingerprint 不一致 -> unreproducible
     r_err = QdExperimentResult(status="error", message="crash", algorithm="qaoa.qiskit")
-    assert verify_result_reproducibility(r_exact_1, r_err)["reproducibility"] == "unreproducible"
+    assert (
+        verify_result_reproducibility(r_exact_1, r_err)["reproducibility"]
+        == "unreproducible"
+    )
 
     r_other_fp = QdExperimentResult(
         algorithm="classical.exact",
@@ -171,7 +179,10 @@ def test_pipeline_model_envelope_provenance_capabilities_and_reproducibility(tmp
     adapter = MaxCutNetworkPartitionAdapter()
     app_input = {
         "nodes": ["a", "b", "c"],
-        "edges": [{"u": "a", "v": "b", "weight": 2.0}, {"u": "b", "v": "c", "weight": 1.0}],
+        "edges": [
+            {"u": "a", "v": "b", "weight": 2.0},
+            {"u": "b", "v": "c", "weight": 1.0},
+        ],
     }
     model = adapter.build_pipeline_model(QAOA(p=1, shots=64, opt_steps=3, seed=7))
     path = tmp_path / "qaoa_3layer.json"
@@ -196,7 +207,9 @@ def test_pipeline_model_envelope_provenance_capabilities_and_reproducibility(tmp
 
     # 複数試行または参照結果あり -> exact 再現を検証
     ref_out = model.run(app_input)
-    ver_ok = reloaded.verify_reproducibility(app_input, reference_result=ref_out, trials=1)
+    ver_ok = reloaded.verify_reproducibility(
+        app_input, reference_result=ref_out, trials=1
+    )
     assert ver_ok["environment_compatibility"]["compatible"] is True
     assert ver_ok["reproducibility"] == "exact"
     assert ver_ok["reproduced"] is True
@@ -241,7 +254,9 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
         env.save(tmp_path / "bad_env.json")
 
     # 2. スキーマメジャーバージョン不整合を拒否
-    bad_schema = json.dumps({"schema_version": "2.0.0", "model_type": "pipeline", "payload": {"nodes": []}})
+    bad_schema = json.dumps(
+        {"schema_version": "2.0.0", "model_type": "pipeline", "payload": {"nodes": []}}
+    )
     with pytest.raises(ValueError, match="Unsupported schema major version"):
         QdModelEnvelope.from_json(bad_schema)
 
@@ -260,7 +275,12 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
 
         def optimize(self, X=None, y=None):
             # 0.5 * s0 + 0.5 = x0（定数差 0 の真に Lossless な Ising -> QUBO）
-            return {"linear": {"x0": 0.5}, "quadratic": {}, "offset": 0.5, "vartype": "SPIN"}
+            return {
+                "linear": {"x0": 0.5},
+                "quadratic": {},
+                "offset": 0.5,
+                "vartype": "SPIN",
+            }
 
     class StepOutShifted(OptimizerStep):
         io_contract = StepIOContract(
@@ -274,7 +294,12 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
 
         def optimize(self, X=None, y=None):
             # 0.5 * s0 = x0 - 0.5（plain QUBO dict では定数 -0.5 が欠落）
-            return {"linear": {"x0": 0.5}, "quadratic": {}, "offset": 0.0, "vartype": "SPIN"}
+            return {
+                "linear": {"x0": 0.5},
+                "quadratic": {},
+                "offset": 0.0,
+                "vartype": "SPIN",
+            }
 
     class StepIn(OptimizerStep):
         io_contract = StepIOContract(
@@ -304,7 +329,10 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
     tp.add_step("s2", "t.in")
     tp.connect("s1", "s2", allow_conversion=True)
     res = tp.run(None)
-    assert res.provenance["pipeline_conversions"][0]["conversion_kind"] == ConversionKind.LOSSLESS.value
+    assert (
+        res.provenance["pipeline_conversions"][0]["conversion_kind"]
+        == ConversionKind.LOSSLESS.value
+    )
 
     # 定数項が欠落する Ising -> plain QUBO dict は allow_approximate=False では拒否され、
     # allow_approximate=True でのみ APPROXIMATE (constant_shift_only) として記録される
@@ -320,8 +348,14 @@ def test_model_exchange_security_schema_and_conversion_rejections(tmp_path):
     tp_shift_ok.add_step("s2", "t.in")
     tp_shift_ok.connect("s1", "s2", allow_conversion=True, allow_approximate=True)
     res_shift = tp_shift_ok.run(None)
-    assert res_shift.provenance["pipeline_conversions"][0]["conversion_kind"] == ConversionKind.APPROXIMATE.value
-    assert res_shift.provenance["pipeline_conversions"][0]["semantic_equivalence"] == "constant_shift_only"
+    assert (
+        res_shift.provenance["pipeline_conversions"][0]["conversion_kind"]
+        == ConversionKind.APPROXIMATE.value
+    )
+    assert (
+        res_shift.provenance["pipeline_conversions"][0]["semantic_equivalence"]
+        == "constant_shift_only"
+    )
 
     # allow_conversion=False の変換ありエッジ -> 拒否
     tp_bad = TypedPipeline("conv_blocked", registry=reg)

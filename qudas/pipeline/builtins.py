@@ -234,7 +234,10 @@ class RegisteredAlgorithmStep(OptimizerStep):
     @property
     def io_contract(self) -> Optional[StepIOContract]:
         return self.resolve_io_contract(
-            {"algorithm_id": self.algorithm_id, "algorithm_params": self.algorithm_params}
+            {
+                "algorithm_id": self.algorithm_id,
+                "algorithm_params": self.algorithm_params,
+            }
         )
 
     def optimize(self, X=None, y=None) -> QdExperimentResult:
@@ -245,7 +248,9 @@ class RegisteredAlgorithmStep(OptimizerStep):
         problem = _unwrap_problem_candidate(X, self)
         io_c = self.io_contract
         if io_c is not None:
-            io_c.assert_valid_input(problem, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})")
+            io_c.assert_valid_input(
+                problem, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})"
+            )
         if self.algorithm_id in ALGORITHM_CLASS_REGISTRY:
             alg_cls = ALGORITHM_CLASS_REGISTRY[self.algorithm_id]
             alg = alg_cls(**self.algorithm_params)
@@ -255,7 +260,9 @@ class RegisteredAlgorithmStep(OptimizerStep):
             pkg = AlgorithmPackage.from_spec(spec, parameters=self.algorithm_params)
             res = pkg.run(problem)
         if io_c is not None:
-            io_c.assert_valid_output(res, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})")
+            io_c.assert_valid_output(
+                res, context=f"step:RegisteredAlgorithmStep({self.algorithm_id})"
+            )
         return res
 
 
@@ -313,11 +320,15 @@ class ApplicationEncodeStep(OptimizerStep):
 
         candidate = X.data if isinstance(X, ArtifactBase) else X
         if candidate is None:
-            params_dict = ctx.get("params") if isinstance(ctx.get("params"), dict) else {}
+            params_dict = (
+                ctx.get("params") if isinstance(ctx.get("params"), dict) else {}
+            )
             candidate = (
                 self.app_input
                 if self.app_input is not None
-                else (ctx.get("application_input") or params_dict.get("application_input"))
+                else (
+                    ctx.get("application_input") or params_dict.get("application_input")
+                )
             )
         problem = adapter.to_problem(candidate)
         app_state = ctx.setdefault("application_state", {})
@@ -328,7 +339,9 @@ class ApplicationEncodeStep(OptimizerStep):
         app_state[self.adapter_id] = state_entry
         ctx["problem"] = problem
         if isinstance(ctx.get("params"), dict):
-            ctx["params"].setdefault("application_state", {})[self.adapter_id] = state_entry
+            ctx["params"].setdefault("application_state", {})[
+                self.adapter_id
+            ] = state_entry
             ctx["params"]["problem"] = problem
         return problem
 
@@ -388,14 +401,18 @@ class ApplicationDecodeStep(OptimizerStep):
             or (params_dict.get("application_state") or {}).get(self.adapter_id)
             or {}
         )
-        problem = app_state.get("problem") or ctx.get("problem") or params_dict.get("problem")
+        problem = (
+            app_state.get("problem") or ctx.get("problem") or params_dict.get("problem")
+        )
         app_input = (
             app_state.get("app_input")
             if app_state.get("app_input") is not None
             else (
                 self.app_input
                 if self.app_input is not None
-                else (ctx.get("application_input") or params_dict.get("application_input"))
+                else (
+                    ctx.get("application_input") or params_dict.get("application_input")
+                )
             )
         )
         return adapter.from_result(X, app_input=app_input, problem=problem)
@@ -485,9 +502,7 @@ class ThresholdProjectStep(OptimizerStep):
     def optimize(self, X=None, y=None):
         candidate = X.data if isinstance(X, ArtifactBase) else X
         if not isinstance(candidate, dict):
-            raise RuntimeError(
-                "threshold_project expects an application input dict"
-            )
+            raise RuntimeError("threshold_project expects an application input dict")
         out = dict(candidate)
         out["mode"] = "threshold_exceedance"
         out["threshold"] = float(self.threshold)
@@ -540,7 +555,9 @@ class MultiThresholdAggregateStep(OptimizerStep):
         )
 
         candidate = X.data if isinstance(X, ArtifactBase) else X
-        if isinstance(candidate, dict) and all(str(k).isdigit() for k in candidate.keys()):
+        if isinstance(candidate, dict) and all(
+            str(k).isdigit() for k in candidate.keys()
+        ):
             items = [candidate[str(i)] for i in range(len(candidate))]
         elif isinstance(candidate, dict):
             items = list(candidate.values())
@@ -581,11 +598,17 @@ class MultiThresholdAggregateStep(OptimizerStep):
                     )
                 )
                 continue
-            if item.get("status") == "error" or item.get("mode") is None and item.get("estimated_probability") is None:
+            if (
+                item.get("status") == "error"
+                or item.get("mode") is None
+                and item.get("estimated_probability") is None
+            ):
                 rows.append(
                     failed_threshold_row(
                         thr,
-                        message=str(item.get("message") or "threshold evaluation failed"),
+                        message=str(
+                            item.get("message") or "threshold evaluation failed"
+                        ),
                         confidence_level=coverage.get(
                             "effective_per_threshold_confidence"
                         ),

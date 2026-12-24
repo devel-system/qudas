@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
@@ -216,7 +217,9 @@ class TestB4ApplicationReuseAndScopeSafety:
 
 
 class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
-    def test_three_layer_pipeline_save_restore_and_compat_checks(self, tmp_path, monkeypatch):
+    def test_three_layer_pipeline_save_restore_and_compat_checks(
+        self, tmp_path, monkeypatch
+    ):
         pytest.importorskip("pennylane")
 
         # 1. MaxCut 3階層 Application -> QAOA(PennyLane) -> Application
@@ -240,8 +243,14 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         # PennyLane モデル JSON の依存に Qiskit を含めない
         assert "qiskit" not in raw_json["dependencies"]
         assert "pennylane" in raw_json["dependencies"]
-        assert raw_json["payload"]["backend_capabilities"]["required_backend"] == "pennylane"
-        assert raw_json["provenance"]["backend_capabilities"]["required_backend"] == "pennylane"
+        assert (
+            raw_json["payload"]["backend_capabilities"]["required_backend"]
+            == "pennylane"
+        )
+        assert (
+            raw_json["provenance"]["backend_capabilities"]["required_backend"]
+            == "pennylane"
+        )
 
         loaded = QdPipelineModel.load(save_path)
         compat_ok = loaded.check_environment_compatibility()
@@ -307,7 +316,11 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
 
         # TypedPipeline 直接構成での接続検証
         tp = TypedPipeline(name="typed_qaoa_ks")
-        tp.add_step("enc", "qudas.application.encode", parameters={"adapter_id": "knapsack.resource_allocation"})
+        tp.add_step(
+            "enc",
+            "qudas.application.encode",
+            parameters={"adapter_id": "knapsack.resource_allocation"},
+        )
         tp.add_step(
             "sol",
             "qudas.algorithm.qaoa_qiskit",
@@ -321,7 +334,11 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
                 "problem_scope": "general_qubo",
             },
         )
-        tp.add_step("dec", "qudas.application.decode", parameters={"adapter_id": "knapsack.resource_allocation"})
+        tp.add_step(
+            "dec",
+            "qudas.application.decode",
+            parameters={"adapter_id": "knapsack.resource_allocation"},
+        )
         tp.connect("enc", "sol")
         tp.connect("sol", "dec")
         assert tp.validate().valid is True
@@ -329,7 +346,9 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         ks_adapter.assert_valid_output(tp_out, app_input=ks_input)
         assert tp_out["feasibility"] is True
 
-    def test_compare_benchmark_metrics_visualization_and_package_roundtrip(self, tmp_path):
+    def test_compare_benchmark_metrics_visualization_and_package_roundtrip(
+        self, tmp_path
+    ):
         pytest.importorskip("qiskit_aer")
         pytest.importorskip("pennylane")
 
@@ -337,9 +356,30 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         algs = [
             ClassicalExact(),
             DimodExact(),
-            QAOA(p=1, shots=256, opt_steps=5, seed=42, backend="qiskit", expectation_mode="shots"),
-            QAOA(p=1, shots=256, opt_steps=5, seed=42, backend="pennylane", expectation_mode="shots"),
-            QAOA(p=1, opt_steps=8, seed=42, backend="pennylane", expectation_mode="exact", optimizer="cobyla"),
+            QAOA(
+                p=1,
+                shots=256,
+                opt_steps=5,
+                seed=42,
+                backend="qiskit",
+                expectation_mode="shots",
+            ),
+            QAOA(
+                p=1,
+                shots=256,
+                opt_steps=5,
+                seed=42,
+                backend="pennylane",
+                expectation_mode="shots",
+            ),
+            QAOA(
+                p=1,
+                opt_steps=8,
+                seed=42,
+                backend="pennylane",
+                expectation_mode="exact",
+                optimizer="cobyla",
+            ),
         ]
         comp = compare_experiments(mc, algs)
         assert len(comp) == 5
@@ -374,8 +414,12 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         assert len(sc["by_size"]) == 1
 
         # 可視化: shots は QdGateOutput 委譲、exact は収束グラフ
-        fig_shots = comp.results[3].visualize(show=False, save_path=tmp_path / "pl_shots.png")
-        fig_exact = comp.results[4].visualize(show=False, save_path=tmp_path / "pl_exact.png")
+        fig_shots = comp.results[3].visualize(
+            show=False, save_path=tmp_path / "pl_shots.png"
+        )
+        fig_exact = comp.results[4].visualize(
+            show=False, save_path=tmp_path / "pl_exact.png"
+        )
         fig_comp = comp.visualize(show=False, save_path=tmp_path / "comp.png")
         assert (tmp_path / "pl_shots.png").stat().st_size > 0
         assert (tmp_path / "pl_exact.png").stat().st_size > 0
@@ -386,7 +430,12 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
 
         # AlgorithmPackage 保存・復元
         pkg = QAOA(
-            p=2, shots=256, opt_steps=15, seed=42, backend="pennylane", optimizer="cobyla"
+            p=2,
+            shots=256,
+            opt_steps=15,
+            seed=42,
+            backend="pennylane",
+            optimizer="cobyla",
         ).to_package()
         res_before = pkg.run(mc)
         pkg_path = tmp_path / "qaoa_pl_pkg.json"
@@ -403,9 +452,15 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         app_cat = {a["adapter_id"]: a for a in cat["application_catalog"]}
         qaoa_meta = alg_cat["qaoa.qiskit"]
         assert qaoa_meta["supported_backends"] == ["qiskit", "pennylane"]
-        assert set(qaoa_meta["supported_frameworks"]) >= {"qiskit", "qiskit-aer", "pennylane"}
+        assert set(qaoa_meta["supported_frameworks"]) >= {
+            "qiskit",
+            "qiskit-aer",
+            "pennylane",
+        }
         assert "maxcut.network_partition" in app_cat
-        assert "qaoa.qiskit" in app_cat["maxcut.network_partition"]["supported_algorithms"]
+        assert (
+            "qaoa.qiskit" in app_cat["maxcut.network_partition"]["supported_algorithms"]
+        )
         assert "pennylane" in app_cat["maxcut.network_partition"]["supported_backends"]
 
         # Pre-v0.3.13 (v0.3.11/v0.3.12) JSON 互換: backend/problem_scope 等が無い旧形式
@@ -414,7 +469,13 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
                 "algorithm_id": "qaoa.qiskit",
                 "class_name": "QAOA",
                 "version": "0.1.0",
-                "parameters": {"p": 1, "shots": 128, "opt_steps": 3, "lr": 0.4, "seed": 42},
+                "parameters": {
+                    "p": 1,
+                    "shots": 128,
+                    "opt_steps": 3,
+                    "lr": 0.4,
+                    "seed": 42,
+                },
             }
         )
         restored_alg = QdAlgorithm.from_json(legacy_alg_json)
@@ -430,7 +491,12 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
         # 旧 AlgorithmPackage / PipelineModel JSON 互換
         spec = get_algorithm("qaoa.qiskit")
         legacy_model_dict = spec.pipeline_model.to_dict()
-        legacy_model_dict["nodes"][0]["parameters"] = {"p": 1, "shots": 64, "opt_steps": 2, "seed": 42}
+        legacy_model_dict["nodes"][0]["parameters"] = {
+            "p": 1,
+            "shots": 64,
+            "opt_steps": 2,
+            "seed": 42,
+        }
         restored_model = QdPipelineModel.from_dict(legacy_model_dict)
         out = restored_model.run(mc, mode="optimize")
         assert out["solve"].status == "ok"
@@ -447,4 +513,3 @@ class TestB6PipelineModelExchangeMetricsVisualizationAndCompatibility:
             "ImportError",
             "ModuleNotFoundError",
         )
-

@@ -83,7 +83,9 @@ class FactorizationMachineSurrogate:
         return np.concatenate([[float(w0)], w.ravel(), V.ravel()])
 
     @staticmethod
-    def _predict_with_params(X: np.ndarray, w0: float, w: np.ndarray, V: np.ndarray) -> np.ndarray:
+    def _predict_with_params(
+        X: np.ndarray, w0: float, w: np.ndarray, V: np.ndarray
+    ) -> np.ndarray:
         linear = w0 + X @ w
         xv = X @ V
         x2v2 = (X * X) @ (V * V)
@@ -93,10 +95,14 @@ class FactorizationMachineSurrogate:
     def predict(self, X: np.ndarray) -> np.ndarray:
         X_arr = np.asarray(X, dtype=float)
         if X_arr.ndim == 1:
-            return self._predict_with_params(X_arr[None, :], self.w0, self.w, self.V)[0:1]
+            return self._predict_with_params(X_arr[None, :], self.w0, self.w, self.V)[
+                0:1
+            ]
         return self._predict_with_params(X_arr, self.w0, self.w, self.V)
 
-    def fit(self, X: np.ndarray, y: np.ndarray, *, max_opt_iter: int = 120) -> Dict[str, float]:
+    def fit(
+        self, X: np.ndarray, y: np.ndarray, *, max_opt_iter: int = 120
+    ) -> Dict[str, float]:
         """L2 正則化付き MSE を L-BFGS-B の解析勾配で最小化して FM パラメータを学習する。"""
         from scipy.optimize import minimize
 
@@ -124,7 +130,10 @@ class FactorizationMachineSurrogate:
             # = X_{s,i} * (X@V)_{s,f} - X_{s,i}^2 * V_{i,f}
             # 乗算 err_s を足し合わせると:
             # X^T @ (err[:, None] * xv) - ((err @ x2)[:, None] * V)
-            g_V = scale * (X_f.T @ (err[:, None] * xv) - ((err @ x2)[:, None] * V)) + 2.0 * reg * V
+            g_V = (
+                scale * (X_f.T @ (err[:, None] * xv) - ((err @ x2)[:, None] * V))
+                + 2.0 * reg * V
+            )
             return loss, self._pack(g_w0, g_w, g_V)
 
         res = minimize(
@@ -139,9 +148,15 @@ class FactorizationMachineSurrogate:
         final_mse = float(np.mean((final_preds - y_f) ** 2))
         return {"train_mse": final_mse, "train_loss": float(res.fun)}
 
-    def to_annealing_ir(self, variable_names: Optional[Sequence[str]] = None) -> QdAnnealingIR:
+    def to_annealing_ir(
+        self, variable_names: Optional[Sequence[str]] = None
+    ) -> QdAnnealingIR:
         """学習済み FM 代理モデルを定数項 w0 を厳密保存した ``QdAnnealingIR`` へ変換する。"""
-        names = list(variable_names) if variable_names is not None else [f"x_{i}" for i in range(self.d)]
+        names = (
+            list(variable_names)
+            if variable_names is not None
+            else [f"x_{i}" for i in range(self.d)]
+        )
         qubo: Dict[Tuple[str, str], float] = {}
         for i in range(self.d):
             wi = float(self.w[i])
@@ -156,7 +171,9 @@ class FactorizationMachineSurrogate:
         return QdAnnealingIR(qubo=qubo, offset=float(self.w0))
 
 
-def _evaluate_ir_energy(ir: QdAnnealingIR, bits: Sequence[int], names: Sequence[str]) -> float:
+def _evaluate_ir_energy(
+    ir: QdAnnealingIR, bits: Sequence[int], names: Sequence[str]
+) -> float:
     """QdAnnealingIR の QUBO + offset エネルギーを独立評価する。"""
     assign = {name: int(b) for name, b in zip(names, bits)}
     total = float(ir.offset)
@@ -186,7 +203,9 @@ def _sample_qubo_candidates(
 
         if sampler == "dimod_exact":
             if d > 14:
-                raise ValueError(f"dimod_exact sampler supports num_variables <= 14, got {d}")
+                raise ValueError(
+                    f"dimod_exact sampler supports num_variables <= 14, got {d}"
+                )
             ss = dimod.ExactSolver().sample(bqm)
             backend_name = "dimod_exact"
         else:
@@ -221,11 +240,15 @@ def _sample_qubo_candidates(
         ranked.sort(key=lambda t: t[0])
         return [vec for _, vec in ranked], "classical_random_search"
 
-    raise ValueError(f"Unsupported FMQA sampler: {sampler!r} (expected one of {SUPPORTED_FMQA_SAMPLERS})")
+    raise ValueError(
+        f"Unsupported FMQA sampler: {sampler!r} (expected one of {SUPPORTED_FMQA_SAMPLERS})"
+    )
 
 
 @register_runner("fmqa.hybrid")
-def run_fmqa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExperimentResult:
+def run_fmqa(
+    problem: Any, params: Dict[str, Any], package: Any = None
+) -> QdExperimentResult:
     """FMQA ハイブリッドパイプライン Runner。"""
     if (
         not isinstance(problem, BlackBoxBinaryProblem)
@@ -378,7 +401,11 @@ def run_fmqa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
                 "iteration": it,
                 "energy": best_y_orig,
                 "candidate_objective": cand_orig_y,
-                "surrogate_prediction": surrogate_pred_min if problem.sense == "minimize" else -surrogate_pred_min,
+                "surrogate_prediction": (
+                    surrogate_pred_min
+                    if problem.sense == "minimize"
+                    else -surrogate_pred_min
+                ),
                 "surrogate_train_mse": fit_info["train_mse"],
                 "qubo_offset": float(ir.offset),
                 "dataset_size": len(X_list),
@@ -422,9 +449,18 @@ def run_fmqa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
             "requires_qpu": False,
             "sampler": backend_used,
         },
-        conversion_path=["blackbox_binary", "factorization_machine", "annealing_ir(offset_preserved)", backend_used],
+        conversion_path=[
+            "blackbox_binary",
+            "factorization_machine",
+            "annealing_ir(offset_preserved)",
+            backend_used,
+        ],
         conversion_kind="problem_level",
-        dependencies=("numpy", "scipy", "dimod") if sampler != "random_search" else ("numpy", "scipy"),
+        dependencies=(
+            ("numpy", "scipy", "dimod")
+            if sampler != "random_search"
+            else ("numpy", "scipy")
+        ),
         verification_results={
             "fm_to_qubo_max_energy_mismatch": max_fm_qubo_mismatch,
             "qubo_offset_preserved": True,
@@ -488,7 +524,9 @@ def run_fmqa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
                     "w": [float(v) for v in last_fm.w],
                     "latent_dim": last_fm.k,
                     "qubo_num_terms": len(last_ir.qubo) if last_ir is not None else 0,
-                    "qubo_offset": float(last_ir.offset) if last_ir is not None else 0.0,
+                    "qubo_offset": (
+                        float(last_ir.offset) if last_ir is not None else 0.0
+                    ),
                     "fm_to_qubo_max_mismatch": max_fm_qubo_mismatch,
                 }
                 if last_fm is not None
@@ -549,7 +587,10 @@ class FMQA(QdAlgorithm):
     backend_requirements = ("annealing", "classical")
     required_problem_attrs = ("validate", "evaluate_binary", "num_variables")
     problem_data_kind = "blackbox_binary_problem"
-    io_semantics = {"task": "blackbox_binary_optimization", "qubo_offset_preserved": True}
+    io_semantics = {
+        "task": "blackbox_binary_optimization",
+        "qubo_offset_preserved": True,
+    }
     pipeline_step_type_id = "qudas.algorithm.runner"
 
     _ALLOWED_KEYS = frozenset(
@@ -603,17 +644,29 @@ class FMQA(QdAlgorithm):
             )
         latent_dim = _check_positive_int("latent_dim", params.get("latent_dim", 4))
         l2_reg = _check_positive_float("l2_reg", params.get("l2_reg", 1e-2))
-        initial_samples = _check_positive_int("initial_samples", params.get("initial_samples", 8))
-        max_iterations = _check_positive_int("max_iterations", params.get("max_iterations", 15))
+        initial_samples = _check_positive_int(
+            "initial_samples", params.get("initial_samples", 8)
+        )
+        max_iterations = _check_positive_int(
+            "max_iterations", params.get("max_iterations", 15)
+        )
         patience = _check_positive_int("patience", params.get("patience", 6))
         tv = params.get("target_value", None)
         if tv is not None:
-            if isinstance(tv, bool) or not isinstance(tv, (int, float)) or not math.isfinite(float(tv)):
-                raise ValueError(f"target_value must be finite float or None, got {tv!r}")
+            if (
+                isinstance(tv, bool)
+                or not isinstance(tv, (int, float))
+                or not math.isfinite(float(tv))
+            ):
+                raise ValueError(
+                    f"target_value must be finite float or None, got {tv!r}"
+                )
             tv = float(tv)
         sampler = str(params.get("sampler", "simulated_annealing")).lower()
         if sampler not in SUPPORTED_FMQA_SAMPLERS:
-            raise ValueError(f"sampler must be one of {SUPPORTED_FMQA_SAMPLERS}, got {sampler!r}")
+            raise ValueError(
+                f"sampler must be one of {SUPPORTED_FMQA_SAMPLERS}, got {sampler!r}"
+            )
         num_reads = _check_positive_int("num_reads", params.get("num_reads", 50))
         seed = _check_optional_seed(params.get("seed", None))
         return {

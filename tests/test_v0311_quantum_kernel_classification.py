@@ -48,15 +48,21 @@ class TestQuantumKernelClassificationValidationAndLeakage:
         X_test_near = [[0.5, 0.5]]
         X_test_extreme = [[100.0, -50.0]]
 
-        p_near = QuantumKernelClassification(X_train, y_train, X_test_near, preprocess="minmax_pi").to_problem()
-        p_ext = QuantumKernelClassification(X_train, y_train, X_test_extreme, preprocess="minmax_pi").to_problem()
+        p_near = QuantumKernelClassification(
+            X_train, y_train, X_test_near, preprocess="minmax_pi"
+        ).to_problem()
+        p_ext = QuantumKernelClassification(
+            X_train, y_train, X_test_extreme, preprocess="minmax_pi"
+        ).to_problem()
 
         np.testing.assert_allclose(p_near.X_train, p_ext.X_train, atol=1e-12)
         assert p_near.metadata["preprocessing"]["fitted_on"] == "X_train_only"
         assert p_near.metadata["preprocessing"]["min"] == [0.0, 0.0]
         assert p_near.metadata["preprocessing"]["max"] == [1.0, 1.0]
         # 外れ値 X_test も train の min/max=[0, 1] で線形変換されていること
-        np.testing.assert_allclose(p_ext.X_test[0], [100.0 * math.pi, -50.0 * math.pi], atol=1e-10)
+        np.testing.assert_allclose(
+            p_ext.X_test[0], [100.0 * math.pi, -50.0 * math.pi], atol=1e-10
+        )
 
     def test_invalid_inputs_are_explicitly_rejected(self):
         with pytest.raises(ApplicationValidationError):
@@ -67,17 +73,25 @@ class TestQuantumKernelClassificationValidationAndLeakage:
             QuantumKernelClassification([[0.1, 0.2], [0.3, 0.4]], [0], [[0.2, 0.3]])
         with pytest.raises(ApplicationValidationError):
             # 特徴次元不一致
-            QuantumKernelClassification([[0.1, 0.2], [0.3, 0.4]], [0, 1], [[0.2, 0.3, 0.4]])
+            QuantumKernelClassification(
+                [[0.1, 0.2], [0.3, 0.4]], [0, 1], [[0.2, 0.3, 0.4]]
+            )
         with pytest.raises(ApplicationValidationError):
             # NaN 混入
-            QuantumKernelClassification([[0.1, float("nan")], [0.3, 0.4]], [0, 1], [[0.2, 0.3]])
+            QuantumKernelClassification(
+                [[0.1, float("nan")], [0.3, 0.4]], [0, 1], [[0.2, 0.3]]
+            )
         with pytest.raises(ApplicationValidationError):
             # 非正 C
-            QuantumKernelClassification([[0.1, 0.2], [0.3, 0.4]], [0, 1], [[0.2, 0.3]], C=-1.0)
+            QuantumKernelClassification(
+                [[0.1, 0.2], [0.3, 0.4]], [0, 1], [[0.2, 0.3]], C=-1.0
+            )
 
 
 class TestQuantumKernelClassificationCorrectnessAndPSD:
-    def test_exact_classification_kernel_shapes_symmetry_psd_and_classical_baseline(self):
+    def test_exact_classification_kernel_shapes_symmetry_psd_and_classical_baseline(
+        self,
+    ):
         X_tr, y_tr, X_te, y_te = _make_separable_binary_dataset()
         app = QuantumKernelClassification(
             X_tr,
@@ -90,7 +104,9 @@ class TestQuantumKernelClassificationCorrectnessAndPSD:
             C=2.0,
             probability=False,
         )
-        qk = QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit")
+        qk = QuantumKernel(
+            feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit"
+        )
         out = app.solve(qk)
 
         K_tr = np.asarray(out["train_kernel_matrix"], dtype=float)
@@ -160,7 +176,10 @@ class TestQuantumKernelClassificationCorrectnessAndPSD:
             np.asarray(res_with_psd["test_kernel_matrix"]),
             atol=1e-12,
         )
-        assert res_with_psd["kernel_diagnostics"]["test"]["psd_projection_applied"] is False
+        assert (
+            res_with_psd["kernel_diagnostics"]["test"]["psd_projection_applied"]
+            is False
+        )
         assert res_with_psd["kernel_diagnostics"]["train"]["is_psd"] is True
         # 生の対角・最小固有値診断を明示保持
         assert "raw_min_eigenvalue" in res_with_psd["kernel_diagnostics"]["train"]
@@ -168,9 +187,15 @@ class TestQuantumKernelClassificationCorrectnessAndPSD:
     def test_probability_calibration_only_when_requested_and_multiclass(self):
         # 3 クラス分類 + probability=True (Platt calibration)
         X_tr = [
-            [0.0, 0.0], [0.1, 0.1], [0.2, 0.0],
-            [2.5, 2.5], [2.6, 2.4], [2.4, 2.6],
-            [5.0, 0.0], [5.1, 0.1], [4.9, 0.2],
+            [0.0, 0.0],
+            [0.1, 0.1],
+            [0.2, 0.0],
+            [2.5, 2.5],
+            [2.6, 2.4],
+            [2.4, 2.6],
+            [5.0, 0.0],
+            [5.1, 0.1],
+            [4.9, 0.2],
         ]
         y_tr = ["A", "A", "A", "B", "B", "B", "C", "C", "C"]
         X_te = [[0.05, 0.05], [2.55, 2.5], [5.05, 0.05]]
@@ -179,7 +204,9 @@ class TestQuantumKernelClassificationCorrectnessAndPSD:
         app = QuantumKernelClassification(
             X_tr, y_tr, X_te, y_test=y_te, probability=True, random_state=42
         )
-        out = app.solve(QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact"))
+        out = app.solve(
+            QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact")
+        )
         assert out["probability_calibration"]["enabled"] is True
         assert out["probability_calibration"]["calibrated"] is True
         probs = np.asarray(out["predicted_probabilities"], dtype=float)
@@ -197,10 +224,20 @@ class TestQuantumKernelClassificationSDKPortabilityAndReuse:
         app = QuantumKernelClassification(X_tr, y_tr, X_te, y_test=y_te, C=1.5)
 
         out_qk = app.solve(
-            QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="qiskit")
+            QuantumKernel(
+                feature_map="zz_feature_map",
+                reps=2,
+                execution_mode="exact",
+                backend="qiskit",
+            )
         )
         out_pl = app.solve(
-            QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="pennylane")
+            QuantumKernel(
+                feature_map="zz_feature_map",
+                reps=2,
+                execution_mode="exact",
+                backend="pennylane",
+            )
         )
 
         # Exact モード: Train/Test Kernel・予測・Decision Score・Accuracy が数値同値
@@ -220,26 +257,50 @@ class TestQuantumKernelClassificationSDKPortabilityAndReuse:
             np.asarray(out_pl["decision_scores"]),
             atol=1e-10,
         )
-        assert out_qk["classification_metrics"]["accuracy"] == out_pl["classification_metrics"]["accuracy"]
+        assert (
+            out_qk["classification_metrics"]["accuracy"]
+            == out_pl["classification_metrics"]["accuracy"]
+        )
 
         # Shots モード: 統計誤差許容範囲（完全一致を要求しない）
         sh_qk = app.solve(
             QuantumKernel(
-                feature_map="angle_ry", reps=1, execution_mode="shots", shots=512, enforce_psd=True, seed=11, backend="qiskit"
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="shots",
+                shots=512,
+                enforce_psd=True,
+                seed=11,
+                backend="qiskit",
             )
         )
         sh_pl = app.solve(
             QuantumKernel(
-                feature_map="angle_ry", reps=1, execution_mode="shots", shots=512, enforce_psd=True, seed=11, backend="pennylane"
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="shots",
+                shots=512,
+                enforce_psd=True,
+                seed=11,
+                backend="pennylane",
             )
         )
-        diff_tr = np.max(np.abs(np.asarray(sh_qk["train_kernel_matrix"]) - np.asarray(sh_pl["train_kernel_matrix"])))
+        diff_tr = np.max(
+            np.abs(
+                np.asarray(sh_qk["train_kernel_matrix"])
+                - np.asarray(sh_pl["train_kernel_matrix"])
+            )
+        )
         assert diff_tr < 0.25
         assert sh_qk["classification_metrics"]["accuracy"] >= 0.75
         assert sh_pl["classification_metrics"]["accuracy"] >= 0.75
 
-    def test_same_quantum_kernel_instance_reused_for_clustering_and_classification(self):
-        qk = QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit")
+    def test_same_quantum_kernel_instance_reused_for_clustering_and_classification(
+        self,
+    ):
+        qk = QuantumKernel(
+            feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit"
+        )
         params_before = qk.get_parameters()
 
         cluster_app = QuantumKernelClustering(
@@ -260,7 +321,9 @@ class TestQuantumKernelClassificationSDKPortabilityAndReuse:
     def test_pipeline_model_save_load_retrain_roundtrip_without_pickle(self, tmp_path):
         X_tr, y_tr, X_te, y_te = _make_separable_binary_dataset()
         app = QuantumKernelClassification(X_tr, y_tr, X_te, y_test=y_te, C=1.0)
-        qk = QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit")
+        qk = QuantumKernel(
+            feature_map="angle_ry", reps=1, execution_mode="exact", backend="qiskit"
+        )
 
         direct = app.solve(qk)
         model = app.build_pipeline_model(qk)
@@ -283,5 +346,8 @@ class TestQuantumKernelClassificationSDKPortabilityAndReuse:
             np.asarray(direct["decision_scores"]),
             atol=1e-11,
         )
-        assert restored_out["model_persistence"]["restoration_mode"] == "pipeline_retraining_on_rerun"
+        assert (
+            restored_out["model_persistence"]["restoration_mode"]
+            == "pipeline_retraining_on_rerun"
+        )
         assert restored_out["model_persistence"]["trained_svm_persisted"] is False

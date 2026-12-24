@@ -182,26 +182,38 @@ class ProviderJobMetadata:
             qpu_time_s=data.get("qpu_time_s"),
             shots=data.get("shots"),
             num_reads=data.get("num_reads"),
-            device_info=_sanitize_value(data.get("device_info"))
-            if isinstance(data.get("device_info"), dict)
-            else None,
-            error_info=_sanitize_value(data.get("error_info"))
-            if isinstance(data.get("error_info"), dict)
-            else None,
+            device_info=(
+                _sanitize_value(data.get("device_info"))
+                if isinstance(data.get("device_info"), dict)
+                else None
+            ),
+            error_info=(
+                _sanitize_value(data.get("error_info"))
+                if isinstance(data.get("error_info"), dict)
+                else None
+            ),
             raw_metadata=_sanitize_value(dict(data.get("raw_metadata") or {})),
         )
 
 
-def _from_dict_source(data: Dict[str, Any], provider: Optional[str]) -> ProviderJobMetadata:
+def _from_dict_source(
+    data: Dict[str, Any], provider: Optional[str]
+) -> ProviderJobMetadata:
     clean = _sanitize_value(data)
     timing = clean.get("timing") if isinstance(clean.get("timing"), dict) else {}
-    timestamps = clean.get("timestamps") if isinstance(clean.get("timestamps"), dict) else {}
+    timestamps = (
+        clean.get("timestamps") if isinstance(clean.get("timestamps"), dict) else {}
+    )
     if not timestamps and isinstance(clean.get("time_stamps"), dict):
         timestamps = clean["time_stamps"]
     usage = clean.get("usage") if isinstance(clean.get("usage"), dict) else {}
     metrics = clean.get("metrics") if isinstance(clean.get("metrics"), dict) else {}
-    metrics_ts = metrics.get("timestamps") if isinstance(metrics.get("timestamps"), dict) else {}
-    metrics_usage = metrics.get("usage") if isinstance(metrics.get("usage"), dict) else {}
+    metrics_ts = (
+        metrics.get("timestamps") if isinstance(metrics.get("timestamps"), dict) else {}
+    )
+    metrics_usage = (
+        metrics.get("usage") if isinstance(metrics.get("usage"), dict) else {}
+    )
 
     eff_provider = provider or clean.get("provider")
     backend_name = (
@@ -343,7 +355,12 @@ def normalize_provider_metadata(
             job_id=info.get("job_id"),
             execution_status="DONE",
             num_reads=num_reads,
-            device_info={k: v for k, v in info.items() if k in ("beta_range", "beta_schedule_type")} or None,
+            device_info={
+                k: v
+                for k, v in info.items()
+                if k in ("beta_range", "beta_schedule_type")
+            }
+            or None,
             raw_metadata=info,
         )
 
@@ -376,14 +393,21 @@ def normalize_provider_metadata(
                     device_info[attr] = _sanitize_value(v)
     if backend_name is not None:
         raw["backend_name"] = str(backend_name)
-    if hasattr(source, "backend_version") and getattr(source, "backend_version") is not None:
-        device_info.setdefault("backend_version", str(getattr(source, "backend_version")))
+    if (
+        hasattr(source, "backend_version")
+        and getattr(source, "backend_version") is not None
+    ):
+        device_info.setdefault(
+            "backend_version", str(getattr(source, "backend_version"))
+        )
 
     status_val = _call_if_callable(source, "status")
     if status_val is not None:
         raw["execution_status"] = _normalize_status(status_val)
     elif hasattr(source, "success"):
-        raw["execution_status"] = "DONE" if bool(getattr(source, "success")) else "ERROR"
+        raw["execution_status"] = (
+            "DONE" if bool(getattr(source, "success")) else "ERROR"
+        )
 
     creation_date = _call_if_callable(source, "creation_date")
     if creation_date is not None:
@@ -405,7 +429,9 @@ def normalize_provider_metadata(
     client_res = getattr(source, "client_result", None)
     if client_res is not None:
         raw["client_result"] = {
-            "execution_time_s": _to_seconds_or_none(getattr(client_res, "execution_time", None)),
+            "execution_time_s": _to_seconds_or_none(
+                getattr(client_res, "execution_time", None)
+            ),
             "version": getattr(client_res, "version", None),
             "name": getattr(client_res, "name", None),
         }

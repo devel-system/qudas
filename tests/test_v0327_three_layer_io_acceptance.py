@@ -98,7 +98,9 @@ class TestMaxCutClassicalAnnealing:
         assert problem.to_model("qubo") == ad.to_problem(MAXCUT_INPUT).to_model("qubo")
 
         out = ad.execute(MAXCUT_INPUT, ClassicalExact())
-        assert ad.output_contract.validate(out) == [], "B10: Application output contract"
+        assert (
+            ad.output_contract.validate(out) == []
+        ), "B10: Application output contract"
         assert ad.validate_output(out, app_input=MAXCUT_INPUT) == []
         text = json.dumps(out)  # SDK オブジェクトが混入していれば失敗する
         assert json.loads(text)["cut_value"] == pytest.approx(MAXCUT_OPTIMUM)
@@ -117,7 +119,9 @@ class TestMaxCutClassicalAnnealing:
             )
         ]
         key_sets = {frozenset(o.keys()) for o in outs}
-        assert len(key_sets) == 1, "B2: Application Output schema must not depend on Algorithm"
+        assert (
+            len(key_sets) == 1
+        ), "B2: Application Output schema must not depend on Algorithm"
         for o in outs:
             assert ad.validate_output(o, app_input=MAXCUT_INPUT) == []
             ev = o["evaluation"]
@@ -144,16 +148,24 @@ class TestMaxCutClassicalAnnealing:
         # Framework Input / Output Contract
         ir = problem.to_model("annealing_ir")
         fin = QdAnnealingInput(blocks=[QdAnnealingBlock(ir, label="b0")])
-        assert make_annealing_input_contract().validate(fin) == [], "B3: framework input"
-        assert make_gate_input_contract().validate(fin), "B3: cross-paradigm must be rejected"
+        assert (
+            make_annealing_input_contract().validate(fin) == []
+        ), "B3: framework input"
+        assert make_gate_input_contract().validate(
+            fin
+        ), "B3: cross-paradigm must be rejected"
         fout = QdAnnealingExecutor(provider="dimod").run(fin)
-        assert make_annealing_output_contract().validate(fout) == [], "B3: framework output"
+        assert (
+            make_annealing_output_contract().validate(fout) == []
+        ), "B3: framework output"
         assert verify_framework_output_contract(fout).passed
 
-        norm = normalize_framework_output(fout, problem=problem, algorithm="annealing.dimod_exact")
-        assert norm.problem_objective == pytest.approx(res.problem_objective), (
-            "B4: Framework re-evaluation must match Algorithm result"
+        norm = normalize_framework_output(
+            fout, problem=problem, algorithm="annealing.dimod_exact"
         )
+        assert norm.problem_objective == pytest.approx(
+            res.problem_objective
+        ), "B4: Framework re-evaluation must match Algorithm result"
         assert norm.minimized_energy == pytest.approx(-MAXCUT_OPTIMUM)
         assert norm.provenance["bit_order"] == "variable_keyed"
 
@@ -182,10 +194,16 @@ class TestGatePath:
 
         mc = MaxCutProblem.from_edge_list([(0, 1, 5.0), (1, 2, 1.0)], nodes=[0, 1, 2])
         gin = QdGateInput(
-            blocks=[QdGateBlock(label="b0", gates=[QdGateIR(gate="x", targets=[1])], num_qubits=3)]
+            blocks=[
+                QdGateBlock(
+                    label="b0", gates=[QdGateIR(gate="x", targets=[1])], num_qubits=3
+                )
+            ]
         )
         assert make_gate_input_contract().validate(gin) == []
-        assert make_annealing_input_contract().validate(gin), "B3: cross-paradigm rejected"
+        assert make_annealing_input_contract().validate(
+            gin
+        ), "B3: cross-paradigm rejected"
         gout = QdGateExecutor(provider="default").run(gin)
         assert make_gate_output_contract().validate(gout) == []
         assert verify_framework_output_contract(gout, bit_order="little_endian").passed
@@ -202,7 +220,9 @@ class TestGatePath:
         pytest.importorskip("qiskit_aer")
         ad = MaxCutNetworkPartitionAdapter()
         ref = ad.execute(MAXCUT_INPUT, ClassicalExact())
-        out = ad.execute(MAXCUT_INPUT, QAOA(p=1, shots=64, opt_steps=2, seed=1, backend="qiskit"))
+        out = ad.execute(
+            MAXCUT_INPUT, QAOA(p=1, shots=64, opt_steps=2, seed=1, backend="qiskit")
+        )
         assert set(out) == set(ref), "B2: schema parity across classical / gate"
         assert ad.validate_output(out, app_input=MAXCUT_INPUT) == []
         assert out["evaluation"]["objective_consistent"] is True
@@ -216,19 +236,24 @@ class TestGatePath:
             name="acceptance_cnf",
         )
         found = {}
-        for sdk, modules in (("qiskit", ("qiskit", "qiskit_aer")), ("pennylane", ("pennylane",))):
+        for sdk, modules in (
+            ("qiskit", ("qiskit", "qiskit_aer")),
+            ("pennylane", ("pennylane",)),
+        ):
             if any(importlib.util.find_spec(m) is None for m in modules):
                 continue
-            out = app.solve(AmplitudeAmplification(backend=sdk, execution_mode="exact", seed=3))
+            out = app.solve(
+                AmplitudeAmplification(backend=sdk, execution_mode="exact", seed=3)
+            )
             assert out["found"] is True
             assert app.adapter.validate_output(out, app_input=app.app_input) == []
             found[sdk] = out["success_probability"]
         if not found:
             pytest.skip("No gate SDK (qiskit / pennylane) available")
         probs = list(found.values())
-        assert all(p == pytest.approx(probs[0], abs=1e-6) for p in probs), (
-            "B2: success probability must be SDK independent in exact mode"
-        )
+        assert all(
+            p == pytest.approx(probs[0], abs=1e-6) for p in probs
+        ), "B2: success probability must be SDK independent in exact mode"
 
 
 # ---------------------------------------------------------------------------
@@ -248,14 +273,19 @@ class TestProbabilityEstimationSmoke:
     def test_b1_b4_b8_iqae_pennylane_or_qiskit(self, prob_app, tmp_path):
         """B1 / B4 / B8: IQAE の推定値・CI・可視化。"""
         backend = None
-        for cand, mods in (("pennylane", ("pennylane", "scipy")), ("qiskit", ("qiskit", "qiskit_aer", "scipy"))):
+        for cand, mods in (
+            ("pennylane", ("pennylane", "scipy")),
+            ("qiskit", ("qiskit", "qiskit_aer", "scipy")),
+        ):
             if all(importlib.util.find_spec(m) is not None for m in mods):
                 backend = cand
                 break
         if backend is None:
             pytest.skip("IQAE requires pennylane or qiskit(+aer) with scipy")
 
-        alg = IterativeAmplitudeEstimation(backend=backend, execution_mode="exact", epsilon=0.05, seed=3)
+        alg = IterativeAmplitudeEstimation(
+            backend=backend, execution_mode="exact", epsilon=0.05, seed=3
+        )
         out = prob_app.solve(alg)
         assert prob_app.adapter.validate_output(out, app_input=prob_app.app_input) == []
         assert out["estimated_probability"] == pytest.approx(0.22, abs=0.05), "B4"
@@ -294,7 +324,9 @@ class TestPipelineRoundtrip:
         loaded = QdPipelineModel.load(path)
         assert loaded.validate() == []
         out = loaded.run(MAXCUT_INPUT)
-        assert out["cut_value"] == pytest.approx(ref["cut_value"]), "B5: roundtrip result"
+        assert out["cut_value"] == pytest.approx(
+            ref["cut_value"]
+        ), "B5: roundtrip result"
         assert out["assignment"] == ref["assignment"]
 
         rep = loaded.verify_reproducibility(MAXCUT_INPUT, reference_result=ref)
@@ -309,8 +341,15 @@ class TestPipelineRoundtrip:
         assert ad.validate_input({"edges": []}), "B6: missing required 'nodes'"
 
         contract = StepIOContract(
-            DataContract(layer=IOLayer.ALGORITHM, data_kind="state", python_types=(dict,), unit="radians"),
-            DataContract(layer=IOLayer.ALGORITHM, data_kind="out", python_types=(dict,)),
+            DataContract(
+                layer=IOLayer.ALGORITHM,
+                data_kind="state",
+                python_types=(dict,),
+                unit="radians",
+            ),
+            DataContract(
+                layer=IOLayer.ALGORITHM, data_kind="out", python_types=(dict,)
+            ),
         )
         assert contract.validate_input({"theta": 0.1}) == []
         assert contract.validate_input([1, 2, 3]), "B6: wrong python type"
@@ -319,7 +358,9 @@ class TestPipelineRoundtrip:
 
         # Algorithm 側: Problem 以外を Output Contract / Input Contract は拒否
         in_c = ClassicalExact().io_contract.input_contract
-        assert in_c.validate({"nodes": ["a"]}), "B6: raw dict is not an OptimizationProblem"
+        assert in_c.validate(
+            {"nodes": ["a"]}
+        ), "B6: raw dict is not an OptimizationProblem"
 
     def test_b9_secret_unknown_ids_rejected(self, tmp_path):
         """B9: 秘密キー・未登録 type_id は保存/復元で拒否される。"""
@@ -339,7 +380,9 @@ class TestPipelineRoundtrip:
 # ---------------------------------------------------------------------------
 # 5. ユーザーガイドのコード例が実行可能であること（docs と実装の乖離防止）
 # ---------------------------------------------------------------------------
-GUIDE_PATH = Path(__file__).resolve().parents[1] / "docs" / "guides" / "v0.3.27-user-guides.md"
+GUIDE_PATH = (
+    Path(__file__).resolve().parents[1] / "docs" / "guides" / "v0.3.27-user-guides.md"
+)
 _PY_BLOCK = re.compile(r"```python\n(.*?)```", re.S)
 
 
@@ -385,8 +428,15 @@ class TestUserGuideSnippets:
         ):
             assert f". {title}" in text, f"missing guide section: {title}"
         quick = text.split("## 1. Quick Start")[1].split("## 2.")[0]
-        for forbidden in ("DataContract", "StepIOContract", "ConversionGraph", "Envelope"):
-            assert forbidden not in quick, "Quick Start must not dump internal architecture"
+        for forbidden in (
+            "DataContract",
+            "StepIOContract",
+            "ConversionGraph",
+            "Envelope",
+        ):
+            assert (
+                forbidden not in quick
+            ), "Quick Start must not dump internal architecture"
         assert quick.count("```python") == 1 and len(quick.splitlines()) < 30
 
     def test_all_python_blocks_execute(self, tmp_path, monkeypatch):
@@ -396,6 +446,8 @@ class TestUserGuideSnippets:
         for idx, code in enumerate(blocks):
             namespace: Dict[str, Any] = {"__name__": f"guide_block_{idx}"}
             try:
-                exec(compile(code, f"<guide block {idx}>", "exec"), namespace)  # noqa: S102
+                exec(
+                    compile(code, f"<guide block {idx}>", "exec"), namespace
+                )  # noqa: S102
             except ImportError as exc:  # Optional SDK 欠如のみ明示スキップ（B7）
                 pytest.skip(f"guide block {idx}: optional dependency missing: {exc}")

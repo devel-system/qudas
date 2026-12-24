@@ -145,7 +145,11 @@ class BooleanOracleSpec:
         if len(set(names)) != len(names):
             raise ValueError("variable_names must be unique")
         self.variable_names: List[str] = names
-        order = [str(n) for n in variable_order] if variable_order is not None else list(names)
+        order = (
+            [str(n) for n in variable_order]
+            if variable_order is not None
+            else list(names)
+        )
         if sorted(order) != sorted(names) or len(order) != len(names):
             raise ValueError("variable_order must be a permutation of variable_names")
         self.variable_order: List[str] = order
@@ -166,7 +170,9 @@ class BooleanOracleSpec:
                 return new_idx if lit > 0 else -new_idx
 
             remapped = [[remap_lit(lit) for lit in cl] for cl in base_clauses]
-            extra = expand_extra_constraints_to_cnf(self.constraints, variable_names=order)
+            extra = expand_extra_constraints_to_cnf(
+                self.constraints, variable_names=order
+            )
             self.clauses: List[List[int]] = remapped + extra
         else:
             # from_dict: 既に variable_order 基準へ正規化済みの clauses を保持
@@ -237,7 +243,11 @@ class BooleanOracleSpec:
             raise ValueError(f"bits must be 0/1, got {list(bits)}")
         for clause in self.clauses:
             if not any(
-                (int(bits[abs(lit) - 1]) == 1) if lit > 0 else (int(bits[abs(lit) - 1]) == 0)
+                (
+                    (int(bits[abs(lit) - 1]) == 1)
+                    if lit > 0
+                    else (int(bits[abs(lit) - 1]) == 0)
+                )
                 for lit in clause
             ):
                 return False
@@ -342,7 +352,9 @@ class BooleanOracleSpec:
             raise TypeError("BooleanOracleSpec.from_dict expects a dict")
         assert_json_safe_value(data, path="BooleanOracleSpec")
         return cls(
-            schema_version=str(data.get("schema_version", BOOLEAN_ORACLE_SPEC_SCHEMA_VERSION)),
+            schema_version=str(
+                data.get("schema_version", BOOLEAN_ORACLE_SPEC_SCHEMA_VERSION)
+            ),
             variable_names=data["variable_names"],
             variable_order=data.get("variable_order"),
             clauses=data.get("clauses") or [],
@@ -386,7 +398,9 @@ class BooleanOracleSpec:
         return spec
 
 
-def build_boolean_oracle_spec_from_app_input(app_input: Dict[str, Any]) -> BooleanOracleSpec:
+def build_boolean_oracle_spec_from_app_input(
+    app_input: Dict[str, Any],
+) -> BooleanOracleSpec:
     """Application 入力から ``BooleanOracleSpec`` を構築する。
 
     優先順位:
@@ -398,7 +412,9 @@ def build_boolean_oracle_spec_from_app_input(app_input: Dict[str, Any]) -> Boole
         if isinstance(raw, BooleanOracleSpec):
             return raw
         if not isinstance(raw, dict):
-            raise ValueError("'boolean_oracle_spec' must be a dict or BooleanOracleSpec")
+            raise ValueError(
+                "'boolean_oracle_spec' must be a dict or BooleanOracleSpec"
+            )
         return BooleanOracleSpec.from_dict(raw)
 
     n = int(app_input["num_variables"])
@@ -408,7 +424,9 @@ def build_boolean_oracle_spec_from_app_input(app_input: Dict[str, Any]) -> Boole
 
     spec_in = app_input.get("oracle_spec")
     if isinstance(spec_in, dict) and str(spec_in.get("kind", "")).strip() == "cnf":
-        params = dict(spec_in.get("params") or {k: v for k, v in spec_in.items() if k != "kind"})
+        params = dict(
+            spec_in.get("params") or {k: v for k, v in spec_in.items() if k != "kind"}
+        )
         clauses = params.get("clauses")
         if clauses is None:
             raise ValueError("CNF oracle_spec requires 'clauses'")

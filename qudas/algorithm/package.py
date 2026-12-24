@@ -87,7 +87,9 @@ class AlgorithmPackage:
             "parameters": self.parameters,
             "required_dependencies": self.required_dependencies,
             "compatible_problems": self.compatible_problems,
-            "pipeline_model": self.pipeline_model.to_dict() if self.pipeline_model else None,
+            "pipeline_model": (
+                self.pipeline_model.to_dict() if self.pipeline_model else None
+            ),
             "tests": self.tests,
             "reference_results": self.reference_results,
             "metadata": self.metadata,

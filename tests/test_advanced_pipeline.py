@@ -117,7 +117,9 @@ class TestAdvancedPipeline(unittest.TestCase):
         inner.add_node("b", "qudas.test.mul", parameters={"factor": 4})
         inner.add_edge("a", "b")
 
-        outer = QdPipelineModel(name="outer", control_flow=ControlFlowSpec(kind="graph"))
+        outer = QdPipelineModel(
+            name="outer", control_flow=ControlFlowSpec(kind="graph")
+        )
         outer.add_node(
             "sub",
             "qudas.subpipeline",
@@ -177,7 +179,9 @@ class TestAdvancedPipeline(unittest.TestCase):
             dependencies=["qudas"],
             execution_requirements={"python": ">=3.8"},
         )
-        model.add_node("t", "qudas.test.add", parameters={"delta": 2}, metadata={"op_version": "1"})
+        model.add_node(
+            "t", "qudas.test.add", parameters={"delta": 2}, metadata={"op_version": "1"}
+        )
         model.add_node("f", "qudas.test.add", parameters={"delta": 0})
         check = verify_pipeline_types(model)
         self.assertTrue(check.passed, check.message)

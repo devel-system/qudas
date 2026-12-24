@@ -6,7 +6,10 @@ from qudas.application.business_constraints import (
     MAX_BINOMIAL_CLAUSES,
     compile_business_problem,
 )
-from qudas.application.oracle_resource import ResourceBudget, estimate_layout_for_strategy
+from qudas.application.oracle_resource import (
+    ResourceBudget,
+    estimate_layout_for_strategy,
+)
 from qudas.application.reversible_cardinality import audit_binomial_vs_reversible
 from qudas.application.reversible_oracle import synthesize_reversible_cnf
 
@@ -15,7 +18,12 @@ def main() -> None:
     n, k = 32, 16
     items = [f"Feat{i:02d}" for i in range(n)]
     audit = audit_binomial_vs_reversible(n, k, relation="exactly_k")
-    print("binomial_within_limit", audit["binomial"]["within_limit"], "limit", MAX_BINOMIAL_CLAUSES)
+    print(
+        "binomial_within_limit",
+        audit["binomial"]["within_limit"],
+        "limit",
+        MAX_BINOMIAL_CLAUSES,
+    )
     print("reversible", audit["reversible_counter"])
 
     constraints = [
@@ -54,7 +62,9 @@ def main() -> None:
             "logical_gates": syn.resources.get("oracle_logical_gate_count"),
             "logical_depth": syn.resources.get("oracle_logical_depth"),
             "decomposed_gates": syn.resources.get("oracle_decomposed_gate_count"),
-            "enumerations": syn.resources.get("classical_enumerations_during_synthesis"),
+            "enumerations": syn.resources.get(
+                "classical_enumerations_during_synthesis"
+            ),
             "search_space": syn.resources.get("search_space_qubits"),
             "build_time_s": syn.build_time_s,
         }

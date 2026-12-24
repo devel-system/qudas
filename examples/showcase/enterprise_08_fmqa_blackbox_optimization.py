@@ -45,8 +45,12 @@ def main() -> None:
     fs_exact = fs_prob.exact_brute_force()
     res_fs = solve(fs_prob, fmqa)
     print("\n[Domain 1: Feature Selection]")
-    print(f"  FMQA selected  : {res_fs.solution['selected_variables']} (obj={res_fs.objective_value:.4f})")
-    print(f"  Brute-force opt: bits={fs_exact['best_binary']} (obj={fs_exact['best_objective']:.4f})")
+    print(
+        f"  FMQA selected  : {res_fs.solution['selected_variables']} (obj={res_fs.objective_value:.4f})"
+    )
+    print(
+        f"  Brute-force opt: bits={fs_exact['best_binary']} (obj={fs_exact['best_objective']:.4f})"
+    )
     print(
         f"  Surrogate audit: QUBO offset={res_fs.solution['final_qubo_offset']:.4f}, "
         f"FM-QUBO max mismatch={res_fs.raw['surrogate_summary']['fm_to_qubo_max_mismatch']:.2e}, "
@@ -71,8 +75,12 @@ def main() -> None:
     design_exact = design_prob.exact_brute_force()
     res_design = solve(design_prob, fmqa)
     print("\n[Domain 2: Design Variable Optimization]")
-    print(f"  FMQA selected  : {res_design.solution['selected_variables']} (obj={res_design.objective_value:.4f})")
-    print(f"  Brute-force opt: bits={design_exact['best_binary']} (obj={design_exact['best_objective']:.4f})")
+    print(
+        f"  FMQA selected  : {res_design.solution['selected_variables']} (obj={res_design.objective_value:.4f})"
+    )
+    print(
+        f"  Brute-force opt: bits={design_exact['best_binary']} (obj={design_exact['best_objective']:.4f})"
+    )
     print(
         f"  Surrogate audit: QUBO offset={res_design.solution['final_qubo_offset']:.4f}, "
         f"FM-QUBO max mismatch={res_design.raw['surrogate_summary']['fm_to_qubo_max_mismatch']:.2e}, "

@@ -48,7 +48,10 @@ def main() -> None:
     )
 
     for label, alg in [
-        ("exact_statevector", QuantumKernel(feature_map="zz_feature_map", reps=1, execution_mode="exact")),
+        (
+            "exact_statevector",
+            QuantumKernel(feature_map="zz_feature_map", reps=1, execution_mode="exact"),
+        ),
         (
             "shots_aer",
             QuantumKernel(
@@ -68,8 +71,12 @@ def main() -> None:
         tr_shape = [len(out["train_kernel_matrix"]), len(out["train_kernel_matrix"][0])]
         print(f"\n[{label}]")
         print(f"  Predicted labels   : {out['predicted_labels']} (true={y_test})")
-        print(f"  Decision scores    : {[round(s, 4) for s in out['decision_scores']]} (uncalibrated margins)")
-        print(f"  Accuracy / F1      : acc={cm['accuracy']:.4f}, macro_f1={cm['f1_macro']:.4f}")
+        print(
+            f"  Decision scores    : {[round(s, 4) for s in out['decision_scores']]} (uncalibrated margins)"
+        )
+        print(
+            f"  Accuracy / F1      : acc={cm['accuracy']:.4f}, macro_f1={cm['f1_macro']:.4f}"
+        )
         print(f"  Confusion matrix   : {out['confusion_matrix']}")
         print(
             f"  Kernel diagnostics : train_shape={tr_shape}, "

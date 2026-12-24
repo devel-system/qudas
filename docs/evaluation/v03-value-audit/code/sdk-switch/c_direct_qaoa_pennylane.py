@@ -16,7 +16,14 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_EDGES, MAXCUT_NODES, QAOA_OPT_STEPS, QAOA_P, SEED, SHOTS  # noqa: E402
+from problem_data import (
+    MAXCUT_EDGES,
+    MAXCUT_NODES,
+    QAOA_OPT_STEPS,
+    QAOA_P,
+    SEED,
+    SHOTS,
+)  # noqa: E402
 
 N = len(MAXCUT_NODES)
 
@@ -66,7 +73,14 @@ def main() -> None:
     counts = circuit(res.x)
     best = max(counts, key=counts.get)
     bits = [int(b) for b in best]
-    print({"backend": "pennylane", "best": best, "cut": cut_of_bits(bits), "nfev": res.nfev})
+    print(
+        {
+            "backend": "pennylane",
+            "best": best,
+            "cut": cut_of_bits(bits),
+            "nfev": res.nfev,
+        }
+    )
 
 
 if __name__ == "__main__":

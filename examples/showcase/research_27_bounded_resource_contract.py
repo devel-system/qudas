@@ -37,7 +37,9 @@ def main() -> None:
                 "sdk": "qiskit",
                 "decomp_status": rep.get("status"),
                 "logical_gates": syn_q.resources.get("oracle_logical_gate_count"),
-                "decomposed_measured": syn_q.resources.get("oracle_decomposed_gate_count"),
+                "decomposed_measured": syn_q.resources.get(
+                    "oracle_decomposed_gate_count"
+                ),
                 "decomposed_estimated": syn_q.resources.get(
                     "oracle_decomposed_gate_count_estimated"
                 ),

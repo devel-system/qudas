@@ -30,7 +30,12 @@ def main() -> None:
 
     classical = search.solve_classical(method="dpll_like")
     print("=== Classical baseline ===")
-    print(json.dumps({k: classical[k] for k in ("found", "assignment", "classical_baseline")}, indent=2))
+    print(
+        json.dumps(
+            {k: classical[k] for k in ("found", "assignment", "classical_baseline")},
+            indent=2,
+        )
+    )
 
     quantum = search.solve(
         AmplitudeAmplification(

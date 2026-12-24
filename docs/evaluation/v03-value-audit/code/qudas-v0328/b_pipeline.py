@@ -38,7 +38,10 @@ def main() -> None:
             decoded = out
     else:
         decoded = out
-    print("run cut_value:", decoded.get("cut_value") if isinstance(decoded, dict) else decoded)
+    print(
+        "run cut_value:",
+        decoded.get("cut_value") if isinstance(decoded, dict) else decoded,
+    )
 
     with tempfile.TemporaryDirectory() as td:
         path = Path(td) / "maxcut_pipeline.json"
@@ -52,7 +55,10 @@ def main() -> None:
                 if isinstance(v, dict) and "cut_value" in v:
                     rerun = v
                     break
-        print("rerun cut_value:", rerun.get("cut_value") if isinstance(rerun, dict) else rerun)
+        print(
+            "rerun cut_value:",
+            rerun.get("cut_value") if isinstance(rerun, dict) else rerun,
+        )
         # envelope メタデータ確認
         envelope = json.loads(path.read_text())
         print("envelope_keys:", sorted(envelope.keys())[:12])

@@ -68,10 +68,7 @@ class TestExchange(unittest.TestCase):
             self.skipTest("qiskit not installed")
         from qudas.exchange import import_openqasm
 
-        qasm = (
-            'OPENQASM 2.0;\ninclude "qelib1.inc";\n'
-            "qreg q[1];\nh q[0];\n"
-        )
+        qasm = 'OPENQASM 2.0;\ninclude "qelib1.inc";\n' "qreg q[1];\nh q[0];\n"
         ir, report = import_openqasm(qasm)
         self.assertTrue(report.success)
         self.assertGreaterEqual(len(ir.gates), 1)

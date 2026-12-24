@@ -27,7 +27,9 @@ class TestModelExchangeAndCompatibility:
             domain="failure_probability",
         )
         p_pm = p_app.build_pipeline_model(
-            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", epsilon=0.03, seed=5)
+            IterativeAmplitudeEstimation(
+                backend="pennylane", execution_mode="exact", epsilon=0.03, seed=5
+            )
         )
         assert p_pm.dependencies == ["qudas", "pennylane", "scipy"]
         rep_p = p_pm.verify_reproducibility(p_app.app_input, trials=2)
@@ -37,7 +39,13 @@ class TestModelExchangeAndCompatibility:
         # 2. VQEGroundState (PennyLane)
         v_app = VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8})
         v_pm = v_app.build_pipeline_model(
-            VQE(backend="pennylane", ansatz="real_amplitudes", reps=1, max_iter=15, seed=5)
+            VQE(
+                backend="pennylane",
+                ansatz="real_amplitudes",
+                reps=1,
+                max_iter=15,
+                seed=5,
+            )
         )
         assert v_pm.dependencies == ["qudas", "pennylane", "scipy"]
         rep_v = v_pm.verify_reproducibility(v_app.app_input, trials=2)
@@ -52,7 +60,13 @@ class TestModelExchangeAndCompatibility:
             y_test=[0, 1],
         )
         cls_pm = cls_app.build_pipeline_model(
-            QuantumKernel(backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact", seed=3)
+            QuantumKernel(
+                backend="pennylane",
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="exact",
+                seed=3,
+            )
         )
         assert "pennylane" in cls_pm.dependencies
         rep_c = cls_pm.verify_reproducibility(cls_app.app_input, trials=2)
@@ -61,11 +75,26 @@ class TestModelExchangeAndCompatibility:
 
         # 4. FeatureSelection (FMQA)
         fs_app = FeatureSelection(
-            features=[[0.1, 0.8, 0.2], [0.2, 0.7, 0.1], [0.9, 0.1, 0.8], [0.8, 0.2, 0.9], [0.3, 0.6, 0.2], [0.7, 0.2, 0.8]],
+            features=[
+                [0.1, 0.8, 0.2],
+                [0.2, 0.7, 0.1],
+                [0.9, 0.1, 0.8],
+                [0.8, 0.2, 0.9],
+                [0.3, 0.6, 0.2],
+                [0.7, 0.2, 0.8],
+            ],
             targets=[0.1, 0.2, 0.9, 0.8, 0.3, 0.7],
             evaluator_id="qudas.fs.ridge_mse",
         )
-        fs_pm = fs_app.build_pipeline_model(FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="dimod_exact", seed=9))
+        fs_pm = fs_app.build_pipeline_model(
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="dimod_exact",
+                seed=9,
+            )
+        )
         rep_fs = fs_pm.verify_reproducibility(fs_app.app_input, trials=2)
         assert rep_fs["environment_compatibility"]["compatible"] is True
         assert rep_fs["reproduced"] is True
@@ -76,21 +105,33 @@ class TestModelExchangeAndCompatibility:
             evaluator_id="qudas.design.quadratic",
             evaluator_params={"linear": [-2.0, 1.0, -1.5], "constant": 0.5},
         )
-        d_pm = d_app.build_pipeline_model(FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="dimod_exact", seed=9))
+        d_pm = d_app.build_pipeline_model(
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="dimod_exact",
+                seed=9,
+            )
+        )
         d_path = tmp_path / "design.json"
         d_pm.save(d_path)
         loaded_d = QdPipelineModel.load(d_path)
         rep_d = loaded_d.verify_reproducibility(d_app.app_input, trials=2)
         assert rep_d["reproduced"] is True
 
-    def test_environment_compatibility_detects_missing_registered_evaluator_and_pennylane_no_qiskit(self):
+    def test_environment_compatibility_detects_missing_registered_evaluator_and_pennylane_no_qiskit(
+        self,
+    ):
         d_app = BinaryDesignOptimization(
             variables=["a", "b", "c"],
             evaluator_id="qudas.design.quadratic",
             evaluator_params={"linear": [-1.0, 0.5, -0.5]},
         )
         d_pm = d_app.build_pipeline_model()
-        d_pm.execution_requirements["required_evaluator_ids"] = ["nonexistent.evaluator.v1"]
+        d_pm.execution_requirements["required_evaluator_ids"] = [
+            "nonexistent.evaluator.v1"
+        ]
         compat = d_pm.check_environment_compatibility()
         assert compat["compatible"] is False
         assert "nonexistent.evaluator.v1" in compat["missing_evaluators"]
@@ -103,7 +144,9 @@ class TestModelExchangeAndCompatibility:
             ]
         )
         p_pm = p_app.build_pipeline_model(
-            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", epsilon=0.04, seed=1)
+            IterativeAmplitudeEstimation(
+                backend="pennylane", execution_mode="exact", epsilon=0.04, seed=1
+            )
         )
         p_compat = p_pm.check_environment_compatibility()
         assert p_compat["compatible"] is True
@@ -113,7 +156,11 @@ class TestModelExchangeAndCompatibility:
 class TestMetricsVisualizationAndCatalog:
     def test_new_metrics_paradigms_and_semantic_comparison_guard(self):
         from qudas import metrics
-        from qudas.metrics import evaluate_metrics, infer_paradigm, validate_metric_comparison
+        from qudas.metrics import (
+            evaluate_metrics,
+            infer_paradigm,
+            validate_metric_comparison,
+        )
         from qudas.result.common import QdExperimentResult, ResourceInfo
         from qudas.result.compare import infer_convergence_guarantee
 
@@ -122,16 +169,25 @@ class TestMetricsVisualizationAndCatalog:
             algorithm="qae.iterative",
             backend="pennylane_shots",
             problem_objective=0.31,
-            provenance={"problem_id": "amplitude_estimation", "problem_fingerprint": "fp1", "objective_meaning": "probability"},
+            provenance={
+                "problem_id": "amplitude_estimation",
+                "problem_fingerprint": "fp1",
+                "objective_meaning": "probability",
+            },
         )
         assert infer_paradigm(r_pl_iqae) == "gate"
-        assert infer_convergence_guarantee(r_pl_iqae) == "probabilistic_confidence_interval"
+        assert (
+            infer_convergence_guarantee(r_pl_iqae)
+            == "probabilistic_confidence_interval"
+        )
 
         r_fmqa = QdExperimentResult(
             algorithm="fmqa.hybrid",
             backend="dwave_neal_sa",
             problem_objective=-4.2,
-            resources=ResourceInfo(num_variables=5, extra={"num_blackbox_evaluations": 18}),
+            resources=ResourceInfo(
+                num_variables=5, extra={"num_blackbox_evaluations": 18}
+            ),
             provenance={
                 "problem_id": "blackbox_binary",
                 "problem_fingerprint": "fp2",
@@ -201,12 +257,24 @@ class TestMetricsVisualizationAndCatalog:
             problem_objective=-2.5,
             raw={
                 "convergence_history": [
-                    {"iteration": 0, "energy": -1.0, "candidate_objective": -1.0, "surrogate_prediction": -0.9},
-                    {"iteration": 1, "energy": -2.5, "candidate_objective": -2.5, "surrogate_prediction": -2.4},
+                    {
+                        "iteration": 0,
+                        "energy": -1.0,
+                        "candidate_objective": -1.0,
+                        "surrogate_prediction": -0.9,
+                    },
+                    {
+                        "iteration": 1,
+                        "energy": -2.5,
+                        "candidate_objective": -2.5,
+                        "surrogate_prediction": -2.4,
+                    },
                 ]
             },
         )
-        fig_fm = visualize_experiment_result(r_fmqa, show=False, save_path=tmp_path / "fmqa.png")
+        fig_fm = visualize_experiment_result(
+            r_fmqa, show=False, save_path=tmp_path / "fmqa.png"
+        )
         assert fig_fm.axes[0].get_title().startswith("FMQA Hybrid Convergence")
         assert (tmp_path / "fmqa.png").exists()
         plt.close(fig_fm)
@@ -220,7 +288,9 @@ class TestMetricsVisualizationAndCatalog:
                 "test_kernel_matrix": [[0.9, 0.3]],
             },
         )
-        fig_k = visualize_experiment_result(r_kern, show=False, save_path=tmp_path / "kern.png")
+        fig_k = visualize_experiment_result(
+            r_kern, show=False, save_path=tmp_path / "kern.png"
+        )
         assert len(fig_k.axes) >= 2
         assert (tmp_path / "kern.png").exists()
         plt.close(fig_k)
@@ -260,18 +330,26 @@ class TestMetricsVisualizationAndCatalog:
         # Partial and unimplemented items separated clearly
         part_ids = {item["id"]: item for item in cat["partial_or_unimplemented"]}
         assert "gate.cudaq_backend" in part_ids
-        assert part_ids["gate.cudaq_backend"]["implementation_status"] == "unimplemented"
+        assert (
+            part_ids["gate.cudaq_backend"]["implementation_status"] == "unimplemented"
+        )
         assert "probability.var_cvar.adaptive_threshold_search" in part_ids
         assert (
-            part_ids["probability.var_cvar.adaptive_threshold_search"]["implementation_status"]
+            part_ids["probability.var_cvar.adaptive_threshold_search"][
+                "implementation_status"
+            ]
             == "unimplemented"
         )
         assert "iqae.statistical_adaptive_pooling_ci" not in part_ids
         assert "iqae.noisy_hardware_statistical_guarantee" in part_ids
-        assert part_ids["iqae.noisy_hardware_statistical_guarantee"]["implementation_status"] == "unimplemented"
+        assert (
+            part_ids["iqae.noisy_hardware_statistical_guarantee"][
+                "implementation_status"
+            ]
+            == "unimplemented"
+        )
         assert "classification.trained_svm_weight_persistence" in part_ids
         assert "fmqa.arbitrary_callable_json_persistence" in part_ids
         metric_ids = {m.metric_id for m in cat["metrics"]}
         assert "classification_accuracy" in metric_ids
         assert "fm_qubo_mismatch" in metric_ids
-
