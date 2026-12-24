@@ -47,11 +47,17 @@ def main() -> None:
         {
             "total_qubits": syn_q.total_qubits,
             "ancilla": syn_q.num_ancilla,
-            "logical_gates": snap.value("logical_gate_count", resource_stage=RESOURCE_STAGE_LOGICAL),
-            "logical_depth": snap.value("logical_circuit_depth", resource_stage=RESOURCE_STAGE_LOGICAL),
+            "logical_gates": snap.value(
+                "logical_gate_count", resource_stage=RESOURCE_STAGE_LOGICAL
+            ),
+            "logical_depth": snap.value(
+                "logical_circuit_depth", resource_stage=RESOURCE_STAGE_LOGICAL
+            ),
             "decomposed_gates": syn_q.resources.get("oracle_decomposed_gate_count"),
             "search_space_qubits": syn_q.resources.get("search_space_qubits"),
-            "enumerations": syn_q.resources.get("classical_enumerations_during_synthesis"),
+            "enumerations": syn_q.resources.get(
+                "classical_enumerations_during_synthesis"
+            ),
             "build_time_s": syn_q.build_time_s,
         },
     )
@@ -69,7 +75,11 @@ def main() -> None:
         classical_baseline=True,
     )
     classical = app.solve_classical()
-    print("small classical found", classical.get("found"), classical.get("assignment_bits"))
+    print(
+        "small classical found",
+        classical.get("found"),
+        classical.get("assignment_bits"),
+    )
 
     # scaling: 小〜中規模のみ（decompose 可能な範囲）
     rows = []
@@ -81,12 +91,16 @@ def main() -> None:
                 constraints=[{"type": "exactly_k", "items": its, "k": k}],
                 cardinality_synthesis=card,
             )
-            syn = synthesize_reversible_cnf(sp, backend="qiskit", include_state_prep=False)
+            syn = synthesize_reversible_cnf(
+                sp, backend="qiskit", include_state_prep=False
+            )
             rows.append(
                 {
                     "n": n,
                     "series_key": card,
-                    "oracle_logical_gate_count": syn.resources.get("oracle_logical_gate_count"),
+                    "oracle_logical_gate_count": syn.resources.get(
+                        "oracle_logical_gate_count"
+                    ),
                     "ancilla_qubits": syn.num_ancilla,
                 }
             )

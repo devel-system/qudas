@@ -50,9 +50,7 @@ class TestTSP(unittest.TestCase):
 
     def test_catalog_includes_tsp(self):
         c = catalog()
-        ids = [
-            p["problem_id"] if isinstance(p, dict) else p for p in c["problems"]
-        ]
+        ids = [p["problem_id"] if isinstance(p, dict) else p for p in c["problems"]]
         self.assertIn("tsp", ids)
 
     def test_independent_reevaluation_maxcut_knapsack_tsp(self):
@@ -68,7 +66,9 @@ class TestTSP(unittest.TestCase):
             for r in results:
                 self.assertEqual(r.status, "ok", r.message)
                 # 目的関数の独立検算
-                self.assertAlmostEqual(r.problem_objective, problem.evaluate(r.solution))
+                self.assertAlmostEqual(
+                    r.problem_objective, problem.evaluate(r.solution)
+                )
 
 
 if __name__ == "__main__":

@@ -47,8 +47,16 @@ def main() -> None:
 
     for domain, outcomes in scenarios:
         app = ProbabilityEstimation(outcomes=outcomes, domain=domain)
-        out_qk = app.solve(backend="qiskit", execution_mode="shots", epsilon=0.04, shots=120, seed=19)
-        out_pl = app.solve(backend="pennylane", execution_mode="shots", epsilon=0.04, shots=120, seed=19)
+        out_qk = app.solve(
+            backend="qiskit", execution_mode="shots", epsilon=0.04, shots=120, seed=19
+        )
+        out_pl = app.solve(
+            backend="pennylane",
+            execution_mode="shots",
+            epsilon=0.04,
+            shots=120,
+            seed=19,
+        )
         print(f"\n[{domain}] exact_p={out_qk['exact_probability']:.4f}")
         for tag, out in [("Qiskit   ", out_qk), ("PennyLane", out_pl)]:
             cb = out["cost_breakdown"]

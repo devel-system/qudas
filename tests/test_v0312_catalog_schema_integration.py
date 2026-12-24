@@ -8,7 +8,6 @@ from qudas.api import catalog
 from qudas.application import get_application_adapter
 from qudas.core.contract import DataContract, IOLayer
 
-
 APP_FIXTURES = {
     "maxcut.network_partition": {
         "nodes": ["A", "B", "C", "D"],
@@ -138,7 +137,9 @@ class TestCatalogSchemaLookupAndValidation:
         ):
             adapter = get_application_adapter(app_id)
             schema = app_map[app_id]["io_schema"]["input_schema"]
-            assert set(schema.get("required") or []).issubset(APP_FIXTURES[app_id].keys())
+            assert set(schema.get("required") or []).issubset(
+                APP_FIXTURES[app_id].keys()
+            )
             # Missing required fields must produce explicit validation errors
             errs = adapter.validate_input({})
             assert len(errs) >= 1

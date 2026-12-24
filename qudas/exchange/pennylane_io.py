@@ -114,7 +114,9 @@ def _apply_gate_ir_to_pennylane(qml: Any, gate_ir: QdGateIR) -> None:
         qml.PhaseShift(params[0], wires=wires[0])
     elif name == "u":
         if len(params) != 3:
-            raise ValueError(f"Gate 'u' requires 3 params (theta, phi, lam), got {len(params)}")
+            raise ValueError(
+                f"Gate 'u' requires 3 params (theta, phi, lam), got {len(params)}"
+            )
         qml.U3(params[0], params[1], params[2], wires=wires[0])
     elif name == "cx":
         qml.CNOT(wires=[wires[0], wires[1]])
@@ -131,7 +133,9 @@ def _apply_gate_ir_to_pennylane(qml: Any, gate_ir: QdGateIR) -> None:
         )
 
 
-def _extract_measurements(ir: QdAlgorithmIR, num_qubits: int) -> Tuple[List[QdGateIR], List[Tuple[int, int]], int]:
+def _extract_measurements(
+    ir: QdAlgorithmIR, num_qubits: int
+) -> Tuple[List[QdGateIR], List[Tuple[int, int]], int]:
     """IR をユニタリゲート列と末尾測定 (qubit, clbit) 列へ分離する（中間測定は拒否）。"""
     unitary_gates: List[QdGateIR] = []
     measurements: List[Tuple[int, int]] = []
@@ -230,13 +234,19 @@ def pennylane_tape_to_ir(tape: Any) -> QdAlgorithmIR:
         params = [float(p) for p in getattr(op, "data", [])]
 
         if op_name in op_map_1q:
-            gates.append(QdGateIR(op_map_1q[op_name], targets=[wires[0]], params=params))
+            gates.append(
+                QdGateIR(op_map_1q[op_name], targets=[wires[0]], params=params)
+            )
         elif op_name == "Adjoint(S)":
             gates.append(QdGateIR("sdg", targets=[wires[0]]))
         elif op_name == "Adjoint(T)":
             gates.append(QdGateIR("tdg", targets=[wires[0]]))
         elif op_name in op_map_2q_ctrl:
-            gates.append(QdGateIR(op_map_2q_ctrl[op_name], controls=[wires[0]], targets=[wires[1]]))
+            gates.append(
+                QdGateIR(
+                    op_map_2q_ctrl[op_name], controls=[wires[0]], targets=[wires[1]]
+                )
+            )
         elif op_name == "SWAP":
             gates.append(QdGateIR("swap", targets=[wires[0], wires[1]]))
         else:
@@ -250,7 +260,11 @@ def pennylane_tape_to_ir(tape: Any) -> QdAlgorithmIR:
     for mp in meas_list:
         mp_name = type(mp).__name__
         if mp_name in ("CountsMP", "SampleMP"):
-            mwires = [resolve_wire(w) for w in mp.wires] if mp.wires else list(range(num_qubits))
+            mwires = (
+                [resolve_wire(w) for w in mp.wires]
+                if mp.wires
+                else list(range(num_qubits))
+            )
             for idx, q in enumerate(mwires):
                 gates.append(QdGateIR("measure", targets=[q], clbits=[idx]))
             num_clbits = max(num_clbits or 0, len(mwires))
@@ -258,7 +272,9 @@ def pennylane_tape_to_ir(tape: Any) -> QdAlgorithmIR:
     return QdAlgorithmIR(gates=gates, num_qubits=num_qubits, num_clbits=num_clbits)
 
 
-def _big_endian_to_little_endian_statevector(sv_be: np.ndarray, num_qubits: int) -> np.ndarray:
+def _big_endian_to_little_endian_statevector(
+    sv_be: np.ndarray, num_qubits: int
+) -> np.ndarray:
     """PennyLane (big-endian |q0..q_{n-1}>) 状態ベクトルを Qiskit/Qudas 標準 (little-endian |q_{n-1}..q0>) へ変換。"""
     if num_qubits <= 1:
         return np.asarray(sv_be, dtype=complex).copy()

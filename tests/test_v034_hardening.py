@@ -42,7 +42,6 @@ from qudas.pipeline.registry import ComponentRegistry
 from qudas.problem import KnapsackProblem, MaxCutProblem, TSPProblem
 from qudas.result import QdExperimentResult
 
-
 # ---------------------------------------------------------------------
 # A2: 3階層 I/O Contract の厳密化（NaN/Inf・単位・変数順序・互換経路）
 # ---------------------------------------------------------------------
@@ -87,10 +86,7 @@ def test_contract_rejects_nan_inf_and_invalid_experiment_result():
         "status" in v
         for v in res_c.validate(QdExperimentResult(status="unknown_status"))
     )
-    assert any(
-        "sense" in v
-        for v in res_c.validate(QdExperimentResult(sense="both"))
-    )
+    assert any("sense" in v for v in res_c.validate(QdExperimentResult(sense="both")))
 
 
 def test_contract_compatibility_checks_semantics_even_with_conversion_path():
@@ -151,7 +147,9 @@ def test_framework_input_contracts_support_conversion_graph():
     class AnnSink(OptimizerStep):
         io_contract = StepIOContract(
             make_annealing_input_contract(),
-            DataContract(layer=IOLayer.FRAMEWORK, data_kind="block_count", python_types=(int,)),
+            DataContract(
+                layer=IOLayer.FRAMEWORK, data_kind="block_count", python_types=(int,)
+            ),
         )
 
         def optimize(self, X=None, y=None):
@@ -214,11 +212,16 @@ def test_runtime_parallel_list_payload_isolation_and_branch_join(tmp_path):
     assert par.model.context["shared_list"] == ["init"]
 
     # 単一アクティブ Branch が list を返し join="dict" に入る場合も _ParallelJoinInput と誤認しないこと
-    br_dag = QdPipelineModel(name="dag_branch_list", control_flow=ControlFlowSpec(kind="graph"))
+    br_dag = QdPipelineModel(
+        name="dag_branch_list", control_flow=ControlFlowSpec(kind="graph")
+    )
     br_dag.add_node(
         "br",
         "qudas.passthrough",
-        metadata={"role": "branch", "condition": {"path": "context.pick_true", "equals": True}},
+        metadata={
+            "role": "branch",
+            "condition": {"path": "context.pick_true", "equals": True},
+        },
     )
     br_dag.add_node("t", "v034.mut_list", parameters={"item": 5, "mutate_key": "T"})
     br_dag.add_node("f", "v034.mut_list", parameters={"item": 9, "mutate_key": "F"})
@@ -246,8 +249,13 @@ def test_runtime_parallel_list_payload_isolation_and_branch_join(tmp_path):
         ),
     )
     br_noop.add_node("t", "v034.mut_list", parameters={"item": 7})
-    br_noop.add_node("j", "qudas.passthrough", metadata={"role": "join", "join": "last"})
-    assert br_noop.run({"flag": False, "items": []}, registry=reg) == {"flag": False, "items": []}
+    br_noop.add_node(
+        "j", "qudas.passthrough", metadata={"role": "join", "join": "last"}
+    )
+    assert br_noop.run({"flag": False, "items": []}, registry=reg) == {
+        "flag": False,
+        "items": [],
+    }
 
 
 def test_subpipeline_validation_and_qdpipeline_application_to_model(tmp_path):
@@ -308,7 +316,17 @@ def test_subpipeline_validation_and_qdpipeline_application_to_model(tmp_path):
     assert res["solve"].problem_objective == pytest.approx(2.0)
 
     # QdPipeline に ApplicationEncodeStep 単体を入れた場合も adapter_id が to_model() で欠落せず直列化される
-    enc_only = QdPipeline([("encode", ApplicationEncodeStep("maxcut.network_partition", adapter_params={"constraint_mode": "constrained"}))])
+    enc_only = QdPipeline(
+        [
+            (
+                "encode",
+                ApplicationEncodeStep(
+                    "maxcut.network_partition",
+                    adapter_params={"constraint_mode": "constrained"},
+                ),
+            )
+        ]
+    )
     enc_model = enc_only.to_model(name="enc_only")
     assert enc_model.nodes[0].parameters["adapter_id"] == "maxcut.network_partition"
 
@@ -328,7 +346,9 @@ def test_algorithm_reuse_and_loop_feedback_model_consistency():
     tp.add_step("s", "qudas.test.typed.vector_scale", parameters={"scale": 2.0})
     tp.set_loop(iterations=3, max_iterations=5, loop_feedback=True)
     assert tp.model.needs_advanced_runtime() is True
-    assert tp.model.run([1.0, 2.0, 3.0]) == [4.0, 8.0, 12.0] or tp.model.run([1.0, 2.0, 3.0]) == [8.0, 16.0, 24.0]
+    assert tp.model.run([1.0, 2.0, 3.0]) == [4.0, 8.0, 12.0] or tp.model.run(
+        [1.0, 2.0, 3.0]
+    ) == [8.0, 16.0, 24.0]
     assert tp.model.run([1.0, 2.0, 3.0]) == [8.0, 16.0, 24.0]
 
 
@@ -357,7 +377,9 @@ def test_constant_offset_drop_is_not_marked_lossless_and_safe_convert_blocks():
     with pytest.raises(ConversionError, match="constant-dropping"):
         safe_convert(ir_shift, "annealing_ir", "qubo")
 
-    q_opt1, rep_opt1 = safe_convert(ir_shift, "annealing_ir", "qubo", allow_constant_shift=True)
+    q_opt1, rep_opt1 = safe_convert(
+        ir_shift, "annealing_ir", "qubo", allow_constant_shift=True
+    )
     assert rep_opt1.kind == ConversionKind.APPROXIMATE
     assert q_opt1 == q_shift
 
@@ -374,13 +396,13 @@ def test_constant_offset_drop_is_not_marked_lossless_and_safe_convert_blocks():
 
 def test_annealing_ir_pow_and_gate_executor_multimeasure_and_tsp_constant():
     ir = QdAnnealingIR(qubo={("x0", "x0"): 2.0}, offset=1.0)
-    ir0 = ir ** 0
+    ir0 = ir**0
     assert ir0.qubo == {}
     assert ir0.offset == pytest.approx(1.0)
     with pytest.raises(ValueError):
-        _ = ir ** -1
+        _ = ir**-1
     with pytest.raises(TypeError):
-        _ = ir ** True  # type: ignore[operator]
+        _ = ir**True  # type: ignore[operator]
     with pytest.raises(ValueError):
         QdAnnealingIR().from_array(np.array([1.0, 2.0]))
 
@@ -394,9 +416,9 @@ def test_annealing_ir_pow_and_gate_executor_multimeasure_and_tsp_constant():
         num_qubits=2,
         label="multi_m",
     )
-    out = QdGateExecutor(provider="qiskit", provider_config={"shots": 64, "seed_simulator": 7}).run(
-        QdGateInput(blocks=[block])
-    )
+    out = QdGateExecutor(
+        provider="qiskit", provider_config={"shots": 64, "seed_simulator": 7}
+    ).run(QdGateInput(blocks=[block]))
     # q1=1, q0=0 -> little_endian "10"
     assert set(out.results["multi_m"]["counts"].keys()) == {"10"}
 
@@ -407,7 +429,9 @@ def test_annealing_ir_pow_and_gate_executor_multimeasure_and_tsp_constant():
     assert tsp.evaluate_energy(assign) == pytest.approx(bf["objective"])
     ir_tsp = tsp.to_model("annealing_ir")
     bqm_tsp = tsp.to_model("dimod_bqm")
-    assert verify_annealing_equivalence(ir_tsp, "annealing_ir", bqm_tsp, "dimod_bqm").passed
+    assert verify_annealing_equivalence(
+        ir_tsp, "annealing_ir", bqm_tsp, "dimod_bqm"
+    ).passed
 
 
 # ---------------------------------------------------------------------
@@ -436,7 +460,9 @@ def test_constraint_feasibility_soundness_for_large_instances():
     assert info_unverified["proof_scope"] == "necessary_bound_passed_unverified"
 
     # Solver が違反解を返したとき、不完全検査で「構造的に実行不可能」と断定しないこと
-    prob = adapter.to_problem({"nodes": nodes, "edges": edges, "constraints": {"min_cut_weight": 100.0}})
+    prob = adapter.to_problem(
+        {"nodes": nodes, "edges": edges, "constraints": {"min_cut_weight": 100.0}}
+    )
     bad_res = QdExperimentResult(
         solution={f"x{n}": 0 for n in nodes},
         objective_value=0.0,
@@ -447,7 +473,11 @@ def test_constraint_feasibility_soundness_for_large_instances():
     )
     out = adapter.from_result(
         bad_res,
-        app_input={"nodes": nodes, "edges": edges, "constraints": {"min_cut_weight": 100.0}},
+        app_input={
+            "nodes": nodes,
+            "edges": edges,
+            "constraints": {"min_cut_weight": 100.0},
+        },
         problem=prob,
     )
     assert out["feasibility"] is False
@@ -459,7 +489,9 @@ def test_constraint_feasibility_soundness_for_large_instances():
 
     # Knapsack n=16: max_items=2, min_total_value=50 で上界=30 -> 健全に実行不可能
     ks_adapter = KnapsackResourceAllocationAdapter(constraint_mode="constrained")
-    items16 = [{"name": f"it{i}", "value": 15 if i < 2 else 5, "weight": 2} for i in range(16)]
+    items16 = [
+        {"name": f"it{i}", "value": 15 if i < 2 else 5, "weight": 2} for i in range(16)
+    ]
     ks_imp = ks_adapter.analyze_problem_feasibility(
         items16, capacity=20, constraints={"max_items": 2, "min_total_value": 50}
     )

@@ -44,7 +44,9 @@ class KnapsackProblem(BinaryOptimizationProblem):
         self.enforce_constraints = bool(enforce_constraints)
         # ペナルティは価値スケールより十分大きく
         self.penalty = float(
-            penalty if penalty is not None else (sum(abs(v) for v in self.values) + 1.0) * 10
+            penalty
+            if penalty is not None
+            else (sum(abs(v) for v in self.values) + 1.0) * 10
         )
         variables, qubo, constraints = self._build()
         super().__init__(
@@ -56,7 +58,9 @@ class KnapsackProblem(BinaryOptimizationProblem):
             constant=self.constant,
         )
 
-    def _build(self) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]]]:
+    def _build(
+        self,
+    ) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]]]:
         item_vars = [f"x{i}" for i in range(self.n)]
         # スラック: capacity を表すのに必要なビット
         cap = int(self.capacity)
@@ -94,13 +98,13 @@ class KnapsackProblem(BinaryOptimizationProblem):
         C = self.capacity
         # P (L - C)^2 = P (L^2 - 2 C L + C^2)
         # 定数 P C^2 は energy に別途載せるが、比較では相対で十分なため constant に保持
-        self.constant = P * (C ** 2)
+        self.constant = P * (C**2)
 
         # P (L - C)^2 = P L^2 - 2 P C L + P C^2
         # L^2 = Σ_i wa^2 xa^2 + 2 Σ_{a<b} wa wb xa xb （binary では xa^2=xa）
         for a, wa in linear_terms:
             add(a, a, -2.0 * P * C * wa)
-            add(a, a, P * (wa ** 2))
+            add(a, a, P * (wa**2))
         for i, (a, wa) in enumerate(linear_terms):
             for b, wb in linear_terms[i + 1 :]:
                 add(a, b, 2.0 * P * wa * wb)
@@ -190,7 +194,10 @@ class KnapsackProblem(BinaryOptimizationProblem):
         if isinstance(solution, dict) and "assignment" in solution:
             sol = solution["assignment"]
         elif isinstance(solution, dict) and "selected_items" in solution:
-            sol = {f"x{i}": 1 if i in solution["selected_items"] else 0 for i in range(self.n)}
+            sol = {
+                f"x{i}": 1 if i in solution["selected_items"] else 0
+                for i in range(self.n)
+            }
         else:
             sol = solution
         res = super().evaluate_constraints(sol)
@@ -201,7 +208,11 @@ class KnapsackProblem(BinaryOptimizationProblem):
                 val = self.evaluate(sol)
                 if val < bound - 1e-9:
                     violations.append(
-                        {"constraint": c.get("name", "min_total_value"), "value": val, "bound": bound}
+                        {
+                            "constraint": c.get("name", "min_total_value"),
+                            "value": val,
+                            "bound": bound,
+                        }
                     )
         return {"feasible": len(violations) == 0, "violations": violations}
 

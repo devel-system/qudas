@@ -81,7 +81,9 @@ class TestApplicationIO:
             oracle_synthesis="reversible_cnf",
         )
         pm = search.build_pipeline_model(
-            AmplitudeAmplification(solution_count="unknown", max_oracle_queries=32, seed=1)
+            AmplitudeAmplification(
+                solution_count="unknown", max_oracle_queries=32, seed=1
+            )
         )
         assert isinstance(pm, QdPipelineModel)
         blob = json.loads(json.dumps(pm.to_dict()))
@@ -101,9 +103,7 @@ class TestReuseAcrossAlgorithms:
         )
         c = search.solve_classical()
         g = search.solve(
-            AmplitudeAmplification(
-                execution_mode="exact", backend="qiskit", seed=2
-            )
+            AmplitudeAmplification(execution_mode="exact", backend="qiskit", seed=2)
         )
         b = search.solve(
             AmplitudeAmplification(

@@ -18,7 +18,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from qudas.algorithm.registry import register_algorithm
-from qudas.algorithm.runners import _build_runner_provenance, _to_json_native, register_runner
+from qudas.algorithm.runners import (
+    _build_runner_provenance,
+    _to_json_native,
+    register_runner,
+)
 from qudas.gate.block import QdGateBlock
 from qudas.gate.gate_ir import QdGateIR
 from qudas.gate.input import QdGateInput
@@ -39,13 +43,17 @@ SUPPORTED_OPTIMIZERS = ("cobyla", "powell", "nelder-mead", "bfgs", "spsa")
 SUPPORTED_EXPECTATION_MODES = ("exact", "shots")
 
 
-def num_ansatz_parameters(num_qubits: int, *, ansatz: str = "two_local", reps: int = 2) -> int:
+def num_ansatz_parameters(
+    num_qubits: int, *, ansatz: str = "two_local", reps: int = 2
+) -> int:
     """Ansatz に必要な変分パラメータ数を返す。"""
     if ansatz in ("ry_cnot", "real_amplitudes"):
         return num_qubits * (reps + 1)
     if ansatz == "two_local":
         return 2 * num_qubits * (reps + 1)
-    raise ValueError(f"Unsupported ansatz: {ansatz!r} (expected one of {SUPPORTED_ANSATZ})")
+    raise ValueError(
+        f"Unsupported ansatz: {ansatz!r} (expected one of {SUPPORTED_ANSATZ})"
+    )
 
 
 def build_vqe_ansatz_ir(
@@ -230,9 +238,14 @@ def _evaluate_circuit_expectation_shots(
 
 
 @register_runner("vqe.qiskit")
-def run_vqe(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExperimentResult:
+def run_vqe(
+    problem: Any, params: Dict[str, Any], package: Any = None
+) -> QdExperimentResult:
     """VQE 実行 Runner（exact / shots 両モード対応・収束履歴・独立固有値検算付き）。"""
-    if not isinstance(problem, HamiltonianProblem) or getattr(problem, "problem_id", None) != "hamiltonian":
+    if (
+        not isinstance(problem, HamiltonianProblem)
+        or getattr(problem, "problem_id", None) != "hamiltonian"
+    ):
         raise ValueError(
             f"vqe.qiskit requires HamiltonianProblem (problem_id='hamiltonian'), got {type(problem).__name__}"
         )
@@ -252,8 +265,10 @@ def run_vqe(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExpe
 
     try:
         from scipy.optimize import minimize
+
         if backend == "qiskit":
             import qiskit  # noqa: F401
+
             if expectation_mode == "shots":
                 import qiskit_aer  # noqa: F401
         elif backend == "pennylane":
@@ -353,7 +368,11 @@ def run_vqe(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExpe
         gate_count = int(qc_best.size())
         circuit_depth = int(qc_best.depth())
         exact_eval_at_opt = _evaluate_circuit_expectation_exact(
-            best_ir, problem, backend="qiskit", qiskit_op=qiskit_op, dense_matrix=dense_mat
+            best_ir,
+            problem,
+            backend="qiskit",
+            qiskit_op=qiskit_op,
+            dense_matrix=dense_mat,
         )
     elif backend == "pennylane":
         circuit_depth = reps + 1
@@ -381,7 +400,11 @@ def run_vqe(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExpe
             if seed is not None:
                 cfg["seed_simulator"] = int(seed) + 99991
             g_out = QdGateExecutor(provider="qiskit", provider_config=cfg).run(
-                QdGateInput(blocks=[QdGateBlock(gates=meas_gates, num_qubits=n, label="vqe_final")])
+                QdGateInput(
+                    blocks=[
+                        QdGateBlock(gates=meas_gates, num_qubits=n, label="vqe_final")
+                    ]
+                )
             )
             last_z_counts = dict(g_out.results["vqe_final"].get("counts") or {})
 
@@ -430,11 +453,18 @@ def run_vqe(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExpe
             "expectation_mode": expectation_mode,
             "sdk": backend,
         },
-        conversion_path=["hamiltonian_problem", f"ansatz:{ansatz}", "qd_algorithm_ir", backend_label],
+        conversion_path=[
+            "hamiltonian_problem",
+            f"ansatz:{ansatz}",
+            "qd_algorithm_ir",
+            backend_label,
+        ],
         conversion_kind="problem_level",
-        dependencies=("qiskit", "scipy", "numpy")
-        if backend == "qiskit"
-        else (backend, "scipy", "numpy"),
+        dependencies=(
+            ("qiskit", "scipy", "numpy")
+            if backend == "qiskit"
+            else (backend, "scipy", "numpy")
+        ),
         verification_results={
             "exact_ground_energy": exact_ground_energy,
             "gap_to_exact": gap_to_exact,
@@ -574,7 +604,16 @@ class VQE(QdAlgorithm):
     pipeline_step_type_id = "qudas.algorithm.runner"
 
     _ALLOWED_KEYS = frozenset(
-        {"ansatz", "reps", "optimizer", "expectation_mode", "shots", "max_iter", "seed", "backend"}
+        {
+            "ansatz",
+            "reps",
+            "optimizer",
+            "expectation_mode",
+            "shots",
+            "max_iter",
+            "seed",
+            "backend",
+        }
     )
 
     def __init__(
@@ -644,11 +683,15 @@ class VQE(QdAlgorithm):
             )
         ansatz = str(params.get("ansatz", "two_local"))
         if ansatz not in SUPPORTED_ANSATZ:
-            raise ValueError(f"ansatz must be one of {SUPPORTED_ANSATZ}, got {ansatz!r}")
+            raise ValueError(
+                f"ansatz must be one of {SUPPORTED_ANSATZ}, got {ansatz!r}"
+            )
         reps = _check_positive_int("reps", params.get("reps", 2))
         optimizer = str(params.get("optimizer", "cobyla")).lower()
         if optimizer not in SUPPORTED_OPTIMIZERS:
-            raise ValueError(f"optimizer must be one of {SUPPORTED_OPTIMIZERS}, got {optimizer!r}")
+            raise ValueError(
+                f"optimizer must be one of {SUPPORTED_OPTIMIZERS}, got {optimizer!r}"
+            )
         expectation_mode = str(params.get("expectation_mode", "exact")).lower()
         if expectation_mode not in SUPPORTED_EXPECTATION_MODES:
             raise ValueError(
@@ -659,7 +702,9 @@ class VQE(QdAlgorithm):
         seed = _check_optional_seed(params.get("seed", None))
         backend = str(params.get("backend", "qiskit")).lower()
         if backend not in ("qiskit", "pennylane"):
-            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+            raise ValueError(
+                f"backend must be 'qiskit' or 'pennylane', got {backend!r}"
+            )
         return {
             "ansatz": ansatz,
             "reps": reps,

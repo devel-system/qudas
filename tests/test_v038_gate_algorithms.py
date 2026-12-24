@@ -38,10 +38,10 @@ from qudas.problem import (
     QuantumKernelProblem,
 )
 
-
 # =========================================================================
 # 1. VQE: 独立固有値検算・exact/shots・収束履歴・Pipeline 保存復元
 # =========================================================================
+
 
 class TestVQE:
     def test_vqe_1qubit_matches_exact_eigenvalue(self):
@@ -53,7 +53,14 @@ class TestVQE:
         exact = prob.exact_ground_state()
         assert math.isclose(exact["ground_energy"], -math.sqrt(0.5), abs_tol=1e-10)
 
-        vqe = VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42)
+        vqe = VQE(
+            ansatz="two_local",
+            reps=1,
+            optimizer="powell",
+            expectation_mode="exact",
+            max_iter=60,
+            seed=42,
+        )
         res = solve(prob, vqe)
 
         assert res.status == "ok"
@@ -63,10 +70,15 @@ class TestVQE:
         assert res.objective_value >= exact["ground_energy"] - 1e-7
         assert abs(res.objective_value - exact["ground_energy"]) < 1e-3
         assert res.solution["global_optimality_guaranteed"] is False
-        assert res.provenance["verification_results"]["global_optimality_guaranteed"] is False
+        assert (
+            res.provenance["verification_results"]["global_optimality_guaranteed"]
+            is False
+        )
         assert len(res.raw["convergence_history"]) > 0
 
-        m = evaluate_metrics(res, [vqe_exact_gap, "total_time", "num_qubits", "circuit_depth"])
+        m = evaluate_metrics(
+            res, [vqe_exact_gap, "total_time", "num_qubits", "circuit_depth"]
+        )
         assert m["vqe_exact_gap"] is not None and m["vqe_exact_gap"] < 1e-3
         assert m["num_qubits"] == 1
         assert m["circuit_depth"] >= 1
@@ -86,7 +98,14 @@ class TestVQE:
         )
         exact_e = prob.exact_ground_state()["ground_energy"]
 
-        vqe_exact = VQE(ansatz="two_local", reps=2, optimizer="powell", expectation_mode="exact", max_iter=80, seed=7)
+        vqe_exact = VQE(
+            ansatz="two_local",
+            reps=2,
+            optimizer="powell",
+            expectation_mode="exact",
+            max_iter=80,
+            seed=7,
+        )
         res_exact = vqe_exact.run(prob)
         assert res_exact.status == "ok"
         assert res_exact.objective_value >= exact_e - 1e-7
@@ -105,10 +124,13 @@ class TestVQE:
         assert res_shots.status == "ok"
         assert res_shots.resources.shots == 512
         assert res_shots.resources.extra["num_circuits_executed"] > 0
-        assert res_shots.solution["exact_ground_energy"] == pytest.approx(exact_e, abs=1e-9)
+        assert res_shots.solution["exact_ground_energy"] == pytest.approx(
+            exact_e, abs=1e-9
+        )
 
         # 収束履歴の可視化（非対話）
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -118,7 +140,14 @@ class TestVQE:
 
     def test_vqe_pipeline_and_package_roundtrip_and_state_isolation(self, tmp_path):
         prob = HamiltonianProblem(terms=[("Z", 1.0), ("X", 0.3)])
-        vqe = VQE(ansatz="ry_cnot", reps=1, optimizer="cobyla", expectation_mode="exact", max_iter=25, seed=11)
+        vqe = VQE(
+            ansatz="ry_cnot",
+            reps=1,
+            optimizer="cobyla",
+            expectation_mode="exact",
+            max_iter=25,
+            seed=11,
+        )
         params_before = vqe.get_parameters()
 
         # AlgorithmPackage 保存・復元
@@ -152,6 +181,7 @@ class TestVQE:
 # 2. IterativeAmplitudeEstimation (IQAE): Grover 厳密検算・確率/期待値・信頼区間
 # =========================================================================
 
+
 class TestIterativeAmplitudeEstimation:
     def test_grover_operator_matches_analytical_sin_squared_formula(self):
         """Q^k A|0> の P(obj=1) == sin^2((2k+1) * arcsin(sqrt(a))) を独立 Statevector で厳密検証。"""
@@ -169,13 +199,15 @@ class TestIterativeAmplitudeEstimation:
         q_qc = build_grover_operator_circuit(a_qc, prob.objective_qubit)
 
         for k in (0, 1, 2, 3):
-            qc_k = build_grover_power_circuit(a_qc, q_qc, k, prob.objective_qubit, measure_objective=False)
+            qc_k = build_grover_power_circuit(
+                a_qc, q_qc, k, prob.objective_qubit, measure_objective=False
+            )
             sv = Statevector.from_instruction(qc_k)
             p1_obs = float(np.real(sv.probabilities([prob.objective_qubit])[1]))
             p1_theory = math.sin((2 * k + 1) * theta_a) ** 2
-            assert math.isclose(p1_obs, p1_theory, abs_tol=1e-10), (
-                f"k={k}: observed={p1_obs}, theory={p1_theory}"
-            )
+            assert math.isclose(
+                p1_obs, p1_theory, abs_tol=1e-10
+            ), f"k={k}: observed={p1_obs}, theory={p1_theory}"
 
     def test_iqae_probability_estimation_exact_and_shots(self):
         probs = [0.55, 0.20, 0.15, 0.10]
@@ -209,12 +241,19 @@ class TestIterativeAmplitudeEstimation:
 
         m = evaluate_metrics(
             r_shots,
-            [estimation_error_bound, absolute_estimation_error, oracle_queries, "shots", "circuit_depth"],
+            [
+                estimation_error_bound,
+                absolute_estimation_error,
+                oracle_queries,
+                "shots",
+                "circuit_depth",
+            ],
         )
         assert m["estimation_error_bound"] <= 0.03 + 1e-9
         assert m["oracle_queries"] > 0
 
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -233,7 +272,9 @@ class TestIterativeAmplitudeEstimation:
         # 0*0.7 + 100*0.15 + 300*0.10 + 1000*0.05 = 95.0
         assert math.isclose(exact_exp, 95.0, abs_tol=1e-9)
 
-        est = IterativeAmplitudeEstimation(epsilon=0.02, confidence=0.95, shots=100, execution_mode="shots", seed=123)
+        est = IterativeAmplitudeEstimation(
+            epsilon=0.02, confidence=0.95, shots=100, execution_mode="shots", seed=123
+        )
         res = est.run(prob)
         assert res.status == "ok"
         assert "payoff_min" in res.solution["payoff_normalization"]
@@ -241,10 +282,17 @@ class TestIterativeAmplitudeEstimation:
         assert "rule" in res.solution["payoff_normalization"]
         lo_v, hi_v = res.solution["expected_value_ci"]
         assert lo_v <= exact_exp <= hi_v
-        assert abs(res.solution["estimated_expected_value"] - exact_exp) <= (hi_v - lo_v) + 1e-6
+        assert (
+            abs(res.solution["estimated_expected_value"] - exact_exp)
+            <= (hi_v - lo_v) + 1e-6
+        )
 
-    def test_iqae_rejects_invalid_distributions_and_supports_pipeline_roundtrip(self, tmp_path):
-        est_check = IterativeAmplitudeEstimation(epsilon=0.05, confidence=0.95, shots=50, seed=0)
+    def test_iqae_rejects_invalid_distributions_and_supports_pipeline_roundtrip(
+        self, tmp_path
+    ):
+        est_check = IterativeAmplitudeEstimation(
+            epsilon=0.05, confidence=0.95, shots=50, seed=0
+        )
         # 確率和 != 1
         bad1 = AmplitudeEstimationProblem(probabilities=[0.3, 0.3], good_states=[1])
         assert len(bad1.validate()) > 0
@@ -268,7 +316,9 @@ class TestIterativeAmplitudeEstimation:
 
         # Pipeline 保存復元
         prob = AmplitudeEstimationProblem(probabilities=[0.6, 0.4], good_states=[1])
-        est = IterativeAmplitudeEstimation(epsilon=0.05, confidence=0.95, shots=80, seed=5)
+        est = IterativeAmplitudeEstimation(
+            epsilon=0.05, confidence=0.95, shots=80, seed=5
+        )
         model = est.to_pipeline_model(name="iqae_pipe")
         p = tmp_path / "iqae_pipe.json"
         model.save(p)
@@ -281,6 +331,7 @@ class TestIterativeAmplitudeEstimation:
 # =========================================================================
 # 3. QuantumKernel: 対称性・対角・PSD・train/test 分離・再現性・Pipeline 接続
 # =========================================================================
+
 
 class TestQuantumKernel:
     def test_quantum_kernel_exact_properties_and_train_test_separation(self):
@@ -300,7 +351,9 @@ class TestQuantumKernel:
             test_sample_ids=["q_a", "q_b"],
         )
 
-        qk = QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", seed=42)
+        qk = QuantumKernel(
+            feature_map="zz_feature_map", reps=2, execution_mode="exact", seed=42
+        )
         res = solve(prob, qk)
         assert res.status == "ok"
         assert res.sense == "none"
@@ -321,22 +374,33 @@ class TestQuantumKernel:
         assert K_te[0, 0] > K_te[0, 2]
         assert K_te[1, 2] > K_te[1, 0]
 
-        m = evaluate_metrics(res, [kernel_alignment, kernel_min_eigenvalue, "num_qubits"])
+        m = evaluate_metrics(
+            res, [kernel_alignment, kernel_min_eigenvalue, "num_qubits"]
+        )
         assert m["kernel_alignment"] is not None
         assert m["kernel_min_eigenvalue"] >= -1e-8
         assert m["num_qubits"] == 2
 
         # 同一入力・同一条件の再現性
         res2 = qk.run(prob)
-        np.testing.assert_allclose(res.solution["kernel_matrix"], res2.solution["kernel_matrix"], atol=1e-12)
+        np.testing.assert_allclose(
+            res.solution["kernel_matrix"], res2.solution["kernel_matrix"], atol=1e-12
+        )
 
-    def test_quantum_kernel_shots_and_psd_projection_and_classical_ml_pipeline(self, tmp_path):
+    def test_quantum_kernel_shots_and_psd_projection_and_classical_ml_pipeline(
+        self, tmp_path
+    ):
         X = np.array([[0.1, 0.2], [0.2, 0.1], [2.1, 2.2], [2.2, 2.0]])
         prob = QuantumKernelProblem(X_train=X)
 
         qk_exact = QuantumKernel(feature_map="angle_ry", reps=1, execution_mode="exact")
         qk_shots = QuantumKernel(
-            feature_map="angle_ry", reps=1, execution_mode="shots", shots=2048, enforce_psd=True, seed=99
+            feature_map="angle_ry",
+            reps=1,
+            execution_mode="shots",
+            shots=2048,
+            enforce_psd=True,
+            seed=99,
         )
         r_ex = qk_exact.run(prob)
         r_sh = qk_shots.run(prob)
@@ -374,9 +438,13 @@ class TestQuantumKernel:
                     random_state=self.random_state,
                 )
                 labels = sc.fit_predict(K).tolist()
-                return {"labels": labels, "sample_ids": exp_res.solution["train_sample_ids"]}
+                return {
+                    "labels": labels,
+                    "sample_ids": exp_res.solution["train_sample_ids"],
+                }
 
         from qudas.pipeline.registry import default_registry
+
         reg = ComponentRegistry()
         for tid in default_registry.list_ids():
             reg.register(tid, factory=default_registry._factories[tid])
@@ -384,16 +452,25 @@ class TestQuantumKernel:
 
         tpipe = TypedPipeline(name="qkernel_to_clustering", registry=reg)
         tpipe.add_step("quantum_kernel", qk_exact)
-        tpipe.add_step("classical_cluster", "test.classical_spectral", parameters={"n_clusters": 2, "random_state": 0})
+        tpipe.add_step(
+            "classical_cluster",
+            "test.classical_spectral",
+            parameters={"n_clusters": 2, "random_state": 0},
+        )
         tpipe.connect("quantum_kernel", "classical_cluster")
         t_out = tpipe.run(prob)
-        labels = t_out["labels"] if "labels" in t_out else t_out["classical_cluster"]["labels"]
+        labels = (
+            t_out["labels"]
+            if "labels" in t_out
+            else t_out["classical_cluster"]["labels"]
+        )
         assert labels[0] == labels[1]
         assert labels[2] == labels[3]
         assert labels[0] != labels[2]
 
         # 可視化
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -408,13 +485,16 @@ class TestQuantumKernel:
         r_loaded_map = QdPipelineModel.load(path).run(prob)
         r_loaded = next(iter(r_loaded_map.values()))
         np.testing.assert_allclose(
-            r_loaded.solution["kernel_matrix"], r_ex.solution["kernel_matrix"], atol=1e-12
+            r_loaded.solution["kernel_matrix"],
+            r_ex.solution["kernel_matrix"],
+            atol=1e-12,
         )
 
 
 # =========================================================================
 # 4. Registry / Catalog 統合確認
 # =========================================================================
+
 
 def test_gate_algorithms_registered_in_catalog_and_registry():
     cls_ids = [item["algorithm_id"] for item in list_algorithm_classes()]
@@ -427,7 +507,9 @@ def test_gate_algorithms_registered_in_catalog_and_registry():
 
     cat = catalog()
     prob_ids = [p["problem_id"] if isinstance(p, dict) else p for p in cat["problems"]]
-    alg_ids = [a["algorithm_id"] if isinstance(a, dict) else a for a in cat["algorithms"]]
+    alg_ids = [
+        a["algorithm_id"] if isinstance(a, dict) else a for a in cat["algorithms"]
+    ]
     assert "hamiltonian" in prob_ids
     assert "amplitude_estimation" in prob_ids
     assert "quantum_kernel" in prob_ids

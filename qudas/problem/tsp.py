@@ -58,7 +58,9 @@ class TSPProblem(BinaryOptimizationProblem):
             constant=constant,
         )
 
-    def _build(self) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]], float]:
+    def _build(
+        self,
+    ) -> Tuple[List[str], Dict[Tuple[str, str], float], List[Dict[str, Any]], float]:
         n = self.n
         variables = [_var(i, t) for i in range(n) for t in range(n)]
         qubo: Dict[Tuple[str, str], float] = {}
@@ -89,7 +91,7 @@ class TSPProblem(BinaryOptimizationProblem):
                 add(vi, vi, P * (1.0 - 2.0 * bound))
                 for vj in vars_[i + 1 :]:
                     add(vi, vj, 2.0 * P)
-            constant += P * (bound ** 2)
+            constant += P * (bound**2)
 
         for t in range(n):
             weights = {_var(i, t): 1.0 for i in range(n)}
@@ -180,15 +182,24 @@ class TSPProblem(BinaryOptimizationProblem):
     def decode(self, raw_solution: Any) -> Dict[str, Any]:
         if isinstance(raw_solution, dict) and "assignment" in raw_solution:
             raw_solution = raw_solution["assignment"]
-        elif isinstance(raw_solution, dict) and "tour" in raw_solution and self.is_valid_tour(raw_solution["tour"]):
+        elif (
+            isinstance(raw_solution, dict)
+            and "tour" in raw_solution
+            and self.is_valid_tour(raw_solution["tour"])
+        ):
             assignment = {v: 0 for v in self.variables}
             for t, city in enumerate(raw_solution["tour"]):
                 assignment[_var(int(city), t)] = 1
-            return {"assignment": assignment, "tour": [int(c) for c in raw_solution["tour"]]}
+            return {
+                "assignment": assignment,
+                "tour": [int(c) for c in raw_solution["tour"]],
+            }
         assignment = super().decode(raw_solution)
         tour = []
         for t in range(self.n):
-            cities = [i for i in range(self.n) if int(assignment.get(_var(i, t), 0)) == 1]
+            cities = [
+                i for i in range(self.n) if int(assignment.get(_var(i, t), 0)) == 1
+            ]
             tour.append(cities[0] if len(cities) == 1 else None)
         return {"assignment": assignment, "tour": tour}
 
@@ -216,7 +227,10 @@ class TSPProblem(BinaryOptimizationProblem):
                 for t, city in enumerate(tour):
                     assignment[_var(int(city), t)] = 1
             else:
-                return {"feasible": False, "violations": [{"constraint": "invalid_tour"}]}
+                return {
+                    "feasible": False,
+                    "violations": [{"constraint": "invalid_tour"}],
+                }
         else:
             assignment = super().decode(solution) if isinstance(solution, dict) else {}
             tour = None
@@ -226,7 +240,9 @@ class TSPProblem(BinaryOptimizationProblem):
         if tour is None:
             decoded_tour = []
             for t in range(self.n):
-                cities = [i for i in range(self.n) if int(assignment.get(_var(i, t), 0)) == 1]
+                cities = [
+                    i for i in range(self.n) if int(assignment.get(_var(i, t), 0)) == 1
+                ]
                 decoded_tour.append(cities[0] if len(cities) == 1 else None)
             tour = decoded_tour
 
@@ -236,17 +252,38 @@ class TSPProblem(BinaryOptimizationProblem):
                 u, v = int(c["edge"][0]), int(c["edge"][1])
                 for t in range(self.n):
                     t2 = (t + 1) % self.n
-                    if int(assignment.get(_var(u, t), 0)) == 1 and int(assignment.get(_var(v, t2), 0)) == 1:
-                        violations.append({"constraint": c.get("name", "forbidden_edge"), "edge": [u, v], "step": t})
+                    if (
+                        int(assignment.get(_var(u, t), 0)) == 1
+                        and int(assignment.get(_var(v, t2), 0)) == 1
+                    ):
+                        violations.append(
+                            {
+                                "constraint": c.get("name", "forbidden_edge"),
+                                "edge": [u, v],
+                                "step": t,
+                            }
+                        )
                         break
             elif kind == "max_total_distance":
                 bound = float(c.get("bound", 0.0))
                 if not self.is_valid_tour(tour):
-                    violations.append({"constraint": c.get("name", "max_total_distance"), "value": None, "bound": bound})
+                    violations.append(
+                        {
+                            "constraint": c.get("name", "max_total_distance"),
+                            "value": None,
+                            "bound": bound,
+                        }
+                    )
                 else:
                     dist_val = self.tour_length(tour)
                     if dist_val > bound + 1e-9:
-                        violations.append({"constraint": c.get("name", "max_total_distance"), "value": dist_val, "bound": bound})
+                        violations.append(
+                            {
+                                "constraint": c.get("name", "max_total_distance"),
+                                "value": dist_val,
+                                "bound": bound,
+                            }
+                        )
 
         return {"feasible": len(violations) == 0, "violations": violations}
 
@@ -255,7 +292,10 @@ class TSPProblem(BinaryOptimizationProblem):
         if self.n > 9:
             raise ValueError("classical_brute_force supports at most 9 cities")
         start_city = 0
-        if self.enforce_constraints and self.business_constraints.get("start_city") is not None:
+        if (
+            self.enforce_constraints
+            and self.business_constraints.get("start_city") is not None
+        ):
             start_city = int(self.business_constraints["start_city"])
         cities = [c for c in range(self.n) if c != start_city]
         best = float("inf")
@@ -304,7 +344,9 @@ class TSPProblem(BinaryOptimizationProblem):
         )
 
     @classmethod
-    def from_cities(cls, coords: Sequence[Tuple[float, float]], **kwargs: Any) -> "TSPProblem":
+    def from_cities(
+        cls, coords: Sequence[Tuple[float, float]], **kwargs: Any
+    ) -> "TSPProblem":
         """ユークリッド距離行列を構築。"""
         import math
 
@@ -317,4 +359,8 @@ class TSPProblem(BinaryOptimizationProblem):
                 dx = coords[i][0] - coords[j][0]
                 dy = coords[i][1] - coords[j][1]
                 dist[i][j] = math.hypot(dx, dy)
-        return cls(distances=dist, metadata={**(kwargs.pop("metadata", {}) or {}), "coords": list(coords)}, **kwargs)
+        return cls(
+            distances=dist,
+            metadata={**(kwargs.pop("metadata", {}) or {}), "coords": list(coords)},
+            **kwargs,
+        )

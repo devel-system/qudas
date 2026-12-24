@@ -2,6 +2,7 @@
 from .base_block import BaseBlock
 from qudas.pipeline.artifacts import QuantumArtifact
 
+
 # 量子側の既存構造を利用
 # gate / annealing のどちらにも対応できるよう import は抽象化可能
 # （ユーザが明示的に executor/input を渡す設計で柔軟性確保）
@@ -34,7 +35,11 @@ class QuantumBlock(BaseBlock):
         """
 
         # IR 構築（必要なら）
-        ir = self.ir_builder(self.input, artifact.data) if self.ir_builder else self.input
+        ir = (
+            self.ir_builder(self.input, artifact.data)
+            if self.ir_builder
+            else self.input
+        )
 
         # Executor で量子実行
         output = self.executor.run(ir)

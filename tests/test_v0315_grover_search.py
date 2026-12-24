@@ -64,7 +64,14 @@ class TestGroverSearchProblem:
 
     @pytest.mark.parametrize(
         "n,marked,expected_k",
-        [(2, [1], 1), (3, [5], 2), (4, [7], 3), (4, [1, 2, 3, 4], 1), (3, [], 0), (3, list(range(8)), 0)],
+        [
+            (2, [1], 1),
+            (3, [5], 2),
+            (4, [7], 3),
+            (4, [1, 2, 3, 4], 1),
+            (3, [], 0),
+            (3, list(range(8)), 0),
+        ],
     )
     def test_optimal_iterations(self, n, marked, expected_k):
         p = GroverSearchProblem(n, marked)
@@ -94,7 +101,9 @@ class TestGroverSearchProblem:
         assert GroverSearchProblem(2, [1], variable_names=["a", "a"]).validate()
 
     def test_to_dict_from_dict_json_roundtrip(self):
-        p = GroverSearchProblem(3, [6, 1], variable_names=["a", "b", "c"], metadata={"k": "v"})
+        p = GroverSearchProblem(
+            3, [6, 1], variable_names=["a", "b", "c"], metadata={"k": "v"}
+        )
         data = json.loads(json.dumps(p.to_dict()))
         q = GroverSearchProblem.from_dict(data)
         assert q.marked_states == [1, 6] and q.variable_names == ["a", "b", "c"]
@@ -116,7 +125,10 @@ class TestGroverSearchProblem:
         sv_q = np.asarray(Statevector.from_instruction(a_qc).data)
         sv_p = simulate_ir_statevector_pennylane(a_ir)
         assert abs(np.vdot(sv_q, sv_p)) == pytest.approx(1.0, abs=1e-7)
-        assert cost_q["decomposition_sdk"] == "qiskit" and cost_p["decomposition_sdk"] == "pennylane"
+        assert (
+            cost_q["decomposition_sdk"] == "qiskit"
+            and cost_p["decomposition_sdk"] == "pennylane"
+        )
         assert cost_q["num_marked"] == len(marked)
         assert cost_q["oracle_construction"] == "explicit_marked_state_enumeration"
         assert "no quantum speedup" in cost_q["oracle_construction_note"]
@@ -186,11 +198,15 @@ class TestAmplitudeAmplificationClass:
             AmplitudeAmplification.validate_parameters({"token": "x"})
 
     def test_dict_and_pipeline_roundtrip(self):
-        alg = AmplitudeAmplification(iterations=2, shots=64, execution_mode="exact", seed=3, backend="pennylane")
+        alg = AmplitudeAmplification(
+            iterations=2, shots=64, execution_mode="exact", seed=3, backend="pennylane"
+        )
         alg2 = QdAlgorithm.from_dict(json.loads(json.dumps(alg.to_dict())))
         assert alg2 == alg and isinstance(alg2, AmplitudeAmplification)
         pm = alg.to_pipeline_model()
-        assert {n.id: n for n in pm.nodes}["solve"].parameters["algorithm_id"] == "aa.grover"
+        assert {n.id: n for n in pm.nodes}["solve"].parameters[
+            "algorithm_id"
+        ] == "aa.grover"
         assert alg.io_contract.input_contract.data_kind == "grover_search_problem"
 
     def test_rejects_incompatible_problem(self):
@@ -205,7 +221,9 @@ class TestAmplitudeAmplificationClass:
 
     def test_invalid_problem_rejected_by_runner(self):
         with pytest.raises(Exception, match="out of range"):
-            AmplitudeAmplification(execution_mode="exact").run(GroverSearchProblem(3, [99]))
+            AmplitudeAmplification(execution_mode="exact").run(
+                GroverSearchProblem(3, [99])
+            )
 
     def test_catalog_entry(self):
         cat = catalog()
@@ -214,7 +232,9 @@ class TestAmplitudeAmplificationClass:
         assert set(entry["supported_backends"]) == {"qiskit", "pennylane"}
         assert "iterations" in entry["typed_parameters"]
         assert entry["compatible_problems"] == ["grover_search"]
-        assert any("advantage" in s.lower() for s in entry["constraints_and_limitations"])
+        assert any(
+            "advantage" in s.lower() for s in entry["constraints_and_limitations"]
+        )
         assert "grover_search" in {p["problem_id"] for p in cat["problems"]}
 
     def test_solve_by_string_id(self):
@@ -245,7 +265,9 @@ class TestGroverMathExact:
     def test_exact_matches_theory_for_all_k(self, backend, n, marked):
         p = GroverSearchProblem(n, marked)
         for k in (0, 1, 2, 3, p.optimal_iterations()):
-            res = AmplitudeAmplification(execution_mode="exact", backend=backend, iterations=k).run(p)
+            res = AmplitudeAmplification(
+                execution_mode="exact", backend=backend, iterations=k
+            ).run(p)
             sol = res.solution
             theory = _theory(n, len(marked), k)
             assert res.status == "ok"
@@ -262,7 +284,9 @@ class TestGroverMathExact:
         k = p.optimal_iterations()
         d = {}
         for backend in BACKENDS:
-            res = AmplitudeAmplification(execution_mode="exact", backend=backend, iterations=k).run(p)
+            res = AmplitudeAmplification(
+                execution_mode="exact", backend=backend, iterations=k
+            ).run(p)
             d[backend] = res.raw["state_distribution"]
         assert set(d["qiskit"]) == set(d["pennylane"])
         for key in d["qiskit"]:
@@ -273,7 +297,9 @@ class TestGroverMathExact:
         res = AmplitudeAmplification(execution_mode="exact").run(p)
         dist = res.sampling_distribution
         assert sum(dist.values()) == pytest.approx(1.0, abs=1e-9)
-        marked_probs = [dist[format(s, "04b")] for s in p.marked_states if format(s, "04b") in dist]
+        marked_probs = [
+            dist[format(s, "04b")] for s in p.marked_states if format(s, "04b") in dist
+        ]
         assert len(marked_probs) == 4
         assert max(marked_probs) - min(marked_probs) < 1e-9
         unmarked = [v for key, v in dist.items() if int(key, 2) not in p.marked_states]
@@ -283,7 +309,9 @@ class TestGroverMathExact:
         p = GroverSearchProblem(3, [4])
         ks = list(range(0, 5))
         probs = [
-            AmplitudeAmplification(execution_mode="exact", iterations=k).run(p).solution["success_probability"]
+            AmplitudeAmplification(execution_mode="exact", iterations=k)
+            .run(p)
+            .solution["success_probability"]
             for k in ks
         ]
         assert max(abs(a - _theory(3, 1, k)) for a, k in zip(probs, ks)) < 1e-9
@@ -310,7 +338,11 @@ class TestGroverMathExact:
     def test_bit_order_candidate_matches_marked_assignment(self):
         p = GroverSearchProblem(3, [0b110])  # x0=0, x1=1, x2=1
         for backend in BACKENDS:
-            sol = AmplitudeAmplification(execution_mode="exact", backend=backend).run(p).solution
+            sol = (
+                AmplitudeAmplification(execution_mode="exact", backend=backend)
+                .run(p)
+                .solution
+            )
             assert sol["candidate_state"] == 6
             assert sol["candidate_bits"] == [0, 1, 1]
             assert sol["candidate_bitstring"] == "110"
@@ -324,12 +356,17 @@ class TestGroverEdgeCases:
     @pytest.mark.parametrize("mode", ["exact", "shots"])
     def test_no_marked_states_returns_not_found(self, backend, mode):
         p = GroverSearchProblem(3, [])
-        res = AmplitudeAmplification(execution_mode=mode, backend=backend, shots=64, seed=1).run(p)
+        res = AmplitudeAmplification(
+            execution_mode=mode, backend=backend, shots=64, seed=1
+        ).run(p)
         assert res.status == "ok"
         sol = res.solution
         assert sol["found"] is False and res.feasibility is False
         assert sol["num_marked"] == 0 and sol["iterations"] == 0
-        assert sol["success_probability"] == 0.0 and sol["theoretical_success_probability"] == 0.0
+        assert (
+            sol["success_probability"] == 0.0
+            and sol["theoretical_success_probability"] == 0.0
+        )
         assert sol["marked_states_observed"] == []
         assert "M=0" in res.message
 
@@ -367,7 +404,11 @@ class TestGroverEdgeCases:
     def test_half_marked_has_constant_probability_half(self):
         p = GroverSearchProblem(3, [0, 1, 2, 3])
         for k in (0, 1, 2, 5):
-            sol = AmplitudeAmplification(execution_mode="exact", iterations=k).run(p).solution
+            sol = (
+                AmplitudeAmplification(execution_mode="exact", iterations=k)
+                .run(p)
+                .solution
+            )
             assert sol["success_probability"] == pytest.approx(0.5, abs=1e-9)
 
 
@@ -379,7 +420,9 @@ class TestGroverShots:
     def test_shots_frequency_close_to_theory_and_candidate_marked(self, backend):
         p = GroverSearchProblem(3, [5])
         shots = 2000
-        res = AmplitudeAmplification(execution_mode="shots", backend=backend, shots=shots, seed=7).run(p)
+        res = AmplitudeAmplification(
+            execution_mode="shots", backend=backend, shots=shots, seed=7
+        ).run(p)
         sol = res.solution
         theory = _theory(3, 1, 2)
         sigma = math.sqrt(theory * (1 - theory) / shots)
@@ -392,30 +435,44 @@ class TestGroverShots:
     @pytest.mark.parametrize("backend", BACKENDS)
     def test_shots_multiple_marked_states_observed(self, backend):
         p = GroverSearchProblem(3, [1, 6])
-        res = AmplitudeAmplification(execution_mode="shots", backend=backend, shots=500, seed=11).run(p)
+        res = AmplitudeAmplification(
+            execution_mode="shots", backend=backend, shots=500, seed=11
+        ).run(p)
         assert res.solution["found"] is True
         assert set(res.solution["marked_states_observed"]) == {1, 6}
         assert res.solution["success_probability"] == pytest.approx(1.0, abs=1e-9)
 
     def test_qiskit_shots_seed_is_reproducible(self):
         p = GroverSearchProblem(3, [5])
-        alg = AmplitudeAmplification(execution_mode="shots", iterations=1, shots=300, seed=5)
+        alg = AmplitudeAmplification(
+            execution_mode="shots", iterations=1, shots=300, seed=5
+        )
         r1, r2 = alg.run(p), alg.run(p)
         assert r1.sampling_distribution == r2.sampling_distribution
 
     def test_exact_and_shots_agree_within_sampling_error(self):
         p = GroverSearchProblem(4, [3])
         for backend in BACKENDS:
-            ex = AmplitudeAmplification(execution_mode="exact", backend=backend).run(p).solution
-            sh = AmplitudeAmplification(
-                execution_mode="shots", backend=backend, shots=3000, seed=21
-            ).run(p).solution
+            ex = (
+                AmplitudeAmplification(execution_mode="exact", backend=backend)
+                .run(p)
+                .solution
+            )
+            sh = (
+                AmplitudeAmplification(
+                    execution_mode="shots", backend=backend, shots=3000, seed=21
+                )
+                .run(p)
+                .solution
+            )
             assert ex["probability_kind"] == "statevector_exact"
             assert sh["probability_kind"] == "empirical_frequency"
             assert abs(ex["success_probability"] - sh["success_probability"]) < 0.05
 
     def test_exact_mode_does_not_report_shots(self):
-        res = AmplitudeAmplification(execution_mode="exact", shots=999).run(GroverSearchProblem(2, [1]))
+        res = AmplitudeAmplification(execution_mode="exact", shots=999).run(
+            GroverSearchProblem(2, [1])
+        )
         assert res.resources.shots is None
         assert res.parameters["execution_mode"] == "exact"
 
@@ -443,13 +500,17 @@ class TestResultAndProvenance:
         assert res.provenance["algorithm_id"] == "aa.grover"
 
     def test_result_roundtrips_through_json(self):
-        res = AmplitudeAmplification(execution_mode="exact", backend="pennylane").run(GroverSearchProblem(3, [2]))
+        res = AmplitudeAmplification(execution_mode="exact", backend="pennylane").run(
+            GroverSearchProblem(3, [2])
+        )
         json.dumps(res.to_dict(), allow_nan=False)
         back = QdExperimentResult.from_dict(json.loads(json.dumps(res.to_dict())))
         assert back.solution["candidate_state"] == 2
 
     def test_m0_classical_expected_queries_none(self):
-        res = AmplitudeAmplification(execution_mode="exact").run(GroverSearchProblem(2, []))
+        res = AmplitudeAmplification(execution_mode="exact").run(
+            GroverSearchProblem(2, [])
+        )
         comp = res.raw["classical_comparison"]
         assert comp["expected_oracle_queries_for_one_solution"] is None
         assert comp["success_probability_with_same_oracle_applications"] is None
@@ -478,32 +539,54 @@ class TestBooleanOracles:
         assert marked == expected and len(marked) > 0
 
     def test_truth_table_states_and_assignments(self):
-        assert self._marked({"kind": "truth_table", "marked_states": [6, 1]}, 3) == [1, 6]
-        assert self._marked({"kind": "truth_table", "assignments": [[0, 1, 1], [1, 0, 0]]}, 3) == [1, 6]
+        assert self._marked({"kind": "truth_table", "marked_states": [6, 1]}, 3) == [
+            1,
+            6,
+        ]
+        assert self._marked(
+            {"kind": "truth_table", "assignments": [[0, 1, 1], [1, 0, 0]]}, 3
+        ) == [1, 6]
         with pytest.raises(ValueError, match="requires"):
             resolve_boolean_oracle({"oracle_spec": {"kind": "truth_table"}}, 3)
         with pytest.raises(ValueError, match="out of range"):
-            resolve_boolean_oracle({"oracle_spec": {"kind": "truth_table", "marked_states": [8]}}, 3)
+            resolve_boolean_oracle(
+                {"oracle_spec": {"kind": "truth_table", "marked_states": [8]}}, 3
+            )
 
     @pytest.mark.parametrize("kind", ["cardinality", "linear_threshold"])
     def test_cardinality_and_linear_threshold(self, kind):
         marked = self._marked({"kind": kind, "relation": "==", "k": 2}, 4)
         assert marked == [i for i in range(16) if bin(i).count("1") == 2]
         marked = self._marked(
-            {"kind": "linear_threshold", "weights": [3, 2, 1], "relation": "<=", "rhs": 3}, 3
+            {
+                "kind": "linear_threshold",
+                "weights": [3, 2, 1],
+                "relation": "<=",
+                "rhs": 3,
+            },
+            3,
         )
-        assert marked == [i for i in range(8) if 3 * (i & 1) + 2 * ((i >> 1) & 1) + ((i >> 2) & 1) <= 3]
+        assert marked == [
+            i
+            for i in range(8)
+            if 3 * (i & 1) + 2 * ((i >> 1) & 1) + ((i >> 2) & 1) <= 3
+        ]
 
     def test_parity_and_expression(self):
-        assert self._marked({"kind": "parity", "parity": 1}, 3) == [i for i in range(8) if bin(i).count("1") % 2 == 1]
-        assert self._marked({"kind": "parity", "parity": 0, "variables": [0, 2]}, 3) == [
-            i for i in range(8) if (((i >> 0) & 1) + ((i >> 2) & 1)) % 2 == 0
+        assert self._marked({"kind": "parity", "parity": 1}, 3) == [
+            i for i in range(8) if bin(i).count("1") % 2 == 1
         ]
+        assert self._marked(
+            {"kind": "parity", "parity": 0, "variables": [0, 2]}, 3
+        ) == [i for i in range(8) if (((i >> 0) & 1) + ((i >> 2) & 1)) % 2 == 0]
         expr = {
             "op": "and",
             "args": [
                 {"op": "or", "args": [{"var": 0}, {"var": 1}]},
-                {"op": "not", "args": [{"op": "and", "args": [{"var": 0}, {"var": 1}]}]},
+                {
+                    "op": "not",
+                    "args": [{"op": "and", "args": [{"var": 0}, {"var": 1}]}],
+                },
                 {"op": "implies", "args": [{"var": 2}, {"var": 0}]},
             ],
         }
@@ -514,9 +597,23 @@ class TestBooleanOracles:
             if (x0 or x1) and not (x0 and x1) and ((not x2) or x0):
                 expected.append(i)
         assert marked == expected
-        assert self._marked({"kind": "expression", "expression": {"op": "xor", "args": [{"var": 0}, {"var": 1}]}}, 2) == [1, 2]
-        assert self._marked({"kind": "expression", "expression": {"op": "iff", "args": [{"var": 0}, {"var": 1}]}}, 2) == [0, 3]
-        assert self._marked({"kind": "expression", "expression": {"const": True}}, 2) == [0, 1, 2, 3]
+        assert self._marked(
+            {
+                "kind": "expression",
+                "expression": {"op": "xor", "args": [{"var": 0}, {"var": 1}]},
+            },
+            2,
+        ) == [1, 2]
+        assert self._marked(
+            {
+                "kind": "expression",
+                "expression": {"op": "iff", "args": [{"var": 0}, {"var": 1}]},
+            },
+            2,
+        ) == [0, 3]
+        assert self._marked(
+            {"kind": "expression", "expression": {"const": True}}, 2
+        ) == [0, 1, 2, 3]
 
     @pytest.mark.parametrize(
         "spec,fragment",
@@ -529,11 +626,29 @@ class TestBooleanOracles:
             ({"kind": "cardinality", "relation": "~", "k": 1}, "relation"),
             ({"kind": "cardinality"}, "rhs"),
             ({"kind": "parity", "parity": 2}, "parity"),
-            ({"kind": "expression", "expression": {"op": "nand", "args": [{"var": 0}]}}, "Unsupported expression op"),
+            (
+                {
+                    "kind": "expression",
+                    "expression": {"op": "nand", "args": [{"var": 0}]},
+                },
+                "Unsupported expression op",
+            ),
             ({"kind": "expression", "expression": {"var": 7}}, "out of range"),
-            ({"kind": "expression", "expression": {"op": "not", "args": [{"var": 0}, {"var": 1}]}}, "exactly 1"),
-            ({"kind": "cnf", "clauses": [[1]], "eval": "__import__('os')"}, "Forbidden unsafe key"),
-            ({"kind": "cnf", "clauses": [[1]], "pickle": "abc"}, "Forbidden unsafe key"),
+            (
+                {
+                    "kind": "expression",
+                    "expression": {"op": "not", "args": [{"var": 0}, {"var": 1}]},
+                },
+                "exactly 1",
+            ),
+            (
+                {"kind": "cnf", "clauses": [[1]], "eval": "__import__('os')"},
+                "Forbidden unsafe key",
+            ),
+            (
+                {"kind": "cnf", "clauses": [[1]], "pickle": "abc"},
+                "Forbidden unsafe key",
+            ),
         ],
     )
     def test_invalid_declarative_specs_rejected(self, spec, fragment):
@@ -545,7 +660,9 @@ class TestBooleanOracles:
         for _ in range(80):
             node = {"op": "not", "args": [node]}
         with pytest.raises(ValueError, match="nesting"):
-            resolve_boolean_oracle({"oracle_spec": {"kind": "expression", "expression": node}}, 2)
+            resolve_boolean_oracle(
+                {"oracle_spec": {"kind": "expression", "expression": node}}, 2
+            )
 
     def test_oracle_source_exclusivity_and_missing(self):
         with pytest.raises(ValueError, match="at most one"):
@@ -561,28 +678,41 @@ class TestBooleanOracles:
 
     def test_registered_id_and_custom_registration(self):
         pred, prov = resolve_boolean_oracle(
-            {"oracle_id": "qudas.bool.cnf", "oracle_params": {"clauses": [[1], [-2]]}}, 2
+            {"oracle_id": "qudas.bool.cnf", "oracle_params": {"clauses": [[1], [-2]]}},
+            2,
         )
         assert prov["mode"] == "registered_id" and prov["serializable"] is True
         assert enumerate_marked_states(pred, 2) == [1]
 
         cid = "test.v0315.only_all_ones"
         try:
-            register_boolean_oracle(cid, lambda params, n: (lambda bits: all(b == 1 for b in bits)), overwrite=True)
+            register_boolean_oracle(
+                cid,
+                lambda params, n: (lambda bits: all(b == 1 for b in bits)),
+                overwrite=True,
+            )
             pred, _ = resolve_boolean_oracle({"oracle_id": cid}, 3)
             assert enumerate_marked_states(pred, 3) == [7]
-            assert_boolean_oracle_serializable_input({"num_variables": 3, "oracle_id": cid})
+            assert_boolean_oracle_serializable_input(
+                {"num_variables": 3, "oracle_id": cid}
+            )
         finally:
             BOOLEAN_ORACLE_REGISTRY.pop(cid, None)
         with pytest.raises(ValueError, match="unregistered"):
-            assert_boolean_oracle_serializable_input({"num_variables": 3, "oracle_id": cid})
+            assert_boolean_oracle_serializable_input(
+                {"num_variables": 3, "oracle_id": cid}
+            )
 
     def test_runtime_callable_marked_runtime_only_and_not_serializable(self):
-        pred, prov = resolve_boolean_oracle({"oracle": lambda bits: bits[0] == 1 and bits[1] == 0}, 2)
+        pred, prov = resolve_boolean_oracle(
+            {"oracle": lambda bits: bits[0] == 1 and bits[1] == 0}, 2
+        )
         assert prov["mode"] == "runtime_callable" and prov["serializable"] is False
         assert enumerate_marked_states(pred, 2) == [1]
         with pytest.raises(ValueError, match="arbitrary Python callable"):
-            assert_boolean_oracle_serializable_input({"num_variables": 2, "oracle": lambda b: True})
+            assert_boolean_oracle_serializable_input(
+                {"num_variables": 2, "oracle": lambda b: True}
+            )
 
     def test_invalid_callable_results_rejected(self):
         with pytest.raises(ValueError, match="must return bool"):
@@ -608,22 +738,32 @@ CNF_SPEC = {"kind": "cnf", "clauses": [[1, 2], [-1, 3], [-2, -3]]}
 
 
 def _cnf_satisfied(bits):
-    return all(any((bits[abs(l) - 1] == 1) == (l > 0) for l in c) for c in CNF_SPEC["clauses"])
+    return all(
+        any((bits[abs(l) - 1] == 1) == (l > 0) for l in c) for c in CNF_SPEC["clauses"]
+    )
 
 
 class TestBooleanFeasibilitySearchApplication:
     def test_adapter_registered_and_catalog(self):
-        assert APPLICATION_ADAPTER_REGISTRY["search.boolean_feasibility"] is BooleanFeasibilitySearchAdapter
+        assert (
+            APPLICATION_ADAPTER_REGISTRY["search.boolean_feasibility"]
+            is BooleanFeasibilitySearchAdapter
+        )
         adapter = get_application_adapter("search.boolean_feasibility")
         assert adapter.default_algorithm == "aa.grover"
         assert adapter.problem_id == "grover_search"
-        entry = {e["adapter_id"]: e for e in catalog()["application_catalog"]}["search.boolean_feasibility"]
+        entry = {e["adapter_id"]: e for e in catalog()["application_catalog"]}[
+            "search.boolean_feasibility"
+        ]
         assert entry["supported_algorithms"] == ["aa.grover"]
         assert set(entry["supported_backends"]) == {"qiskit", "pennylane"}
         assert entry["persistence"]["supports_pipeline_json"] is True
         assert any("advantage" in s for s in entry["constraints_and_limitations"])
         assert entry["io_contract"]["problem"]["data_kind"] == "grover_search_problem"
-        assert any(i["id"] == "aa.grover.quantum_counting" for i in catalog()["partial_or_unimplemented"])
+        assert any(
+            i["id"] == "aa.grover.quantum_counting"
+            for i in catalog()["partial_or_unimplemented"]
+        )
 
     def test_applications_namespace_exports(self):
         import qudas.applications as apps
@@ -639,20 +779,32 @@ class TestBooleanFeasibilitySearchApplication:
             variable_names=["a", "b", "c"], oracle_spec=CNF_SPEC, name="cnf3"
         )
         out = app.solve(backend=backend, execution_mode=mode, shots=400, seed=9)
-        brute = [i for i in range(8) if _cnf_satisfied([(i >> j) & 1 for j in range(3)])]
+        brute = [
+            i for i in range(8) if _cnf_satisfied([(i >> j) & 1 for j in range(3)])
+        ]
         assert out["num_marked"] == len(brute) and out["num_states"] == 8
         assert out["found"] is True and out["is_feasible"] is True
         bits = [out["assignment"][n] for n in ("a", "b", "c")]
         assert _cnf_satisfied(bits)
         assert out["assignment_bits"] == bits
         assert out["success_probability"] > 0.8
-        assert abs(out["theoretical_success_probability"] - _theory(3, len(brute), out["iterations"])) < 1e-9
+        assert (
+            abs(
+                out["theoretical_success_probability"]
+                - _theory(3, len(brute), out["iterations"])
+            )
+            < 1e-9
+        )
         assert out["quantum_advantage_claimed"] is False
         assert out["oracle_provenance"]["mode"] == "declarative_spec"
-        assert out["oracle_construction"]["method"] == "classical_exhaustive_enumeration"
+        assert (
+            out["oracle_construction"]["method"] == "classical_exhaustive_enumeration"
+        )
         assert out["oracle_construction"]["num_classical_oracle_evaluations"] == 8
         assert out["evaluation"]["algorithm"] == "aa.grover"
-        assert out["cost_breakdown"]["classical_oracle_evaluations_for_construction"] == 8
+        assert (
+            out["cost_breakdown"]["classical_oracle_evaluations_for_construction"] == 8
+        )
         adapter = get_application_adapter("search.boolean_feasibility")
         assert adapter.validate_output(out) == []
 
@@ -662,7 +814,10 @@ class TestBooleanFeasibilitySearchApplication:
         ).solve(execution_mode="exact", backend="pennylane")
         assert out["num_marked"] == 6
         assert out["probability_kind"] == "statevector_exact"
-        assert abs(out["success_probability"] - out["theoretical_success_probability"]) < 1e-9
+        assert (
+            abs(out["success_probability"] - out["theoretical_success_probability"])
+            < 1e-9
+        )
         assert sum(out["assignment_bits"]) == 2
 
     def test_single_solution_registered_oracle(self):
@@ -670,7 +825,9 @@ class TestBooleanFeasibilitySearchApplication:
             3, oracle_id="qudas.bool.truth_table", oracle_params={"marked_states": [5]}
         ).solve(execution_mode="exact")
         assert out["num_marked"] == 1 and out["assignment_bits"] == [1, 0, 1]
-        assert out["iterations"] == 2 and out["success_probability"] == pytest.approx(0.9453125, abs=1e-9)
+        assert out["iterations"] == 2 and out["success_probability"] == pytest.approx(
+            0.9453125, abs=1e-9
+        )
         assert out["oracle_provenance"]["mode"] == "registered_id"
 
     @pytest.mark.parametrize("backend", BACKENDS)
@@ -685,7 +842,10 @@ class TestBooleanFeasibilitySearchApplication:
         assert out["success_probability"] == 0.0
         assert out["marked_assignments_sample"] == []
         assert any("M=0" in n for n in out["notes"])
-        assert get_application_adapter("search.boolean_feasibility").validate_output(out) == []
+        assert (
+            get_application_adapter("search.boolean_feasibility").validate_output(out)
+            == []
+        )
 
     @pytest.mark.parametrize("backend", BACKENDS)
     def test_tautology_oracle_m_equals_n(self, backend):
@@ -698,7 +858,9 @@ class TestBooleanFeasibilitySearchApplication:
         assert any("M=N" in n for n in out["notes"])
 
     def test_different_iterations_pass_through(self):
-        app = BooleanFeasibilitySearch(3, oracle_spec={"kind": "truth_table", "marked_states": [2]})
+        app = BooleanFeasibilitySearch(
+            3, oracle_spec={"kind": "truth_table", "marked_states": [2]}
+        )
         for k in (0, 1, 2, 3):
             out = app.solve(execution_mode="exact", iterations=k)
             assert out["iterations"] == k
@@ -713,24 +875,36 @@ class TestBooleanFeasibilitySearchApplication:
         assert out["assignment_bits"] == [1, 1, 0]
         assert out["oracle_provenance"]["mode"] == "runtime_callable"
         assert out["oracle_provenance"]["serializable"] is False
-        with pytest.raises(ApplicationValidationError, match="arbitrary Python callable"):
+        with pytest.raises(
+            ApplicationValidationError, match="arbitrary Python callable"
+        ):
             app.build_pipeline_model()
 
     def test_invalid_oracles_rejected_with_application_errors(self):
-        with pytest.raises(ApplicationValidationError, match="Unsupported declarative oracle_spec kind"):
+        with pytest.raises(
+            ApplicationValidationError, match="Unsupported declarative oracle_spec kind"
+        ):
             BooleanFeasibilitySearch(3, oracle_spec={"kind": "bogus"})
-        with pytest.raises(ApplicationValidationError, match="Unregistered boolean oracle_id"):
+        with pytest.raises(
+            ApplicationValidationError, match="Unregistered boolean oracle_id"
+        ):
             BooleanFeasibilitySearch(3, oracle_id="untrusted.nope")
         with pytest.raises(ApplicationValidationError, match="Forbidden unsafe key"):
-            BooleanFeasibilitySearch(3, oracle_spec={"kind": "cnf", "clauses": [[1]], "eval": "1+1"})
-        with pytest.raises(ApplicationValidationError, match="Missing oracle definition"):
+            BooleanFeasibilitySearch(
+                3, oracle_spec={"kind": "cnf", "clauses": [[1]], "eval": "1+1"}
+            )
+        with pytest.raises(
+            ApplicationValidationError, match="Missing oracle definition"
+        ):
             BooleanFeasibilitySearch(3)
         with pytest.raises(ApplicationValidationError, match="at most one"):
             BooleanFeasibilitySearch(
                 2, oracle_spec={"kind": "parity"}, oracle_id="qudas.bool.parity"
             )
         with pytest.raises(ApplicationValidationError, match="requires 'oracle_id'"):
-            BooleanFeasibilitySearch(2, oracle_spec={"kind": "parity"}, oracle_params={"parity": 1})
+            BooleanFeasibilitySearch(
+                2, oracle_spec={"kind": "parity"}, oracle_params={"parity": 1}
+            )
 
     @pytest.mark.parametrize("n", [0, 13, -1])
     def test_invalid_num_variables_rejected(self, n):
@@ -741,10 +915,16 @@ class TestBooleanFeasibilitySearchApplication:
 
     def test_variable_name_validation(self):
         with pytest.raises(ApplicationValidationError, match="unique"):
-            BooleanFeasibilitySearch(variable_names=["a", "a"], oracle_spec={"kind": "parity"})
+            BooleanFeasibilitySearch(
+                variable_names=["a", "a"], oracle_spec={"kind": "parity"}
+            )
         adapter = BooleanFeasibilitySearchAdapter()
         errs = adapter.validate_input(
-            {"num_variables": 3, "variable_names": ["a", "b"], "oracle_spec": {"kind": "parity"}}
+            {
+                "num_variables": 3,
+                "variable_names": ["a", "b"],
+                "oracle_spec": {"kind": "parity"},
+            }
         )
         assert any("variable_names length" in e for e in errs)
         assert adapter.validate_input({}) != []
@@ -761,14 +941,18 @@ class TestBooleanFeasibilitySearchApplication:
             app.solve(execution_mode="exact")
 
     def test_to_problem_builds_grover_problem_with_provenance(self):
-        p = BooleanFeasibilitySearch(3, oracle_spec=CNF_SPEC, variable_names=["a", "b", "c"]).to_problem()
+        p = BooleanFeasibilitySearch(
+            3, oracle_spec=CNF_SPEC, variable_names=["a", "b", "c"]
+        ).to_problem()
         assert isinstance(p, GroverSearchProblem) and p.problem_id == "grover_search"
         assert p.variable_names == ["a", "b", "c"]
         assert p.metadata["oracle_provenance"]["spec_kind"] == "cnf"
         json.dumps(p.to_dict(), allow_nan=False)
 
     def test_algorithm_instance_and_string_id_both_supported(self):
-        app = BooleanFeasibilitySearch(3, oracle_spec={"kind": "truth_table", "marked_states": [7]})
+        app = BooleanFeasibilitySearch(
+            3, oracle_spec={"kind": "truth_table", "marked_states": [7]}
+        )
         out1 = app.solve(AmplitudeAmplification(execution_mode="exact"))
         out2 = app.solve("aa.grover", execution_mode="exact")
         assert out1["assignment_bits"] == out2["assignment_bits"] == [1, 1, 1]
@@ -790,22 +974,30 @@ class TestBooleanFeasibilitySearchApplication:
         out1 = pm.run(app.app_input)
         out2 = loaded.run(app.app_input)
         assert out1["assignment_bits"] == out2["assignment_bits"]
-        assert out1["success_probability"] == pytest.approx(out2["success_probability"], abs=1e-9)
-        assert out2["found"] is True and out2["oracle_provenance"]["serializable"] is True
+        assert out1["success_probability"] == pytest.approx(
+            out2["success_probability"], abs=1e-9
+        )
+        assert (
+            out2["found"] is True and out2["oracle_provenance"]["serializable"] is True
+        )
 
     def test_pipeline_with_registered_oracle_id_records_requirement(self, tmp_path):
         app = BooleanFeasibilitySearch(
             3, oracle_id="qudas.bool.truth_table", oracle_params={"marked_states": [3]}
         )
         pm = app.build_pipeline_model(execution_mode="exact")
-        assert pm.execution_requirements["required_oracle_ids"] == ["qudas.bool.truth_table"]
+        assert pm.execution_requirements["required_oracle_ids"] == [
+            "qudas.bool.truth_table"
+        ]
         path = tmp_path / "p.json"
         pm.save(path)
         out = QdPipelineModel.load(path).run(app.app_input)
         assert out["assignment_bits"] == [1, 1, 0]
 
     def test_default_pipeline_model_uses_aa_grover(self):
-        app = BooleanFeasibilitySearch(2, oracle_spec={"kind": "truth_table", "marked_states": [1]})
+        app = BooleanFeasibilitySearch(
+            2, oracle_spec={"kind": "truth_table", "marked_states": [1]}
+        )
         pm = app.build_pipeline_model()
         solve_node = {n.id: n for n in pm.nodes}["solve"]
         assert solve_node.parameters["algorithm_id"] == "aa.grover"
@@ -813,7 +1005,10 @@ class TestBooleanFeasibilitySearchApplication:
     def test_default_algorithm_execute_via_adapter(self):
         adapter = BooleanFeasibilitySearchAdapter()
         out = adapter.execute(
-            {"num_variables": 2, "oracle_spec": {"kind": "truth_table", "marked_states": [2]}},
+            {
+                "num_variables": 2,
+                "oracle_spec": {"kind": "truth_table", "marked_states": [2]},
+            },
             execution_mode="exact",
         )
         assert out["assignment_bits"] == [0, 1]
@@ -828,7 +1023,10 @@ class TestBooleanFeasibilitySearchApplication:
                 n, oracle_spec={"kind": "truth_table", "marked_states": marked}
             ).solve(execution_mode="exact", backend="qiskit")
             assert out["num_marked"] == m
-            assert abs(out["success_probability"] - _theory(n, m, out["iterations"])) < 1e-9
+            assert (
+                abs(out["success_probability"] - _theory(n, m, out["iterations"]))
+                < 1e-9
+            )
             state = sum(b << j for j, b in enumerate(out["assignment_bits"]))
             assert state in marked
 
@@ -838,7 +1036,9 @@ def test_iqae_unchanged_smoke():
     from qudas.problem.amplitude import AmplitudeEstimationProblem
 
     prob = AmplitudeEstimationProblem([0.75, 0.25], good_states=[1])
-    res = IterativeAmplitudeEstimation(epsilon=0.1, execution_mode="exact", compare_classical_mc=False).run(prob)
+    res = IterativeAmplitudeEstimation(
+        epsilon=0.1, execution_mode="exact", compare_classical_mc=False
+    ).run(prob)
     assert res.status == "ok"
     assert abs(res.solution["estimated_probability"] - 0.25) <= 0.1
 
@@ -849,6 +1049,9 @@ def test_all_exact_enumeration_pairs_cover_all_small_instances():
         marked = [i for i in range(4) if (mask >> i) & 1]
         p = GroverSearchProblem(2, marked)
         for k in (0, 1, 2):
-            sol = AmplitudeAmplification(execution_mode="exact", iterations=k).run(p).solution
+            sol = (
+                AmplitudeAmplification(execution_mode="exact", iterations=k)
+                .run(p)
+                .solution
+            )
             assert abs(sol["success_probability"] - _theory(2, len(marked), k)) < 1e-9
-

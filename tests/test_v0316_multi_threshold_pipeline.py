@@ -12,7 +12,6 @@ from qudas.application.risk_multi_threshold import allocate_simultaneous_confide
 from qudas.applications import ProbabilityEstimation
 from qudas.pipeline.model import QdPipelineModel
 
-
 LOSS_OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},
@@ -28,9 +27,15 @@ def _exact_exceedance(threshold: float) -> float:
 class TestBonferroniAllocation:
     def test_bonferroni_split(self):
         cov = allocate_simultaneous_confidence(0.95, 3, "bonferroni")
-        assert cov["effective_per_threshold_confidence"] == pytest.approx(1.0 - 0.05 / 3.0)
+        assert cov["effective_per_threshold_confidence"] == pytest.approx(
+            1.0 - 0.05 / 3.0
+        )
         assert cov["nominal_confidence"] == 0.95
-        assert "VaR" not in cov["note"] or "NOT" in cov["note"] or "not" in cov["note"].lower()
+        assert (
+            "VaR" not in cov["note"]
+            or "NOT" in cov["note"]
+            or "not" in cov["note"].lower()
+        )
 
     def test_none_policy_keeps_nominal(self):
         cov = allocate_simultaneous_confidence(0.9, 4, "none")
@@ -61,7 +66,8 @@ class TestMultiThresholdPipeline:
         assert model.control_flow.kind == "parallel"
         assert any(n.type_id == "qudas.subpipeline" for n in model.nodes)
         assert any(
-            n.type_id == "qudas.application.multi_threshold_aggregate" for n in model.nodes
+            n.type_id == "qudas.application.multi_threshold_aggregate"
+            for n in model.nodes
         )
         path = tmp_path / "multi_thr.json"
         model.save(path)
@@ -73,16 +79,20 @@ class TestMultiThresholdPipeline:
         assert out_pipe["overall_status"] == "ok"
         assert out_pipe["thresholds"] == thresholds
         assert out_pipe["simultaneous_coverage"]["policy"] == "bonferroni"
-        assert out_pipe["simultaneous_coverage"]["effective_per_threshold_confidence"] == pytest.approx(
-            1.0 - 0.05 / 3.0
-        )
-        assert out_direct["simultaneous_coverage"]["effective_per_threshold_confidence"] == pytest.approx(
+        assert out_pipe["simultaneous_coverage"][
+            "effective_per_threshold_confidence"
+        ] == pytest.approx(1.0 - 0.05 / 3.0)
+        assert out_direct["simultaneous_coverage"][
+            "effective_per_threshold_confidence"
+        ] == pytest.approx(
             out_pipe["simultaneous_coverage"]["effective_per_threshold_confidence"]
         )
         for row, thr in zip(out_pipe["threshold_results"], thresholds):
             assert row["status"] == "ok"
             assert row["threshold"] == thr
-            assert row["exact_probability"] == pytest.approx(_exact_exceedance(thr), abs=1e-12)
+            assert row["exact_probability"] == pytest.approx(
+                _exact_exceedance(thr), abs=1e-12
+            )
             assert row["estimated_probability"] == pytest.approx(
                 _exact_exceedance(thr), abs=1e-8
             )
@@ -127,9 +137,9 @@ class TestMultiThresholdPipeline:
             )
         )
         assert out["simultaneous_coverage"]["num_thresholds"] == 1
-        assert out["simultaneous_coverage"]["effective_per_threshold_confidence"] == pytest.approx(
-            0.95
-        )
+        assert out["simultaneous_coverage"][
+            "effective_per_threshold_confidence"
+        ] == pytest.approx(0.95)
         assert out["threshold_results"][0]["exact_probability"] == pytest.approx(
             _exact_exceedance(50.0)
         )
@@ -148,15 +158,17 @@ class TestMultiThresholdPipeline:
         )
         # 重複でも有限集合として n=2 で Bonferroni 配分
         assert out["simultaneous_coverage"]["num_thresholds"] == 2
-        assert out["simultaneous_coverage"]["effective_per_threshold_confidence"] == pytest.approx(
-            1.0 - 0.05 / 2.0
-        )
+        assert out["simultaneous_coverage"][
+            "effective_per_threshold_confidence"
+        ] == pytest.approx(1.0 - 0.05 / 2.0)
         assert len(out["threshold_results"]) == 2
 
     def test_boundary_and_invalid_threshold(self):
         # 境界: 最小損失未満 → 超過確率 1
         app = ProbabilityEstimation(
-            LOSS_OUTCOMES, domain="multi_threshold_risk", thresholds=[-1.0, 0.0, 200.0, 1e9]
+            LOSS_OUTCOMES,
+            domain="multi_threshold_risk",
+            thresholds=[-1.0, 0.0, 200.0, 1e9],
         )
         out = app.solve(
             IterativeAmplitudeEstimation(

@@ -16,7 +16,10 @@ from qudas.algorithms.amplitude_estimation import (
     build_grover_power_ir,
     invert_gate_ir,
 )
-from qudas.application.probability import ProbabilityEstimation, ProbabilityEstimationAdapter
+from qudas.application.probability import (
+    ProbabilityEstimation,
+    ProbabilityEstimationAdapter,
+)
 from qudas.exchange.pennylane_io import simulate_ir_statevector_pennylane
 from qudas.problem.amplitude import AmplitudeEstimationProblem
 
@@ -64,7 +67,9 @@ class TestIQAEGateIRMathAndBitOrder:
 
         # A |0> and Q^k A |0> up to global phase + exact P_k = sin^2((2k+1)*theta)
         for k in (0, 1, 2, 4):
-            qc_k = build_grover_power_circuit(a_qc, q_qc, k, obj_q, measure_objective=False)
+            qc_k = build_grover_power_circuit(
+                a_qc, q_qc, k, obj_q, measure_objective=False
+            )
             ir_k = build_grover_power_ir(a_ir, q_ir, k, obj_q, measure_objective=False)
 
             sv_qk = _qiskit_sv_for_prob(qc_k)
@@ -136,8 +141,13 @@ class TestIQAEPennylaneExecutionAndAudit:
             res_pl.solution["estimated_probability"], abs=1e-9
         )
         assert res_pl.solution["exact_within_ci"] is True
-        assert res_pl.provenance["sdk_circuit_provenance"]["decomposition_sdk"] == "pennylane"
-        assert res_qk.provenance["sdk_circuit_provenance"]["decomposition_sdk"] == "qiskit"
+        assert (
+            res_pl.provenance["sdk_circuit_provenance"]["decomposition_sdk"]
+            == "pennylane"
+        )
+        assert (
+            res_qk.provenance["sdk_circuit_provenance"]["decomposition_sdk"] == "qiskit"
+        )
 
     def test_shots_mode_pennylane_and_statistical_audit(self):
         prob = AmplitudeEstimationProblem(
@@ -162,9 +172,14 @@ class TestIQAEPennylaneExecutionAndAudit:
 
         audit = res.provenance["statistical_audit"]
         assert audit["ci_method"] == "beta_binomial_martingale_cs"
-        assert audit["alpha_allocation_policy"] == "ville_martingale_cs_plus_epoch_bonferroni"
+        assert (
+            audit["alpha_allocation_policy"]
+            == "ville_martingale_cs_plus_epoch_bonferroni"
+        )
         assert audit["overall_coverage_guaranteed"] is True
-        assert audit["alpha_per_epoch"] == pytest.approx(0.05 / float(audit["epoch_budget"]))
+        assert audit["alpha_per_epoch"] == pytest.approx(
+            0.05 / float(audit["epoch_budget"])
+        )
         assert audit["distinct_k_epochs_used"] <= audit["epoch_budget"]
         assert res.provenance["provider_job_metadata"]["provider"] == "pennylane"
 
@@ -243,10 +258,20 @@ class TestProbabilityEstimationThreeDomainSwitching:
             ),
         ],
     )
-    def test_qiskit_vs_pennylane_backend_switch_preserves_schema(self, domain, outcomes):
+    def test_qiskit_vs_pennylane_backend_switch_preserves_schema(
+        self, domain, outcomes
+    ):
         app = ProbabilityEstimation(outcomes=outcomes, domain=domain)
-        out_qk = app.solve(backend="qiskit", execution_mode="shots", epsilon=0.04, shots=100, seed=19)
-        out_pl = app.solve(backend="pennylane", execution_mode="shots", epsilon=0.04, shots=100, seed=19)
+        out_qk = app.solve(
+            backend="qiskit", execution_mode="shots", epsilon=0.04, shots=100, seed=19
+        )
+        out_pl = app.solve(
+            backend="pennylane",
+            execution_mode="shots",
+            epsilon=0.04,
+            shots=100,
+            seed=19,
+        )
 
         adapter = ProbabilityEstimationAdapter()
         assert set(adapter.output_schema["required"]).issubset(out_qk.keys())
@@ -259,7 +284,10 @@ class TestProbabilityEstimationThreeDomainSwitching:
         assert out_pl["cost_breakdown"]["decomposition_sdk"] == "pennylane"
         assert out_qk["exact_within_ci"] is True
         assert out_pl["exact_within_ci"] is True
-        assert abs(out_qk["estimated_probability"] - out_pl["estimated_probability"]) <= 0.08
+        assert (
+            abs(out_qk["estimated_probability"] - out_pl["estimated_probability"])
+            <= 0.08
+        )
 
         # Exact expected loss check when applicable
         if domain == "expected_loss":
@@ -292,7 +320,9 @@ class TestProbabilityEstimationThreeDomainSwitching:
         out2 = loaded.run(app.app_input)
         assert out1["evaluation"]["backend"] == "pennylane_shots"
         assert out2["evaluation"]["backend"] == "pennylane_shots"
-        assert out1["estimated_probability"] == pytest.approx(out2["estimated_probability"], abs=1e-12)
+        assert out1["estimated_probability"] == pytest.approx(
+            out2["estimated_probability"], abs=1e-12
+        )
         assert out1["exact_within_ci"] is True
 
 
@@ -301,7 +331,9 @@ class TestIQAEStatisticalAudit:
         from qudas.algorithms.amplitude_estimation import _clopper_pearson_ci
 
         rng = np.random.default_rng(2026)
-        alpha_per_iter = 0.05 / 30.0  # Bonferroni allocation at confidence=0.95, max_iterations=30
+        alpha_per_iter = (
+            0.05 / 30.0
+        )  # Bonferroni allocation at confidence=0.95, max_iterations=30
         trials = 400
         shots = 100
         for p_true in (0.05, 0.25, 0.50, 0.85):
@@ -332,4 +364,3 @@ class TestIQAEStatisticalAudit:
             if res.solution["exact_within_ci"]:
                 covered += 1
         assert covered / len(seeds) >= 0.85
-

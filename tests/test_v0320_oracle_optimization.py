@@ -110,10 +110,16 @@ def test_pennylane_min_ancilla_and_standard():
     _ = qml
     spec = BooleanOracleSpec.from_cnf(num_variables=3, clauses=[[1, 2], [-1, 3]])
     std = synthesize_reversible_cnf(
-        spec, backend="pennylane", include_state_prep=False, synthesis_strategy="standard"
+        spec,
+        backend="pennylane",
+        include_state_prep=False,
+        synthesis_strategy="standard",
     )
     mina = synthesize_reversible_cnf(
-        spec, backend="pennylane", include_state_prep=False, synthesis_strategy="min_ancilla"
+        spec,
+        backend="pennylane",
+        include_state_prep=False,
+        synthesis_strategy="min_ancilla",
     )
     assert std.num_ancilla == 2
     assert mina.num_ancilla == 0
@@ -200,7 +206,9 @@ def test_budget_exceeded_outcome_from_runner():
 
 def test_independent_verification_all_strategies_small():
     pytest.importorskip("qiskit")
-    spec = BooleanOracleSpec.from_cnf(num_variables=3, clauses=[[1, -2], [2, 3], [-1, -3]])
+    spec = BooleanOracleSpec.from_cnf(
+        num_variables=3, clauses=[[1, -2], [2, 3], [-1, -3]]
+    )
     for strat in ("standard", "min_ancilla", "min_depth", "sdk_hls"):
         ver = verify_bit_oracle_on_basis_qiskit(spec, synthesis_strategy=strat)
         assert ver["ok"], (strat, ver["mismatches"])

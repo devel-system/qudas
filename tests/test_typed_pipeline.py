@@ -213,7 +213,9 @@ def test_typed_pipeline_detects_type_shape_unit_bit_order_and_schema_mismatches(
         bit_order="big_endian",
     )
     bad_sem = TypedPipeline(name="bad_sem")
-    bad_sem.add_step("p", "qudas.passthrough", input_contract=c_deg, output_contract=c_deg)
+    bad_sem.add_step(
+        "p", "qudas.passthrough", input_contract=c_deg, output_contract=c_deg
+    )
     bad_sem.add_step("v", "qudas.test.typed.vector_scale")
     bad_sem.connect("p", "v")
     rep_sem = bad_sem.validate()
@@ -234,7 +236,9 @@ def test_typed_pipeline_detects_type_shape_unit_bit_order_and_schema_mismatches(
         schema_version="2.0.0",
     )
     bad_ver = TypedPipeline(name="bad_ver")
-    bad_ver.add_step("p", "qudas.passthrough", input_contract=c_v2, output_contract=c_v2)
+    bad_ver.add_step(
+        "p", "qudas.passthrough", input_contract=c_v2, output_contract=c_v2
+    )
     bad_ver.add_step("v", "qudas.test.typed.vector_scale")
     bad_ver.connect("p", "v")
     assert not bad_ver.validate().valid
@@ -243,7 +247,9 @@ def test_typed_pipeline_detects_type_shape_unit_bit_order_and_schema_mismatches(
 def test_runtime_input_and_output_contract_enforcement():
     # 実行時: QAOA へ Knapsack を渡すと ContractViolationError
     tp = TypedPipeline(name="qaoa_only")
-    tp.add_step("qaoa", "qudas.algorithm.qaoa_qiskit", parameters={"shots": 32, "opt_steps": 1})
+    tp.add_step(
+        "qaoa", "qudas.algorithm.qaoa_qiskit", parameters={"shots": 32, "opt_steps": 1}
+    )
     ks = KnapsackProblem(values=[10, 20], weights=[1, 2], capacity=2)
     with pytest.raises(ContractViolationError):
         tp.run(ks)
@@ -294,7 +300,10 @@ def test_conversion_graph_safe_edge_conversion_and_unsupported_rejection():
     assert res["num_linear"] == 3
 
     # gate <-> annealing (UNSUPPORTED) は allow_conversion=True でも必ず拒否
-    from qudas.core.contract import make_annealing_input_contract, make_gate_input_contract
+    from qudas.core.contract import (
+        make_annealing_input_contract,
+        make_gate_input_contract,
+    )
 
     unsup = TypedPipeline(name="gate_to_annealing_unsup")
     unsup.add_step(
@@ -354,7 +363,9 @@ def test_artifact_converter_safe_convert_and_block_protection():
             expected_input_type = _CustomClassicalArtifact
 
             def run(self, artifact):
-                return _CustomClassicalArtifact(data={"doubled": artifact.data["value"] * 2})
+                return _CustomClassicalArtifact(
+                    data={"doubled": artifact.data["value"] * 2}
+                )
 
         class _ApproxBlock(BaseBlock):
             expected_input_type = _ApproxArtifact
@@ -381,7 +392,9 @@ def test_artifact_converter_safe_convert_and_block_protection():
         )
         assert isinstance(converted, _ApproxArtifact)
     finally:
-        ArtifactConverterRegistry.unregister(_CustomQuantumArtifact, _CustomClassicalArtifact)
+        ArtifactConverterRegistry.unregister(
+            _CustomQuantumArtifact, _CustomClassicalArtifact
+        )
         ArtifactConverterRegistry.unregister(_CustomQuantumArtifact, _ApproxArtifact)
 
 
@@ -488,9 +501,13 @@ def test_untyped_steps_remain_backward_compatible_unless_strict():
     # 未型付け QdPipeline は従来どおり実行可能
     pipe = QdPipeline([("p", default_registry.create("qudas.passthrough"))])
     assert pipe.validate_contracts(strict=False).valid
-    assert not QdPipeline(
-        [
-            ("p", default_registry.create("qudas.passthrough")),
-            ("s", default_registry.create("qudas.algorithm.classical_exact")),
-        ]
-    ).validate_contracts(strict=True).valid
+    assert (
+        not QdPipeline(
+            [
+                ("p", default_registry.create("qudas.passthrough")),
+                ("s", default_registry.create("qudas.algorithm.classical_exact")),
+            ]
+        )
+        .validate_contracts(strict=True)
+        .valid
+    )

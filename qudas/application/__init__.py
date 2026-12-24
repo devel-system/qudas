@@ -18,7 +18,10 @@ from .tsp import (
 )
 from .probability import ProbabilityEstimation, ProbabilityEstimationAdapter
 from .clustering import QuantumKernelClustering, QuantumKernelClusteringAdapter
-from .classification import QuantumKernelClassification, QuantumKernelClassificationAdapter
+from .classification import (
+    QuantumKernelClassification,
+    QuantumKernelClassificationAdapter,
+)
 from .fmqa_app import (
     BinaryDesignOptimization,
     BinaryDesignOptimizationAdapter,

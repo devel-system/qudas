@@ -12,7 +12,6 @@ from .converter import ArtifactConverterRegistry
 from .base import QdBaseEstimator, QdBaseStep
 from .steps import IteratorMixin
 
-
 StepTuple = Tuple[str, QdBaseStep]
 
 
@@ -67,7 +66,9 @@ class QdPipeline(QdBaseEstimator):
             kwargs["global_iterator"] = kwargs.pop("iterator")
         super().__init__(**kwargs)
         self.steps: List[StepTuple] = self._validate_steps(list(steps))
-        self.named_steps: MutableMapping[str, QdBaseStep] = {n: s for n, s in self.steps}
+        self.named_steps: MutableMapping[str, QdBaseStep] = {
+            n: s for n, s in self.steps
+        }
         self._step_contracts: Dict[str, StepIOContract] = {}
 
         if not hasattr(self, "models") or getattr(self, "models", None) is None:
@@ -134,10 +135,14 @@ class QdPipeline(QdBaseEstimator):
         if hasattr(step_instance, 'get_global_params'):
             self.global_params = step_instance.get_global_params()
 
-    def _resolve_step_contract(self, step_name: str, step_instance: Any) -> Optional[StepIOContract]:
+    def _resolve_step_contract(
+        self, step_name: str, step_instance: Any
+    ) -> Optional[StepIOContract]:
         from .typed import resolve_step_io_contract
 
-        return self._step_contracts.get(step_name) or resolve_step_io_contract(step_instance)
+        return self._step_contracts.get(step_name) or resolve_step_io_contract(
+            step_instance
+        )
 
     def _process_step(self, step: Tuple[str, Any], X: Any, y: Any, mode: str) -> Any:
         """
@@ -201,9 +206,13 @@ class QdPipeline(QdBaseEstimator):
             if hasattr(step_instance, 'transform'):
                 if step_contract is not None and not hasattr(step_instance, 'optimize'):
                     if type(step_instance).transform is not QdBaseStep.transform:
-                        step_contract.assert_valid_input(X, context=f"step:{step_name}:input")
+                        step_contract.assert_valid_input(
+                            X, context=f"step:{step_name}:input"
+                        )
                         out = step_instance.transform(X)
-                        step_contract.assert_valid_output(out, context=f"step:{step_name}:output")
+                        step_contract.assert_valid_output(
+                            out, context=f"step:{step_name}:output"
+                        )
                         return out
                 return step_instance.transform(X)
             else:
@@ -211,7 +220,9 @@ class QdPipeline(QdBaseEstimator):
 
         elif mode == 'fit' and hasattr(step_instance, 'fit'):
             if step_contract is not None and X is not None:
-                step_contract.assert_valid_input(X, context=f"step:{step_name}:fit_input")
+                step_contract.assert_valid_input(
+                    X, context=f"step:{step_name}:fit_input"
+                )
             return step_instance.fit(X, y)
 
         elif mode == 'optimize' and hasattr(step_instance, 'optimize'):
@@ -219,17 +230,23 @@ class QdPipeline(QdBaseEstimator):
                 candidate = X
                 if candidate is None and isinstance(self.global_params, dict):
                     candidate = self.global_params.get("problem")
-                    if candidate is None and isinstance(self.global_params.get("params"), dict):
+                    if candidate is None and isinstance(
+                        self.global_params.get("params"), dict
+                    ):
                         candidate = self.global_params["params"].get("problem")
                 if candidate is not None:
                     step_contract.assert_valid_input(
                         candidate, context=f"step:{step_name}:input"
                     )
                 else:
-                    step_contract.assert_valid_input(X, context=f"step:{step_name}:input")
+                    step_contract.assert_valid_input(
+                        X, context=f"step:{step_name}:input"
+                    )
             out = step_instance.optimize(X, y)
             if step_contract is not None:
-                step_contract.assert_valid_output(out, context=f"step:{step_name}:output")
+                step_contract.assert_valid_output(
+                    out, context=f"step:{step_name}:output"
+                )
             return out
 
         return None
@@ -269,7 +286,10 @@ class QdPipeline(QdBaseEstimator):
                 step = AlgorithmStepAdapter(step)
 
             # 実行可能性の最低限チェック（Step/Block 両対応）
-            if not any(hasattr(step, m) for m in ("fit", "transform", "predict", "optimize", "run")):
+            if not any(
+                hasattr(step, m)
+                for m in ("fit", "transform", "predict", "optimize", "run")
+            ):
                 raise TypeError(
                     f"steps[{i}] '{name}' must implement at least one of "
                     f"fit/transform/predict/optimize/run."

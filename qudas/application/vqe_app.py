@@ -94,7 +94,9 @@ class VQEGroundStateAdapter(ApplicationAdapter):
         errors: List[str] = []
         qorder = str(app_input.get("qubit_order", "q0_left"))
         if qorder not in ("q0_left", "qiskit_little_endian"):
-            errors.append(f"qubit_order must be 'q0_left' or 'qiskit_little_endian', got {qorder!r}")
+            errors.append(
+                f"qubit_order must be 'q0_left' or 'qiskit_little_endian', got {qorder!r}"
+            )
         terms = app_input.get("pauli_terms") or []
         lengths = set()
         for idx, item in enumerate(terms):
@@ -104,19 +106,30 @@ class VQEGroundStateAdapter(ApplicationAdapter):
             else:
                 lengths.add(len(pstr))
             c = item.get("coeff")
-            if isinstance(c, bool) or not isinstance(c, (int, float)) or not math.isfinite(float(c)):
+            if (
+                isinstance(c, bool)
+                or not isinstance(c, (int, float))
+                or not math.isfinite(float(c))
+            ):
                 errors.append(f"pauli_terms[{idx}].coeff must be finite number")
         if len(lengths) > 1:
-            errors.append(f"All pauli strings must have equal length, got lengths {sorted(lengths)}")
+            errors.append(
+                f"All pauli strings must have equal length, got lengths {sorted(lengths)}"
+            )
         return errors
 
     def _build_problem(self, app_input: Dict[str, Any]) -> HamiltonianProblem:  # type: ignore[override]
-        terms = [(str(t["pauli"]).upper().strip(), float(t["coeff"])) for t in app_input["pauli_terms"]]
+        terms = [
+            (str(t["pauli"]).upper().strip(), float(t["coeff"]))
+            for t in app_input["pauli_terms"]
+        ]
         return HamiltonianProblem(
             terms=terms,
             name=str(app_input.get("system_name", "hamiltonian_system")),
             qubit_order=str(app_input.get("qubit_order", "q0_left")),
-            metadata={"system_name": str(app_input.get("system_name", "hamiltonian_system"))},
+            metadata={
+                "system_name": str(app_input.get("system_name", "hamiltonian_system"))
+            },
         )
 
     def _build_output(
@@ -129,14 +142,18 @@ class VQEGroundStateAdapter(ApplicationAdapter):
         sol = result.solution if isinstance(result.solution, dict) else {}
         raw = result.raw or {}
         sys_name = str(
-            (app_input or {}).get("system_name", problem.metadata.get("system_name", problem.name))
+            (app_input or {}).get(
+                "system_name", problem.metadata.get("system_name", problem.name)
+            )
         )
         ansatz_ir = raw.get("ansatz_ir") or {}
         return {
             "system_name": sys_name,
             "num_qubits": problem.num_qubits,
             "estimated_ground_energy": float(sol["ground_energy"]),
-            "optimal_parameters": [float(v) for v in sol.get("optimal_parameters") or []],
+            "optimal_parameters": [
+                float(v) for v in sol.get("optimal_parameters") or []
+            ],
             "exact_ground_energy": sol.get("exact_ground_energy"),
             "gap_to_exact": sol.get("gap_to_exact"),
             "exact_energy_at_optimal_params": sol.get("exact_energy_at_optimal_params"),
@@ -169,7 +186,9 @@ class VQEGroundState:
 
     def __init__(
         self,
-        pauli_terms: Union[Mapping[str, float], Sequence[Tuple[str, float]], Sequence[Dict[str, Any]]],
+        pauli_terms: Union[
+            Mapping[str, float], Sequence[Tuple[str, float]], Sequence[Dict[str, Any]]
+        ],
         *,
         system_name: str = "hamiltonian_system",
         qubit_order: str = "q0_left",
@@ -182,7 +201,9 @@ class VQEGroundState:
         else:
             for item in pauli_terms:
                 if isinstance(item, Mapping):
-                    normalized.append({"pauli": str(item["pauli"]), "coeff": float(item["coeff"])})
+                    normalized.append(
+                        {"pauli": str(item["pauli"]), "coeff": float(item["coeff"])}
+                    )
                 else:
                     normalized.append({"pauli": str(item[0]), "coeff": float(item[1])})
         self.app_input: Dict[str, Any] = {
@@ -203,9 +224,7 @@ class VQEGroundState:
         eff_alg = (
             algorithm
             if algorithm is not None
-            else VQE(**algorithm_params)
-            if algorithm_params
-            else "vqe.qiskit"
+            else VQE(**algorithm_params) if algorithm_params else "vqe.qiskit"
         )
         return self.adapter.build_pipeline_model(eff_alg)
 

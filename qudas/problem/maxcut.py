@@ -60,15 +60,46 @@ class MaxCutProblem(BinaryOptimizationProblem):
         if not biz:
             return specs
         if biz.get("min_cut_weight") is not None:
-            specs.append({"kind": "min_cut_weight", "name": "min_cut_weight", "bound": float(biz["min_cut_weight"])})
+            specs.append(
+                {
+                    "kind": "min_cut_weight",
+                    "name": "min_cut_weight",
+                    "bound": float(biz["min_cut_weight"]),
+                }
+            )
         if biz.get("min_group_size") is not None:
-            specs.append({"kind": "min_group_size", "name": "min_group_size", "bound": int(biz["min_group_size"])})
+            specs.append(
+                {
+                    "kind": "min_group_size",
+                    "name": "min_group_size",
+                    "bound": int(biz["min_group_size"]),
+                }
+            )
         for idx, pair in enumerate(biz.get("must_separate") or []):
-            specs.append({"kind": "must_separate", "name": f"must_separate[{idx}]", "pair": list(pair)})
+            specs.append(
+                {
+                    "kind": "must_separate",
+                    "name": f"must_separate[{idx}]",
+                    "pair": list(pair),
+                }
+            )
         for idx, pair in enumerate(biz.get("must_group_together") or []):
-            specs.append({"kind": "must_group_together", "name": f"must_group_together[{idx}]", "pair": list(pair)})
+            specs.append(
+                {
+                    "kind": "must_group_together",
+                    "name": f"must_group_together[{idx}]",
+                    "pair": list(pair),
+                }
+            )
         for node, grp in (biz.get("pinned_groups") or {}).items():
-            specs.append({"kind": "pinned_group", "name": f"pinned_group[{node}]", "node": node, "group": int(grp)})
+            specs.append(
+                {
+                    "kind": "pinned_group",
+                    "name": f"pinned_group[{node}]",
+                    "node": node,
+                    "group": int(grp),
+                }
+            )
         return specs
 
     @staticmethod
@@ -156,7 +187,9 @@ class MaxCutProblem(BinaryOptimizationProblem):
             parsed.append((u, v, float(w)))
             node_set.add(u)
             node_set.add(v)
-        ordered = list(nodes) if nodes is not None else sorted(node_set, key=lambda x: str(x))
+        ordered = (
+            list(nodes) if nodes is not None else sorted(node_set, key=lambda x: str(x))
+        )
         return cls(
             nodes=ordered,
             edges=parsed,
@@ -207,7 +240,9 @@ class MaxCutProblem(BinaryOptimizationProblem):
             sz_a = sum(1 for n in self.nodes if int(solution.get(f"x{n}", 0)) == 0)
             sz_b = sum(1 for n in self.nodes if int(solution.get(f"x{n}", 0)) == 1)
             if sz_a < req_sz or sz_b < req_sz:
-                violations.append(f"group sizes ({sz_a}, {sz_b}) < min_group_size {req_sz}")
+                violations.append(
+                    f"group sizes ({sz_a}, {sz_b}) < min_group_size {req_sz}"
+                )
         for pair in biz.get("must_separate") or []:
             u, v = pair[0], pair[1]
             if int(solution.get(f"x{u}", 0)) == int(solution.get(f"x{v}", 0)):
@@ -232,7 +267,9 @@ class MaxCutProblem(BinaryOptimizationProblem):
         best_sol: Dict[str, int] = {}
         fallback_val = float("-inf")
         fallback_sol: Dict[str, int] = {}
-        enforce = self.enforce_constraints and bool(self.business_constraints or self.constraints)
+        enforce = self.enforce_constraints and bool(
+            self.business_constraints or self.constraints
+        )
 
         for mask in range(1 << n):
             sol = {f"x{self.nodes[i]}": (mask >> i) & 1 for i in range(n)}

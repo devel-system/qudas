@@ -215,8 +215,10 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
             names.append(name)
 
             for field in ("value", "weight"):
-                if field not in item or isinstance(item[field], bool) or not isinstance(
-                    item[field], (int, float)
+                if (
+                    field not in item
+                    or isinstance(item[field], bool)
+                    or not isinstance(item[field], (int, float))
                 ):
                     errors.append(f"items[{idx}].{field} must be a number")
                 else:
@@ -227,7 +229,11 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                         errors.append(f"items[{idx}].weight must be >= 0")
 
         cap = app_input.get("capacity")
-        if isinstance(cap, bool) or not isinstance(cap, (int, float)) or not math.isfinite(float(cap)):
+        if (
+            isinstance(cap, bool)
+            or not isinstance(cap, (int, float))
+            or not math.isfinite(float(cap))
+        ):
             errors.append("capacity must be a finite number")
         elif float(cap) < 0:
             errors.append("capacity must be >= 0")
@@ -243,10 +249,14 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         exc_items = cons.get("excluded_items") or []
         for nm in req_items:
             if str(nm) not in seen:
-                errors.append(f"constraints.required_items references unknown item {nm!r}")
+                errors.append(
+                    f"constraints.required_items references unknown item {nm!r}"
+                )
         for nm in exc_items:
             if str(nm) not in seen:
-                errors.append(f"constraints.excluded_items references unknown item {nm!r}")
+                errors.append(
+                    f"constraints.excluded_items references unknown item {nm!r}"
+                )
         return errors
 
     def _build_problem(self, app_input: Dict[str, Any]) -> KnapsackProblem:
@@ -292,7 +302,11 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 "constraint_enforcement": (
                     "in_problem_constraints"
                     if enforce
-                    else ("capacity_in_problem_business_post_hoc" if constraints else "capacity_only_in_problem")
+                    else (
+                        "capacity_in_problem_business_post_hoc"
+                        if constraints
+                        else "capacity_only_in_problem"
+                    )
                 ),
             },
         }
@@ -310,11 +324,21 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         values = [float(it["value"]) for it in items]
         weights = [float(it["weight"]) for it in items]
 
-        req_set = {str(x) for x in (constraints.get("required_items") or []) if str(x) in name_to_idx}
-        exc_set = {str(x) for x in (constraints.get("excluded_items") or []) if str(x) in name_to_idx}
+        req_set = {
+            str(x)
+            for x in (constraints.get("required_items") or [])
+            if str(x) in name_to_idx
+        }
+        exc_set = {
+            str(x)
+            for x in (constraints.get("excluded_items") or [])
+            if str(x) in name_to_idx
+        }
         both = req_set & exc_set
         if both:
-            conflicts.append(f"items cannot be both required and excluded: {sorted(both)}")
+            conflicts.append(
+                f"items cannot be both required and excluded: {sorted(both)}"
+            )
 
         req_weight = sum(weights[name_to_idx[nm]] for nm in req_set)
         if req_weight > float(capacity) + 1e-9:
@@ -436,7 +460,9 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
                 }
             )
             if not passed:
-                violations.append(f"total_value {total_value} < min_total_value {req_val}")
+                violations.append(
+                    f"total_value {total_value} < min_total_value {req_val}"
+                )
 
         if constraints.get("max_items") is not None:
             max_cnt = int(constraints["max_items"])
@@ -456,14 +482,18 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         for nm in constraints.get("required_items") or []:
             nms = str(nm)
             passed = int(assignment.get(nms, 0)) == 1
-            checks.append({"name": f"required_item[{nms}]", "item": nms, "passed": passed})
+            checks.append(
+                {"name": f"required_item[{nms}]", "item": nms, "passed": passed}
+            )
             if not passed:
                 violations.append(f"required item {nms!r} was not selected")
 
         for nm in constraints.get("excluded_items") or []:
             nms = str(nm)
             passed = int(assignment.get(nms, 0)) == 0
-            checks.append({"name": f"excluded_item[{nms}]", "item": nms, "passed": passed})
+            checks.append(
+                {"name": f"excluded_item[{nms}]", "item": nms, "passed": passed}
+            )
             if not passed:
                 violations.append(f"excluded item {nms!r} was selected")
 
@@ -488,7 +518,9 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         selected_indices = list(decoded.get("selected_items") or [])
 
         app_meta = dict((problem.metadata or {}).get("application") or {})
-        item_names = list(app_meta.get("item_names") or [f"item_{i}" for i in range(problem.n)])
+        item_names = list(
+            app_meta.get("item_names") or [f"item_{i}" for i in range(problem.n)]
+        )
 
         selected_names = [item_names[i] for i in selected_indices]
         assignment = {
@@ -512,11 +544,17 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
             list(app_input["items"])
             if app_input and "items" in app_input
             else [
-                {"name": item_names[i], "value": problem.values[i], "weight": problem.weights[i]}
+                {
+                    "name": item_names[i],
+                    "value": problem.values[i],
+                    "weight": problem.weights[i],
+                }
                 for i in range(problem.n)
             ]
         )
-        feas_info = self.analyze_problem_feasibility(items_list, problem.capacity, constraints)
+        feas_info = self.analyze_problem_feasibility(
+            items_list, problem.capacity, constraints
+        )
         biz_cons = self._evaluate_business_constraints(
             assignment, indep_value, indep_weight, problem.capacity, constraints
         )
@@ -537,8 +575,12 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
             proof_scope = str(feas_info.get("proof_scope") or "exact")
         elif raw_struct is None:
             structurally_feasible = None
-            feasibility_status = "solver_no_feasible_solution_found_feasibility_unverified"
-            proof_scope = str(feas_info.get("proof_scope") or "necessary_bound_passed_unverified")
+            feasibility_status = (
+                "solver_no_feasible_solution_found_feasibility_unverified"
+            )
+            proof_scope = str(
+                feas_info.get("proof_scope") or "necessary_bound_passed_unverified"
+            )
         else:
             structurally_feasible = True
             feasibility_status = "solver_no_feasible_solution_found"
@@ -567,11 +609,15 @@ class KnapsackResourceAllocationAdapter(ApplicationAdapter):
         reported_obj = (
             float(result.problem_objective)
             if result.problem_objective is not None
-            else (float(result.objective_value) if result.objective_value is not None else total_value)
+            else (
+                float(result.objective_value)
+                if result.objective_value is not None
+                else total_value
+            )
         )
 
         violations = list(biz_cons["violations"])
-        for v in (reeval.get("constraints", {}).get("violations") or []):
+        for v in reeval.get("constraints", {}).get("violations") or []:
             vs = str(v)
             if vs not in violations:
                 violations.append(vs)

@@ -96,7 +96,9 @@ class TestE2EProblemLibrary(unittest.TestCase):
         for r in summary["results"]:
             if r.get("status", "ok") != "ok":
                 continue
-            self.assertAlmostEqual(r["problem_objective"], problem.evaluate(r["solution"]))
+            self.assertAlmostEqual(
+                r["problem_objective"], problem.evaluate(r["solution"])
+            )
 
 
 class TestE2EPaperAlgorithmReuse(unittest.TestCase):

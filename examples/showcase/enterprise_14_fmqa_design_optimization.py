@@ -35,7 +35,13 @@ def main() -> None:
             "implication_pairs": [["module_A", "module_C"]],
             "linear_constraints": [
                 {
-                    "weights": {"module_A": 2.0, "module_B": 3.0, "module_C": 1.0, "module_D": 4.0, "module_E": 1.0},
+                    "weights": {
+                        "module_A": 2.0,
+                        "module_B": 3.0,
+                        "module_C": 1.0,
+                        "module_D": 4.0,
+                        "module_E": 1.0,
+                    },
                     "sense": "<=",
                     "rhs": 6.0,
                 }
@@ -56,18 +62,26 @@ def main() -> None:
     out = app_decl.solve(alg)
     print("\n[1. Declarative Spec Optimization]")
     print(f"  Active modules    : {out['active_variables']}")
-    print(f"  Constraints ok    : {out['constraints_satisfied']} (checks={len(out['constraint_report']['checks'])})")
-    print(f"  FMQA vs BruteForce: fmqa={out['objective_value']:.4f}, exact={out['classical_baseline_comparison']['best_objective']:.4f}")
+    print(
+        f"  Constraints ok    : {out['constraints_satisfied']} (checks={len(out['constraint_report']['checks'])})"
+    )
+    print(
+        f"  FMQA vs BruteForce: fmqa={out['objective_value']:.4f}, exact={out['classical_baseline_comparison']['best_objective']:.4f}"
+    )
     print(f"  Evaluator prov    : {out['evaluator_provenance']}")
 
     # 2. Runtime arbitrary Python callable (works in-memory, refused on Pipeline JSON export)
     app_rt = BinaryDesignOptimization(
         variables=["v0", "v1", "v2", "v3"],
-        evaluator=lambda bits: float(2 * bits[0] - 3 * bits[1] + bits[2] - 2 * bits[0] * bits[3]),
+        evaluator=lambda bits: float(
+            2 * bits[0] - 3 * bits[1] + bits[2] - 2 * bits[0] * bits[3]
+        ),
     )
     out_rt = app_rt.solve(alg)
     print("\n[2. Runtime Callable Boundary]")
-    print(f"  In-memory result  : design={out_rt['best_design']}, serializable={out_rt['evaluator_provenance']['serializable']}")
+    print(
+        f"  In-memory result  : design={out_rt['best_design']}, serializable={out_rt['evaluator_provenance']['serializable']}"
+    )
     try:
         app_rt.build_pipeline_model()
     except ApplicationValidationError as exc:

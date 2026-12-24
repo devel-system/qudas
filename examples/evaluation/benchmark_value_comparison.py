@@ -19,7 +19,6 @@ from pathlib import Path
 import tempfile
 from typing import Any, Dict, List, Tuple
 
-
 # =====================================================================
 # 1. Qudas 未使用実装（アプリごとに SDK 個別の変換・デコード・評価を記述）
 # =====================================================================
@@ -37,7 +36,11 @@ def non_qudas_maxcut_classical(
         if cut > best_cut:
             best_cut = cut
             best_assign = assign
-    return {"algorithm": "classical", "assignment": best_assign, "cut_value": float(best_cut)}
+    return {
+        "algorithm": "classical",
+        "assignment": best_assign,
+        "cut_value": float(best_cut),
+    }
 
 
 def non_qudas_maxcut_dimod(
@@ -89,7 +92,9 @@ def non_qudas_maxcut_qaoa(
     for i in range(n):
         qc.rx(2.0 * beta, i)
     qc.measure(range(n), range(n))
-    counts = AerSimulator().run(qc, shots=shots, seed_simulator=seed).result().get_counts()
+    counts = (
+        AerSimulator().run(qc, shots=shots, seed_simulator=seed).result().get_counts()
+    )
     top_bits = max(counts.items(), key=lambda kv: kv[1])[0]
     rev = top_bits[::-1]
     assign = {nodes[i]: int(rev[i]) for i in range(n)}
@@ -108,18 +113,22 @@ def non_qudas_knapsack_dimod(
     slack_bits = max(1, capacity.bit_length())
     linear: Dict[str, float] = {}
     quadratic: Dict[Tuple[str, str], float] = {}
-    terms: List[Tuple[str, float]] = [(f"x{i}", float(items[i]["weight"])) for i in range(n)]
+    terms: List[Tuple[str, float]] = [
+        (f"x{i}", float(items[i]["weight"])) for i in range(n)
+    ]
     for k in range(slack_bits):
         terms.append((f"s{k}", float(1 << k)))
     for i in range(n):
         linear[f"x{i}"] = -float(items[i]["value"])
     for var, w in terms:
-        linear[var] = linear.get(var, 0.0) - 2.0 * P * capacity * w + P * (w ** 2)
+        linear[var] = linear.get(var, 0.0) - 2.0 * P * capacity * w + P * (w**2)
     for i, (v1, w1) in enumerate(terms):
         for v2, w2 in terms[i + 1 :]:
             key = (v1, v2) if v1 <= v2 else (v2, v1)
             quadratic[key] = quadratic.get(key, 0.0) + 2.0 * P * w1 * w2
-    bqm = dimod.BinaryQuadraticModel(linear, quadratic, P * (capacity ** 2), vartype="BINARY")
+    bqm = dimod.BinaryQuadraticModel(
+        linear, quadratic, P * (capacity**2), vartype="BINARY"
+    )
     best = dimod.ExactSolver().sample(bqm).first.sample
     selected = [items[i]["name"] for i in range(n) if int(best[f"x{i}"]) == 1]
     val = sum(float(items[i]["value"]) for i in range(n) if int(best[f"x{i}"]) == 1)
@@ -146,7 +155,9 @@ def qudas_unified_knapsack_workflow(app_input: Dict[str, Any]) -> Dict[str, Any]
     from qudas.application import KnapsackResourceAllocationAdapter
 
     adapter = KnapsackResourceAllocationAdapter()
-    outputs = [adapter.execute(app_input, alg) for alg in (ClassicalExact(), DimodExact())]
+    outputs = [
+        adapter.execute(app_input, alg) for alg in (ClassicalExact(), DimodExact())
+    ]
     return {"outputs": outputs}
 
 
@@ -178,7 +189,12 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
         KnapsackResourceAllocationAdapter,
         MaxCutNetworkPartitionAdapter,
     )
-    from qudas.core.contract import ContractViolationError, DataContract, IOLayer, StepIOContract
+    from qudas.core.contract import (
+        ContractViolationError,
+        DataContract,
+        IOLayer,
+        StepIOContract,
+    )
     from qudas.exchange.verify import verify_framework_output_contract
     from qudas.model import QdModelEnvelope
     from qudas.pipeline import QdPipelineModel, TypedPipeline
@@ -188,7 +204,12 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
     from qudas.result import QdComparisonResult, QdExperimentResult
 
     nodes = ["gw", "db", "api", "cache"]
-    edges = [("gw", "db", 3.0), ("gw", "api", 2.0), ("api", "cache", 1.5), ("db", "cache", 2.5)]
+    edges = [
+        ("gw", "db", 3.0),
+        ("gw", "api", 2.0),
+        ("api", "cache", 1.5),
+        ("db", "cache", 2.5),
+    ]
     maxcut_input = {
         "nodes": nodes,
         "edges": [{"u": u, "v": v, "weight": w} for u, v, w in edges],
@@ -209,7 +230,9 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
         non_qudas_maxcut_dimod(nodes, edges),
         non_qudas_maxcut_qaoa(nodes, edges, shots=128, seed=42),
     ]
-    nq_ks = non_qudas_knapsack_dimod(knapsack_input["items"], knapsack_input["capacity"])
+    nq_ks = non_qudas_knapsack_dimod(
+        knapsack_input["items"], knapsack_input["capacity"]
+    )
 
     q_mc = qudas_unified_maxcut_workflow(maxcut_input)
     q_ks = qudas_unified_knapsack_workflow(knapsack_input)
@@ -269,7 +292,15 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
     from qudas.gate.output import QdGateOutput
 
     gate_check = verify_framework_output_contract(
-        QdGateOutput({"block0": {"solution": {"x0": 1}, "counts": {"0": 10}, "bit_order": "big_endian"}}),
+        QdGateOutput(
+            {
+                "block0": {
+                    "solution": {"x0": 1},
+                    "counts": {"0": 10},
+                    "bit_order": "big_endian",
+                }
+            }
+        ),
         bit_order="little_endian",
     )
     if not gate_check.passed:
@@ -281,9 +312,9 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
     from qudas.api import solve
 
     try:
-        QdComparisonResult([solve(p1, ClassicalExact()), solve(p2, DimodExact())]).summarize_by_algorithm(
-            "problem_objective", strict=True
-        )
+        QdComparisonResult(
+            [solve(p1, ClassicalExact()), solve(p2, DimodExact())]
+        ).summarize_by_algorithm("problem_objective", strict=True)
     except ValueError:
         caught_mismatches.append("problem_fingerprint_mismatch")
 
@@ -299,14 +330,24 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
 
         # (e) Schema バージョン不整合
         try:
-            QdModelEnvelope.from_json(json.dumps({"schema_version": "2.0.0", "model_type": "pipeline", "payload": {}}))
+            QdModelEnvelope.from_json(
+                json.dumps(
+                    {"schema_version": "2.0.0", "model_type": "pipeline", "payload": {}}
+                )
+            )
         except ValueError:
             caught_mismatches.append("schema_major_version_mismatch")
 
         # 3. Pipeline 保存・復元・再現性検証成功率
         pipeline_checks = [
-            (MaxCutNetworkPartitionAdapter().build_pipeline_model(ClassicalExact()), maxcut_input),
-            (MaxCutNetworkPartitionAdapter().build_pipeline_model(DimodExact()), maxcut_input),
+            (
+                MaxCutNetworkPartitionAdapter().build_pipeline_model(ClassicalExact()),
+                maxcut_input,
+            ),
+            (
+                MaxCutNetworkPartitionAdapter().build_pipeline_model(DimodExact()),
+                maxcut_input,
+            ),
             (
                 MaxCutNetworkPartitionAdapter().build_pipeline_model(
                     QAOA(p=1, shots=64, opt_steps=3, seed=42)
@@ -314,7 +355,9 @@ def evaluate_enterprise_value_metrics() -> Dict[str, Any]:
                 maxcut_input,
             ),
             (
-                KnapsackResourceAllocationAdapter().build_pipeline_model(ClassicalExact()),
+                KnapsackResourceAllocationAdapter().build_pipeline_model(
+                    ClassicalExact()
+                ),
                 knapsack_input,
             ),
             (

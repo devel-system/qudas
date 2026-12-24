@@ -39,7 +39,11 @@ def _eval_qasm3_angle(expr_text: str) -> float:
     node = ast.parse(expr_text.strip(), mode="eval").body
 
     def _eval(n: ast.AST) -> float:
-        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+        if (
+            isinstance(n, ast.Constant)
+            and isinstance(n.value, (int, float))
+            and not isinstance(n.value, bool)
+        ):
             val = float(n.value)
         elif isinstance(n, ast.Name) and n.id in _SAFE_CONSTS:
             val = float(_SAFE_CONSTS[n.id])
@@ -48,7 +52,9 @@ def _eval_qasm3_angle(expr_text: str) -> float:
         elif isinstance(n, ast.UnaryOp) and type(n.op) in _SAFE_UNARYOPS:
             val = float(_SAFE_UNARYOPS[type(n.op)](_eval(n.operand)))
         else:
-            raise ValueError(f"Unsupported numeric expression in OpenQASM3: {expr_text!r}")
+            raise ValueError(
+                f"Unsupported numeric expression in OpenQASM3: {expr_text!r}"
+            )
         if not math.isfinite(val):
             raise ValueError(f"Non-finite OpenQASM3 parameter: {expr_text!r}")
         return val
@@ -110,7 +116,9 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
         if tok in qasm_l:
             raise ConversionError(
                 f"OpenQASM3 feature not supported: {feat}",
-                ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported feature: {feat}"),
+                ConversionReport.unsupported(
+                    "openqasm3", "qiskit", f"unsupported feature: {feat}"
+                ),
             )
 
     # レジスタ宣言と命令を順番に収集
@@ -129,13 +137,17 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             if name not in regs:
                 raise ConversionError(
                     f"Unknown register {name!r} in OpenQASM3",
-                    ConversionReport.unsupported("openqasm3", "qiskit", f"unknown register {name}"),
+                    ConversionReport.unsupported(
+                        "openqasm3", "qiskit", f"unknown register {name}"
+                    ),
                 )
             base, size = regs[name]
             if idx_s < 0 or idx_s >= size:
                 raise ConversionError(
                     f"Register index out of bounds: {arg}",
-                    ConversionReport.unsupported("openqasm3", "qiskit", f"index out of bounds: {arg}"),
+                    ConversionReport.unsupported(
+                        "openqasm3", "qiskit", f"index out of bounds: {arg}"
+                    ),
                 )
             return [base + idx_s]
         if arg in regs:
@@ -143,7 +155,9 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             return [base + i for i in range(size)]
         raise ConversionError(
             f"Unsupported operand in OpenQASM3: {arg!r}",
-            ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported operand: {arg}"),
+            ConversionReport.unsupported(
+                "openqasm3", "qiskit", f"unsupported operand: {arg}"
+            ),
         )
 
     for stmt in statements:
@@ -160,9 +174,13 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             continue
 
         # qubit[n] q / qubit q / qreg q[n]
-        m_q = re.fullmatch(r"qubit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt)
+        m_q = re.fullmatch(
+            r"qubit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt
+        )
         if not m_q:
-            m_q = re.fullmatch(r"qreg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt)
+            m_q = re.fullmatch(
+                r"qreg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt
+            )
             if m_q:
                 name = m_q.group(1)
                 size = int(m_q.group(2))
@@ -177,9 +195,13 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             continue
 
         # bit[n] c / bit c / creg c[n]
-        m_c = re.fullmatch(r"bit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt)
+        m_c = re.fullmatch(
+            r"bit\s*(?:\[\s*(\d+)\s*\])?\s+([A-Za-z_][A-Za-z0-9_]*)", stmt
+        )
         if not m_c:
-            m_c = re.fullmatch(r"creg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt)
+            m_c = re.fullmatch(
+                r"creg\s+([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*(\d+)\s*\]", stmt
+            )
             if m_c:
                 name = m_c.group(1)
                 size = int(m_c.group(2))
@@ -201,7 +223,9 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             if len(c_idx) != len(q_idx):
                 raise ConversionError(
                     f"Measure register width mismatch: {stmt!r}",
-                    ConversionReport.unsupported("openqasm3", "qiskit", "measure width mismatch"),
+                    ConversionReport.unsupported(
+                        "openqasm3", "qiskit", "measure width mismatch"
+                    ),
                 )
             ops.append(("measure", list(zip(q_idx, c_idx))))
             continue
@@ -214,7 +238,9 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             if len(c_idx) != len(q_idx):
                 raise ConversionError(
                     f"Measure register width mismatch: {stmt!r}",
-                    ConversionReport.unsupported("openqasm3", "qiskit", "measure width mismatch"),
+                    ConversionReport.unsupported(
+                        "openqasm3", "qiskit", "measure width mismatch"
+                    ),
                 )
             ops.append(("measure", list(zip(q_idx, c_idx))))
             continue
@@ -232,16 +258,24 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             continue
 
         # gate_name(p1, ...) arg1, arg2
-        m_gate = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s+(.+)", stmt)
+        m_gate = re.fullmatch(
+            r"([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s+(.+)", stmt
+        )
         if not m_gate:
             raise ConversionError(
                 f"Unsupported OpenQASM3 statement: {stmt!r}",
-                ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported statement: {stmt}"),
+                ConversionReport.unsupported(
+                    "openqasm3", "qiskit", f"unsupported statement: {stmt}"
+                ),
             )
         gname = m_gate.group(1).lower()
         params_str = m_gate.group(2)
         args_str = m_gate.group(3)
-        params = [_eval_qasm3_angle(p) for p in _split_top_level(params_str)] if params_str else []
+        params = (
+            [_eval_qasm3_angle(p) for p in _split_top_level(params_str)]
+            if params_str
+            else []
+        )
         arg_groups = [_resolve_reg_arg(a, qregs) for a in _split_top_level(args_str)]
         ops.append(("gate", (gname, params, arg_groups)))
 
@@ -258,11 +292,18 @@ def _parse_openqasm3_to_ops(qasm: str) -> Tuple[int, int, List[Tuple[str, Any]]]
             continue
         if gname == "u" and len(params) == 3 and len(arg_groups) == 1:
             continue
-        if gname in two_0p and not params and len(arg_groups) == 2 and len(arg_groups[0]) == len(arg_groups[1]):
+        if (
+            gname in two_0p
+            and not params
+            and len(arg_groups) == 2
+            and len(arg_groups[0]) == len(arg_groups[1])
+        ):
             continue
         raise ConversionError(
             f"Unsupported OpenQASM3 gate or arity: {gname}",
-            ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported gate: {gname}"),
+            ConversionReport.unsupported(
+                "openqasm3", "qiskit", f"unsupported gate: {gname}"
+            ),
         )
 
     return total_q, total_c, ops
@@ -282,25 +323,50 @@ def _parse_openqasm3_to_ir(qasm: str):
     for kind, payload in ops:
         if kind == "measure":
             for qi, ci in payload:
-                gates.append(QdGateIR(gate="measure", targets=[qi], controls=[], params=[], clbits=[ci]))
+                gates.append(
+                    QdGateIR(
+                        gate="measure",
+                        targets=[qi],
+                        controls=[],
+                        params=[],
+                        clbits=[ci],
+                    )
+                )
         elif kind == "barrier":
             t_list = list(payload) if payload else list(range(total_q))
-            gates.append(QdGateIR(gate="barrier", targets=t_list, controls=[], params=[]))
+            gates.append(
+                QdGateIR(gate="barrier", targets=t_list, controls=[], params=[])
+            )
         elif kind == "gate":
             gname, params, arg_groups = payload
             if gname in single_0p:
                 for q_idx in arg_groups[0]:
-                    gates.append(QdGateIR(gate=gname, targets=[q_idx], controls=[], params=[]))
+                    gates.append(
+                        QdGateIR(gate=gname, targets=[q_idx], controls=[], params=[])
+                    )
             elif gname in single_1p:
                 ir_name = "p" if gname == "phase" else gname
                 for q_idx in arg_groups[0]:
-                    gates.append(QdGateIR(gate=ir_name, targets=[q_idx], controls=[], params=[params[0]]))
+                    gates.append(
+                        QdGateIR(
+                            gate=ir_name,
+                            targets=[q_idx],
+                            controls=[],
+                            params=[params[0]],
+                        )
+                    )
             elif gname == "u":
                 for q_idx in arg_groups[0]:
-                    gates.append(QdGateIR(gate="u", targets=[q_idx], controls=[], params=list(params)))
+                    gates.append(
+                        QdGateIR(
+                            gate="u", targets=[q_idx], controls=[], params=list(params)
+                        )
+                    )
             elif gname in two_0p:
                 for q0, q1 in zip(arg_groups[0], arg_groups[1]):
-                    gates.append(QdGateIR(gate=gname, targets=[q0, q1], controls=[], params=[]))
+                    gates.append(
+                        QdGateIR(gate=gname, targets=[q0, q1], controls=[], params=[])
+                    )
 
     return QdAlgorithmIR(
         gates=gates,
@@ -346,13 +412,20 @@ def _parse_openqasm3_subset(qasm: str):
             elif gname == "u" and len(params) == 3 and len(arg_groups) == 1:
                 for q_idx in arg_groups[0]:
                     qc.u(params[0], params[1], params[2], q_idx)
-            elif gname in two_0p and not params and len(arg_groups) == 2 and len(arg_groups[0]) == len(arg_groups[1]):
+            elif (
+                gname in two_0p
+                and not params
+                and len(arg_groups) == 2
+                and len(arg_groups[0]) == len(arg_groups[1])
+            ):
                 for q0, q1 in zip(arg_groups[0], arg_groups[1]):
                     getattr(qc, gname)(q0, q1)
             else:
                 raise ConversionError(
                     f"Unsupported OpenQASM3 gate or arity: {gname}",
-                    ConversionReport.unsupported("openqasm3", "qiskit", f"unsupported gate: {gname}"),
+                    ConversionReport.unsupported(
+                        "openqasm3", "qiskit", f"unsupported gate: {gname}"
+                    ),
                 )
 
     return qc
@@ -456,7 +529,9 @@ def import_openqasm(qasm: str, version: Optional[int] = None):
             raise
     raise ConversionError(
         f"Unsupported OpenQASM version: {version}",
-        ConversionReport.unsupported("openqasm", "qd_algorithm_ir", f"version={version}"),
+        ConversionReport.unsupported(
+            "openqasm", "qd_algorithm_ir", f"version={version}"
+        ),
     )
 
 

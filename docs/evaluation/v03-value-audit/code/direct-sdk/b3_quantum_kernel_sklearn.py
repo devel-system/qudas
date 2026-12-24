@@ -7,7 +7,6 @@ import pennylane as qml
 from sklearn.metrics import accuracy_score
 from sklearn.svm import SVC
 
-
 X_train = np.array([[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.6, 2.4]])
 y_train = np.array([0, 0, 1, 1])
 X_test = np.array([[0.15, 0.18], [2.5, 2.45]])

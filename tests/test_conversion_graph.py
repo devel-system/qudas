@@ -69,7 +69,9 @@ class TestConversionGraph(unittest.TestCase):
         self.assertEqual(report.kind, ConversionKind.PROBLEM_LEVEL)
         out2, report2 = g.convert(1, "a", "c", prefer="lossless")
         # no full lossless path; falls back to first
-        self.assertIn(report2.kind, (ConversionKind.PROBLEM_LEVEL, ConversionKind.APPROXIMATE))
+        self.assertIn(
+            report2.kind, (ConversionKind.PROBLEM_LEVEL, ConversionKind.APPROXIMATE)
+        )
 
     def test_qubo_ising_roundtrip_energy(self):
         qubo = {("x0", "x0"): 1.0, ("x1", "x1"): -1.0, ("x0", "x1"): 0.5}

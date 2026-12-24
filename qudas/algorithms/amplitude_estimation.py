@@ -22,7 +22,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from qudas.algorithm.registry import register_algorithm
-from qudas.algorithm.runners import _build_runner_provenance, _to_json_native, register_runner
+from qudas.algorithm.runners import (
+    _build_runner_provenance,
+    _to_json_native,
+    register_runner,
+)
 from qudas.gate.block import QdGateBlock
 from qudas.gate.executor import QdGateExecutor
 from qudas.gate.input import QdGateInput
@@ -143,7 +147,9 @@ def invert_gate_ir(gate: QdGateIR) -> QdGateIR:
             controls=controls,
             params=[-theta, -lam, -phi],
         )
-    raise ValueError(f"Unsupported gate for analytical inversion in IQAE IR: {gate.gate!r}")
+    raise ValueError(
+        f"Unsupported gate for analytical inversion in IQAE IR: {gate.gate!r}"
+    )
 
 
 def _build_s0_ir(num_qubits: int, *, backend: str = "pennylane") -> QdAlgorithmIR:
@@ -261,8 +267,14 @@ def _clopper_pearson_ci(hits: int, shots: int, alpha: float) -> Tuple[float, flo
         return 0.0, 1.0
     if alpha <= 0.0:
         raise ValueError(f"alpha must be in (0, 1), got {alpha}")
-    p_lo = 0.0 if hits <= 0 else float(scipy_beta.ppf(alpha / 2.0, hits, shots - hits + 1))
-    p_hi = 1.0 if hits >= shots else float(scipy_beta.ppf(1.0 - alpha / 2.0, hits + 1, shots - hits))
+    p_lo = (
+        0.0 if hits <= 0 else float(scipy_beta.ppf(alpha / 2.0, hits, shots - hits + 1))
+    )
+    p_hi = (
+        1.0
+        if hits >= shots
+        else float(scipy_beta.ppf(1.0 - alpha / 2.0, hits + 1, shots - hits))
+    )
     return max(0.0, min(1.0, p_lo)), max(0.0, min(1.0, p_hi))
 
 
@@ -338,7 +350,9 @@ def _beta_binomial_martingale_cs(
     return max(0.0, min(1.0, p_lo)), max(0.0, min(1.0, p_hi))
 
 
-def _compute_epoch_budget(epsilon: float, max_iterations: int, *, r: float = 2.0) -> int:
+def _compute_epoch_budget(
+    epsilon: float, max_iterations: int, *, r: float = 2.0
+) -> int:
     """``r=2.0`` の幾何的増加制約下で、到達し得る distinct-k エポック数の確定的上限を返す。
 
     未終了時は ``half_width > epsilon`` より ``theta_max - theta_min > 2*epsilon``、
@@ -361,7 +375,7 @@ def _resolve_half_circle_and_base_period(
     K_val = 4 * int(k_val) + 2
     mid_scaled = float(K_val) * 0.5 * (float(theta_min) + float(theta_max))
     m = max(0, int(math.floor(mid_scaled / math.pi)))
-    upper = (m % 2 == 0)
+    upper = m % 2 == 0
     base_period = 2.0 * math.pi * float(m // 2)
     return upper, base_period, m
 
@@ -396,7 +410,10 @@ def _find_next_k(
                 continue
             mid_scaled = K_next * 0.5 * (theta_min + theta_max)
             m = max(0, int(math.floor(mid_scaled / math.pi)))
-            if K_next * theta_min >= m * math.pi - tol and K_next * theta_max <= (m + 1) * math.pi + tol:
+            if (
+                K_next * theta_min >= m * math.pi - tol
+                and K_next * theta_max <= (m + 1) * math.pi + tol
+            ):
                 return k_cand, (m % 2 == 0)
 
     upper_cur, _, _ = _resolve_half_circle_and_base_period(k_prev, theta_min, theta_max)
@@ -457,7 +474,9 @@ def _measure_grover_power_pennylane(
     if execution_mode == "exact":
         from qudas.exchange.pennylane_io import simulate_ir_statevector_pennylane
 
-        ir_k = build_grover_power_ir(a_ir, q_ir, k, objective_qubit, measure_objective=False)
+        ir_k = build_grover_power_ir(
+            a_ir, q_ir, k, objective_qubit, measure_objective=False
+        )
         sv = simulate_ir_statevector_pennylane(ir_k)
         # QdAlgorithmIR / Qiskit little-endian: qubit q corresponds to bit q of index
         p1 = float(
@@ -485,18 +504,28 @@ def _measure_grover_power_pennylane(
         provider_cfg["seed"] = int(seed)
     executor = QdGateExecutor(provider="pennylane", provider_config=provider_cfg)
     gate_out = executor.run(
-        QdGateInput(blocks=[QdGateBlock(gates=ir_k.gates, num_qubits=n_qubits, label="iqae_step")])
+        QdGateInput(
+            blocks=[
+                QdGateBlock(gates=ir_k.gates, num_qubits=n_qubits, label="iqae_step")
+            ]
+        )
     )
     blk = gate_out.to_dict()["iqae_step"]
-    counts = {str(k_bit): int(v_cnt) for k_bit, v_cnt in dict(blk.get("counts", {})).items()}
+    counts = {
+        str(k_bit): int(v_cnt) for k_bit, v_cnt in dict(blk.get("counts", {})).items()
+    }
     hits = int(counts.get("1", 0))
     p1 = float(hits) / float(shots)
-    raw_meta = blk.get("metadata") if isinstance(blk.get("metadata"), dict) else {
-        "provider": "pennylane",
-        "backend_name": "pennylane.default_qubit",
-        "execution_status": "DONE",
-        "shots": shots,
-    }
+    raw_meta = (
+        blk.get("metadata")
+        if isinstance(blk.get("metadata"), dict)
+        else {
+            "provider": "pennylane",
+            "backend_name": "pennylane.default_qubit",
+            "execution_status": "DONE",
+            "shots": shots,
+        }
+    )
     meta = normalize_provider_metadata(raw_meta, provider="pennylane")
     return hits, p1, len(ir_k.gates), _compute_ir_depth(ir_k), counts, meta
 
@@ -518,12 +547,16 @@ def run_iterative_amplitude_estimation(
         )
     prob_errors = problem.validate()
     if prob_errors:
-        raise ValueError("Invalid AmplitudeEstimationProblem: " + "; ".join(prob_errors))
+        raise ValueError(
+            "Invalid AmplitudeEstimationProblem: " + "; ".join(prob_errors)
+        )
 
     timer = Timer()
     backend = str(params.get("backend", "qiskit")).lower()
     if backend not in ("qiskit", "pennylane"):
-        raise ValueError(f"Unsupported IQAE backend {backend!r}; expected 'qiskit' or 'pennylane'")
+        raise ValueError(
+            f"Unsupported IQAE backend {backend!r}; expected 'qiskit' or 'pennylane'"
+        )
     epsilon = float(params.get("epsilon", 0.02))
     confidence = float(params.get("confidence", 0.95))
     shots = int(params.get("shots", 100))
@@ -541,7 +574,9 @@ def run_iterative_amplitude_estimation(
     req_deps: Tuple[str, ...]
     if backend == "qiskit":
         req_deps = ("qiskit", "qiskit-aer", "scipy")
-        err_backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        err_backend_label = (
+            "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        )
         try:
             import qiskit  # noqa: F401
             from scipy.special import betaln as _betaln  # noqa: F401
@@ -573,7 +608,9 @@ def run_iterative_amplitude_estimation(
             )
     else:
         req_deps = ("pennylane", "scipy")
-        err_backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        err_backend_label = (
+            "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        )
         try:
             import pennylane  # noqa: F401
             from scipy.special import betaln as _betaln  # noqa: F401
@@ -651,7 +688,9 @@ def run_iterative_amplitude_estimation(
         elif ci_method == "martingale_cs" and distinct_k_epochs_used >= epoch_budget:
             # 確定的エポック予算を超える新規 k への遷移を禁止し、現在のマルチンゲール信頼列でプール継続
             k_next = k_cur
-            upper_half_circle, _, _ = _resolve_half_circle_and_base_period(k_next, theta_min, theta_max)
+            upper_half_circle, _, _ = _resolve_half_circle_and_base_period(
+                k_next, theta_min, theta_max
+            )
         else:
             k_next, upper_half_circle = _find_next_k(
                 k_cur, theta_min, theta_max, upper_half_circle
@@ -670,21 +709,27 @@ def run_iterative_amplitude_estimation(
             )
             last_meta = ProviderJobMetadata(
                 provider="qiskit",
-                backend_name="qiskit.statevector" if execution_mode == "exact" else "qiskit.aer_simulator",
+                backend_name=(
+                    "qiskit.statevector"
+                    if execution_mode == "exact"
+                    else "qiskit.aer_simulator"
+                ),
                 execution_status="DONE",
                 shots=shots,
                 device_info={"mode": execution_mode, "num_qubits": problem.num_qubits},
             )
         else:
             assert a_ir is not None and q_ir is not None
-            hits, _p1, g_cnt, depth, counts, last_meta = _measure_grover_power_pennylane(
-                a_ir,
-                q_ir,
-                k_next,
-                obj_q,
-                shots=shots,
-                execution_mode=execution_mode,
-                seed=iter_seed,
+            hits, _p1, g_cnt, depth, counts, last_meta = (
+                _measure_grover_power_pennylane(
+                    a_ir,
+                    q_ir,
+                    k_next,
+                    obj_q,
+                    shots=shots,
+                    execution_mode=execution_mode,
+                    seed=iter_seed,
+                )
             )
         last_counts = counts
         num_circuits_executed += 1
@@ -710,7 +755,9 @@ def run_iterative_amplitude_estimation(
             p_lo = max(0.0, _p1 - 1e-12)
             p_hi = min(1.0, _p1 + 1e-12)
         elif ci_method == "martingale_cs":
-            p_lo, p_hi = _beta_binomial_martingale_cs(accum_hits, accum_shots, alpha_per_epoch)
+            p_lo, p_hi = _beta_binomial_martingale_cs(
+                accum_hits, accum_shots, alpha_per_epoch
+            )
         else:
             p_lo, p_hi = _clopper_pearson_ci(accum_hits, accum_shots, alpha_per_iter)
 
@@ -793,10 +840,14 @@ def run_iterative_amplitude_estimation(
 
     elapsed = timer.elapsed()
     if backend == "qiskit":
-        backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        backend_label = (
+            "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        )
         conv_sdk_step = "qd_gate_ir" if False else backend_label
     else:
-        backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        backend_label = (
+            "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        )
         conv_sdk_step = f"pennylane_ir->{backend_label}"
 
     gate_out = QdGateOutput(
@@ -838,9 +889,7 @@ def run_iterative_amplitude_estimation(
             "Exact statevector mode has no sampling noise (tolerance 1e-12); "
             "simultaneous coverage holds deterministically for ideal simulation."
         )
-        guarantee_scope = (
-            "Exact ideal statevector amplitude simulation (no finite-shot statistical variance)."
-        )
+        guarantee_scope = "Exact ideal statevector amplitude simulation (no finite-shot statistical variance)."
     elif ci_method == "martingale_cs":
         resolved_ci_method = "beta_binomial_martingale_cs"
         alpha_policy = "ville_martingale_cs_plus_epoch_bonferroni"
@@ -864,9 +913,7 @@ def run_iterative_amplitude_estimation(
     else:
         resolved_ci_method = "clopper_pearson_exact_binomial"
         alpha_policy = "bonferroni_max_iterations"
-        single_round_desc = (
-            "Exact >= 1 - alpha_per_iteration for a single non-pooled fixed-N binomial sample."
-        )
+        single_round_desc = "Exact >= 1 - alpha_per_iteration for a single non-pooled fixed-N binomial sample."
         overall_desc = (
             "WARNING (legacy mode): Bonferroni union bound across <= max_iterations rounds "
             "guarantees >= 1 - alpha ONLY for fixed non-adaptive single-sample rounds; same-k "
@@ -887,7 +934,9 @@ def run_iterative_amplitude_estimation(
         "epoch_budget": epoch_budget if ci_method == "martingale_cs" else None,
         "distinct_k_epochs_used": distinct_k_epochs_used,
         "alpha_per_epoch": alpha_per_epoch if ci_method == "martingale_cs" else None,
-        "alpha_per_iteration": alpha_per_iter if ci_method == "clopper_pearson_bonferroni" else None,
+        "alpha_per_iteration": (
+            alpha_per_iter if ci_method == "clopper_pearson_bonferroni" else None
+        ),
         "max_iterations_budget": max_iterations,
         "iterations_executed": len(history),
         "pooled_same_k_steps": pooled_same_k_steps,
@@ -927,7 +976,12 @@ def run_iterative_amplitude_estimation(
             "num_qubits": problem.num_qubits,
             "execution_mode": execution_mode,
         },
-        conversion_path=["amplitude_estimation_problem", "state_prep+oracle", "iqae", conv_sdk_step],
+        conversion_path=[
+            "amplitude_estimation_problem",
+            "state_prep+oracle",
+            "iqae",
+            conv_sdk_step,
+        ],
         conversion_kind="problem_level",
         dependencies=req_deps,
         verification_results={
@@ -982,7 +1036,9 @@ def run_iterative_amplitude_estimation(
         "expected_value_ci": val_ci,
         "exact_expected_value": exact_val,
         "absolute_error_expected_value": (
-            abs(est_val - exact_val) if (est_val is not None and exact_val is not None) else None
+            abs(est_val - exact_val)
+            if (est_val is not None and exact_val is not None)
+            else None
         ),
         "payoff_normalization": problem.payoff_normalization(),
     }
@@ -1084,7 +1140,11 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         "pennylane": ("pennylane", "scipy"),
     }
     backend_requirements = ("gate", "qiskit")
-    required_problem_attrs = ("validate", "build_state_preparation_circuit", "exact_probability")
+    required_problem_attrs = (
+        "validate",
+        "build_state_preparation_circuit",
+        "exact_probability",
+    )
     problem_data_kind = "amplitude_estimation_problem"
     io_semantics = {"bit_order": "little_endian", "task": "probability_estimation"}
     pipeline_step_type_id = "qudas.algorithm.runner"
@@ -1173,7 +1233,9 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
             )
         backend = str(params.get("backend", "qiskit")).lower()
         if backend not in ("qiskit", "pennylane"):
-            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+            raise ValueError(
+                f"backend must be 'qiskit' or 'pennylane', got {backend!r}"
+            )
         epsilon = _check_positive_float("epsilon", params.get("epsilon", 0.02))
         if epsilon >= 0.5:
             raise ValueError(f"epsilon must be in (0, 0.5), got {epsilon}")
@@ -1183,8 +1245,12 @@ class IterativeAmplitudeEstimation(QdAlgorithm):
         shots = _check_positive_int("shots", params.get("shots", 100))
         execution_mode = str(params.get("execution_mode", "shots")).lower()
         if execution_mode not in ("shots", "exact"):
-            raise ValueError(f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}")
-        max_iterations = _check_positive_int("max_iterations", params.get("max_iterations", 30))
+            raise ValueError(
+                f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}"
+            )
+        max_iterations = _check_positive_int(
+            "max_iterations", params.get("max_iterations", 30)
+        )
         seed = _check_optional_seed(params.get("seed", None))
         compare_mc = bool(params.get("compare_classical_mc", True))
         ci_method = str(params.get("ci_method", "martingale_cs")).lower()

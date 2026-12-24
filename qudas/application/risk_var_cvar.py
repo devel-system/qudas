@@ -40,7 +40,9 @@ def _sorted_support(
     return losses, probs
 
 
-def classical_var(losses: Sequence[float], probs: Sequence[float], alpha: float) -> float:
+def classical_var(
+    losses: Sequence[float], probs: Sequence[float], alpha: float
+) -> float:
     """VaR_α = inf{ℓ : F(ℓ) ≥ α} on a finite discrete support."""
     if not (0.0 < float(alpha) < 1.0):
         raise ApplicationValidationError(f"alpha must be in (0,1), got {alpha!r}")
@@ -63,7 +65,9 @@ def classical_g(
     return float(eta) + tail / (1.0 - float(alpha))
 
 
-def classical_cvar(losses: Sequence[float], probs: Sequence[float], alpha: float) -> Dict[str, Any]:
+def classical_cvar(
+    losses: Sequence[float], probs: Sequence[float], alpha: float
+) -> Dict[str, Any]:
     """離散支持上で g を最小化（最適 η は VaR）。"""
     var = classical_var(losses, probs, alpha)
     values = [classical_g(losses, probs, float(eta), alpha) for eta in losses]
@@ -133,14 +137,18 @@ def cvar_interval_from_g_bands(
         }
     cvar_lo = min(float(x) for x in g_lower)
     cvar_hi = min(float(x) for x in g_upper)
-    certified = math.isfinite(cvar_lo) and math.isfinite(cvar_hi) and cvar_lo <= cvar_hi + 1e-9
+    certified = (
+        math.isfinite(cvar_lo) and math.isfinite(cvar_hi) and cvar_lo <= cvar_hi + 1e-9
+    )
     return {
         "cvar_interval": [cvar_lo, cvar_hi] if certified else None,
         "cvar_lower": cvar_lo if certified else None,
         "cvar_upper": cvar_hi if certified else None,
         "certified": bool(certified),
         "status": "ok" if certified else "precision_insufficient",
-        "argmin_upper_eta": float(etas[min(range(len(g_upper)), key=lambda i: g_upper[i])]),
+        "argmin_upper_eta": float(
+            etas[min(range(len(g_upper)), key=lambda i: g_upper[i])]
+        ),
         "note": (
             "For a finite candidate set containing an RU minimizer, "
             "min g_lo <= CVaR <= min g_hi under simultaneous coverage."
@@ -172,9 +180,16 @@ def execute_var_cvar(
     """離散支持上の古典厳密値 + 保証付き VaR/CVaR（固定格子 Bonferroni）。"""
     adapter.assert_valid_input(app_input)
     outcomes = app_input["outcomes"]
-    value_field = str(app_input.get("value_field") or ("loss" if any("loss" in o for o in outcomes) else "value"))
+    value_field = str(
+        app_input.get("value_field")
+        or ("loss" if any("loss" in o for o in outcomes) else "value")
+    )
     alpha = float(app_input.get("alpha", params.pop("alpha", 0.95)))
-    delta = float(app_input.get("delta", params.pop("delta", 1.0 - float(params.get("confidence", 0.95)))))
+    delta = float(
+        app_input.get(
+            "delta", params.pop("delta", 1.0 - float(params.get("confidence", 0.95)))
+        )
+    )
     if "confidence" in params and "delta" not in app_input:
         # confidence = 1 - delta for the joint procedure
         delta = 1.0 - float(params.get("confidence", 1.0 - delta))
@@ -204,9 +219,10 @@ def execute_var_cvar(
         run_params = dict(params)
         run_params["confidence"] = per_conf
 
-    labels = [str(o.get("label", f"loss_{i}")) for i, o in enumerate(
-        [{"label": f"L={v:g}"} for v in losses]
-    )]
+    labels = [
+        str(o.get("label", f"loss_{i}"))
+        for i, o in enumerate([{"label": f"L={v:g}"} for v in losses])
+    ]
     # Rebuild labels from outcomes for state prep: use original outcome order
     # AmplitudeEstimationProblem needs probabilities aligned with payoffs/good_states.
     # Use original outcomes list for state preparation.
@@ -247,7 +263,11 @@ def execute_var_cvar(
                         "threshold": float(thr),
                         "status": "error",
                         "message": str(getattr(result, "message", "")),
-                        "exact_cdf": sum(p for v, p in zip(orig_values, orig_probs) if v <= thr + 1e-15),
+                        "exact_cdf": sum(
+                            p
+                            for v, p in zip(orig_values, orig_probs)
+                            if v <= thr + 1e-15
+                        ),
                     }
                 )
                 continue
@@ -390,9 +410,7 @@ def execute_var_cvar(
             [r["g_confidence_interval"][1] for r in ok_g],
         )
         cvar_point = min(float(r["estimated_g"]) for r in ok_g)
-        eta_hat = float(
-            min(ok_g, key=lambda r: float(r["estimated_g"]))["eta"]
-        )
+        eta_hat = float(min(ok_g, key=lambda r: float(r["estimated_g"]))["eta"])
     else:
         cvar_cert = {
             "cvar_interval": None,
@@ -435,7 +453,8 @@ def execute_var_cvar(
         "exact_probability": first_cdf.get("exact_cdf"),
         "classical_exact_probability": first_cdf.get("exact_cdf"),
         "absolute_error": None,
-        "exact_within_ci": all(bool(r.get("exact_within_ci")) for r in ok_cdf) and failures == 0,
+        "exact_within_ci": all(bool(r.get("exact_within_ci")) for r in ok_cdf)
+        and failures == 0,
         "threshold": classical["var"],
         "thresholds": list(losses),
         "threshold_results": None,

@@ -6,7 +6,11 @@ from typing import Any
 
 from qudas.model.conversion import ConversionError, ConversionReport
 from qudas.model.schema import ConversionKind
-from .capabilities import check_conversion, convert as graph_convert, ensure_graph_initialized
+from .capabilities import (
+    check_conversion,
+    convert as graph_convert,
+    ensure_graph_initialized,
+)
 
 
 def port_annealing(source_obj: Any, source_format: str, target_format: str):
@@ -15,7 +19,13 @@ def port_annealing(source_obj: Any, source_format: str, target_format: str):
     src, tgt = source_format.lower(), target_format.lower()
 
     # Gate↔Annealing の直変換を拒否
-    if src in ("gate", "qiskit", "openqasm2", "openqasm3", "qd_algorithm_ir") and tgt in (
+    if src in (
+        "gate",
+        "qiskit",
+        "openqasm2",
+        "openqasm3",
+        "qd_algorithm_ir",
+    ) and tgt in (
         "qubo",
         "ising",
         "annealing",

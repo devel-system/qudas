@@ -69,9 +69,7 @@ class QdPipelineNode:
             parameters=dict(data.get("parameters") or {}),
             metadata=dict(data.get("metadata") or {}),
             input_contract=(
-                DataContract.from_schema_dict(in_c)
-                if isinstance(in_c, dict)
-                else in_c
+                DataContract.from_schema_dict(in_c) if isinstance(in_c, dict) else in_c
             ),
             output_contract=(
                 DataContract.from_schema_dict(out_c)
@@ -349,15 +347,16 @@ class QdPipelineModel:
                     "pipeline_model"
                 )
                 if sub_raw is None:
-                    errors.append(
-                        f"Sub-pipeline node {n.id} requires parameters.model"
-                    )
+                    errors.append(f"Sub-pipeline node {n.id} requires parameters.model")
                 else:
                     try:
                         if isinstance(sub_raw, QdPipelineModel):
                             sub_m = sub_raw
                         elif isinstance(sub_raw, dict):
-                            if "payload" in sub_raw and sub_raw.get("model_type") == "pipeline":
+                            if (
+                                "payload" in sub_raw
+                                and sub_raw.get("model_type") == "pipeline"
+                            ):
                                 sub_m = QdPipelineModel.from_dict(sub_raw["payload"])
                             else:
                                 sub_m = QdPipelineModel.from_dict(sub_raw)
@@ -374,7 +373,10 @@ class QdPipelineModel:
                                 allow_problem_level=allow_problem_level,
                             )
                             for se in sub_errs:
-                                if "Incompatible edge" not in se and "Untyped edge" not in se:
+                                if (
+                                    "Incompatible edge" not in se
+                                    and "Untyped edge" not in se
+                                ):
                                     errors.append(f"Sub-pipeline {n.id}: {se}")
                     except Exception as exc:  # noqa: BLE001
                         errors.append(f"Sub-pipeline {n.id} invalid model: {exc}")
@@ -474,9 +476,9 @@ class QdPipelineModel:
         def _check_nodes(model: "QdPipelineModel") -> None:
             for n in model.nodes:
                 if n.type_id == "qudas.subpipeline":
-                    sub_raw = (n.parameters or {}).get("model") or (n.parameters or {}).get(
-                        "pipeline_model"
-                    )
+                    sub_raw = (n.parameters or {}).get("model") or (
+                        n.parameters or {}
+                    ).get("pipeline_model")
                     if isinstance(sub_raw, QdPipelineModel):
                         _check_nodes(sub_raw)
                     elif isinstance(sub_raw, dict):
@@ -486,7 +488,10 @@ class QdPipelineModel:
                     missing_components.append(f"{n.id}:{n.type_id}")
                 if n.type_id == "qudas.algorithm.annealing_dimod":
                     for implied_dep in ("dimod",):
-                        if implied_dep not in self.dependencies and importlib.util.find_spec(implied_dep) is None:
+                        if (
+                            implied_dep not in self.dependencies
+                            and importlib.util.find_spec(implied_dep) is None
+                        ):
                             if implied_dep not in missing_dependencies:
                                 missing_dependencies.append(implied_dep)
                 elif n.type_id == "qudas.algorithm.qaoa_qiskit":
@@ -499,11 +504,18 @@ class QdPipelineModel:
                     elif q_exp_mode == "exact":
                         q_deps = [("qiskit", "qiskit"), ("numpy", "numpy")]
                     else:
-                        q_deps = [("qiskit", "qiskit"), ("qiskit-aer", "qiskit_aer"), ("numpy", "numpy")]
+                        q_deps = [
+                            ("qiskit", "qiskit"),
+                            ("qiskit-aer", "qiskit_aer"),
+                            ("numpy", "numpy"),
+                        ]
                     if q_opt in ("cobyla", "powell", "nelder-mead"):
                         q_deps.append(("scipy", "scipy"))
                     for implied_dep, mod_n in q_deps:
-                        if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
+                        if (
+                            implied_dep not in self.dependencies
+                            and importlib.util.find_spec(mod_n) is None
+                        ):
                             if implied_dep not in missing_dependencies:
                                 missing_dependencies.append(implied_dep)
                 if n.type_id == "qudas.algorithm.runner":
@@ -538,7 +550,8 @@ class QdPipelineModel:
                                     )
                                 else:
                                     req_deps = tuple(
-                                        getattr(alg_cls, "required_dependencies", ()) or ()
+                                        getattr(alg_cls, "required_dependencies", ())
+                                        or ()
                                     )
                                 # QAOA: optimizer / expectation_mode による追加依存
                                 if alg_id == "qaoa.qiskit":
@@ -554,7 +567,9 @@ class QdPipelineModel:
                                         and q_exp == "exact"
                                         and "qiskit-aer" in dep_list
                                     ):
-                                        dep_list = [d for d in dep_list if d != "qiskit-aer"]
+                                        dep_list = [
+                                            d for d in dep_list if d != "qiskit-aer"
+                                        ]
                                     if q_opt in ("cobyla", "powell", "nelder-mead"):
                                         if "scipy" not in dep_list:
                                             dep_list.append("scipy")
@@ -569,11 +584,19 @@ class QdPipelineModel:
                                     or ()
                                 )
                             for implied_dep in req_deps:
-                                mod_n = pkg_import_map.get(implied_dep, implied_dep.replace("-", "_"))
-                                if implied_dep not in self.dependencies and importlib.util.find_spec(mod_n) is None:
+                                mod_n = pkg_import_map.get(
+                                    implied_dep, implied_dep.replace("-", "_")
+                                )
+                                if (
+                                    implied_dep not in self.dependencies
+                                    and importlib.util.find_spec(mod_n) is None
+                                ):
                                     if implied_dep not in missing_dependencies:
                                         missing_dependencies.append(implied_dep)
-                if n.type_id in ("qudas.application.encode", "qudas.application.decode"):
+                if n.type_id in (
+                    "qudas.application.encode",
+                    "qudas.application.decode",
+                ):
                     adapter_id = (n.parameters or {}).get("adapter_id")
                     if adapter_id:
                         from qudas.application.base import APPLICATION_ADAPTER_REGISTRY
@@ -589,7 +612,10 @@ class QdPipelineModel:
                 missing_dependencies.append(dep)
         for dep in (self.backend_capabilities or {}).get("required_dependencies") or []:
             mod_name = pkg_import_map.get(dep, dep.replace("-", "_"))
-            if importlib.util.find_spec(mod_name) is None and dep not in missing_dependencies:
+            if (
+                importlib.util.find_spec(mod_name) is None
+                and dep not in missing_dependencies
+            ):
                 missing_dependencies.append(dep)
 
         # Backend Capability 検査
@@ -615,7 +641,8 @@ class QdPipelineModel:
         if (
             available_backends is not None
             and caps.get("required_backend") is not None
-            and str(caps["required_backend"]) not in {str(b) for b in available_backends}
+            and str(caps["required_backend"])
+            not in {str(b) for b in available_backends}
         ):
             missing_capabilities.append(f"backend:{caps['required_backend']}")
 
@@ -639,7 +666,9 @@ class QdPipelineModel:
             warnings.append(
                 f"Qudas version differs: saved={recorded_qudas!r}, current={current_env['qudas_version']!r}"
             )
-        recorded_deps = (self.execution_requirements or {}).get("dependency_versions") or {}
+        recorded_deps = (self.execution_requirements or {}).get(
+            "dependency_versions"
+        ) or {}
         if isinstance(recorded_deps, dict):
             cur_pkgs = current_env.get("packages") or {}
             for pkg, old_ver in recorded_deps.items():
@@ -649,7 +678,9 @@ class QdPipelineModel:
                         f"Dependency {pkg!r} version differs: saved={old_ver!r}, current={cur_ver!r}"
                     )
 
-        req_eval_ids = (self.execution_requirements or {}).get("required_evaluator_ids") or []
+        req_eval_ids = (self.execution_requirements or {}).get(
+            "required_evaluator_ids"
+        ) or []
         if req_eval_ids:
             from qudas.application.fmqa_evaluators import has_blackbox_evaluator
 
@@ -757,7 +788,10 @@ class QdPipelineModel:
         conversion_edges = [
             e.to_dict()
             for e in self.edges
-            if e.allow_conversion or e.allow_approximate or e.allow_problem_level or e.converter_id
+            if e.allow_conversion
+            or e.allow_approximate
+            or e.allow_problem_level
+            or e.converter_id
         ]
         validation_errors = self.validate()
         provenance = {
@@ -789,9 +823,7 @@ class QdPipelineModel:
     @classmethod
     def from_envelope(cls, envelope: QdModelEnvelope) -> "QdPipelineModel":
         if envelope.model_type != ModelType.PIPELINE:
-            raise ValueError(
-                f"Expected model_type=pipeline, got {envelope.model_type}"
-            )
+            raise ValueError(f"Expected model_type=pipeline, got {envelope.model_type}")
         return cls.from_dict(envelope.payload)
 
     def to_json(self, indent: int = 2) -> str:
@@ -880,9 +912,7 @@ class QdPipelineModel:
             return True
         return False
 
-    def materialize(
-        self, registry: Optional[ComponentRegistry] = None
-    ) -> "Any":
+    def materialize(self, registry: Optional[ComponentRegistry] = None) -> "Any":
         """登録済みコンポーネントから実行用 QdPipeline を生成する。
 
         Advanced 制御フローの場合は AdvancedPipelineRuntime を返す。
@@ -1001,7 +1031,10 @@ class QdPipelineModel:
             return rt.run(X, y, mode=mode)
 
         pipe = self.materialize(registry=registry)
-        if hasattr(pipe, "run") and pipe.__class__.__name__ == "AdvancedPipelineRuntime":
+        if (
+            hasattr(pipe, "run")
+            and pipe.__class__.__name__ == "AdvancedPipelineRuntime"
+        ):
             return pipe.run(X, y, mode=mode)
         if mode == "fit":
             return pipe.fit(X, y)
@@ -1013,7 +1046,11 @@ class QdPipelineModel:
 
     @staticmethod
     def _coerce_run_output_to_result(raw_out: Any) -> Optional[Any]:
-        from qudas.result.common import QdExperimentResult, ResourceInfo, TimingBreakdown
+        from qudas.result.common import (
+            QdExperimentResult,
+            ResourceInfo,
+            TimingBreakdown,
+        )
 
         if isinstance(raw_out, QdExperimentResult):
             return raw_out
@@ -1032,7 +1069,9 @@ class QdPipelineModel:
                     obj = raw_out.get("estimated_ground_energy")
                 if obj is None:
                     obj = raw_out.get("estimated_probability")
-                if obj is None and isinstance(raw_out.get("classification_metrics"), dict):
+                if obj is None and isinstance(
+                    raw_out.get("classification_metrics"), dict
+                ):
                     obj = raw_out["classification_metrics"].get("accuracy")
                 if obj is None and isinstance(raw_out.get("cluster_metrics"), dict):
                     obj = raw_out["cluster_metrics"].get("silhouette_score")

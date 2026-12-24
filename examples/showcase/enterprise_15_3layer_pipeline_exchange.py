@@ -13,7 +13,11 @@ import tempfile
 import numpy as np
 
 from qudas.algorithms import FMQA, IterativeAmplitudeEstimation, QuantumKernel
-from qudas.applications import FeatureSelection, ProbabilityEstimation, QuantumKernelClassification
+from qudas.applications import (
+    FeatureSelection,
+    ProbabilityEstimation,
+    QuantumKernelClassification,
+)
 from qudas.pipeline.model import QdPipelineModel
 
 
@@ -33,7 +37,12 @@ def main() -> None:
             y_test=[0, 1],
         )
         cls_pm = cls_app.build_pipeline_model(
-            QuantumKernel(backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact")
+            QuantumKernel(
+                backend="pennylane",
+                feature_map="angle_ry",
+                reps=1,
+                execution_mode="exact",
+            )
         )
         cls_path = tmp / "kernel_cls_pipeline.json"
         cls_pm.save(cls_path)
@@ -53,7 +62,9 @@ def main() -> None:
             domain="failure_probability",
         )
         prob_pm = prob_app.build_pipeline_model(
-            IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", epsilon=0.03, seed=7)
+            IterativeAmplitudeEstimation(
+                backend="pennylane", execution_mode="exact", epsilon=0.03, seed=7
+            )
         )
         prob_path = tmp / "iqae_pennylane_pipeline.json"
         prob_pm.save(prob_path)
@@ -75,7 +86,13 @@ def main() -> None:
             evaluator_id="qudas.fs.ridge_mse",
         )
         fs_pm = fs_app.build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=6, max_iterations=6, sampler="dimod_exact", seed=13)
+            FMQA(
+                latent_dim=2,
+                initial_samples=6,
+                max_iterations=6,
+                sampler="dimod_exact",
+                seed=13,
+            )
         )
         fs_path = tmp / "fmqa_fs_pipeline.json"
         fs_pm.save(fs_path)

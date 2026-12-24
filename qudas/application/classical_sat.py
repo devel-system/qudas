@@ -172,7 +172,12 @@ def compare_quantum_and_classical(
     c_found = bool(classical.get("found"))
     q_assign = quantum_output.get("assignment")
     agreement = None
-    if q_found and c_found and q_assign is not None and classical.get("assignment") is not None:
+    if (
+        q_found
+        and c_found
+        and q_assign is not None
+        and classical.get("assignment") is not None
+    ):
         agreement = dict(q_assign) == dict(classical["assignment"]) or (
             # 解が複数ある場合、量子の解が古典的に充足していれば一致扱い
             bool(quantum_output.get("is_feasible"))

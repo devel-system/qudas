@@ -31,7 +31,9 @@ def _city_name(city: Any, idx: int) -> str:
     return str(city)
 
 
-def is_symmetric_distances(distances: Sequence[Sequence[float]], tol: float = 1e-9) -> bool:
+def is_symmetric_distances(
+    distances: Sequence[Sequence[float]], tol: float = 1e-9
+) -> bool:
     """距離行列が対称行列か判定する。"""
     n = len(distances)
     for i in range(n):
@@ -129,7 +131,9 @@ def _extract_cities_and_distances(
                     )
         return names, distances
 
-    raise ValueError("TSP application input requires 'distances' or coordinate 'cities'")
+    raise ValueError(
+        "TSP application input requires 'distances' or coordinate 'cities'"
+    )
 
 
 @register_application_adapter("tsp.route_optimization")
@@ -314,19 +318,31 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 for idx, c in enumerate(raw_cities):
                     if isinstance(c, dict):
                         if "name" not in c and "id" not in c:
-                            errors.append(f"cities[{idx}] dict must have 'name' or 'id'")
+                            errors.append(
+                                f"cities[{idx}] dict must have 'name' or 'id'"
+                            )
                             continue
                         nm = _city_name(c, idx)
                         if raw_dist is None:
                             for coord in ("x", "y"):
-                                if coord not in c or isinstance(c[coord], bool) or not isinstance(c[coord], (int, float)):
-                                    errors.append(f"cities[{idx}].{coord} must be a finite number when 'distances' is omitted")
+                                if (
+                                    coord not in c
+                                    or isinstance(c[coord], bool)
+                                    or not isinstance(c[coord], (int, float))
+                                ):
+                                    errors.append(
+                                        f"cities[{idx}].{coord} must be a finite number when 'distances' is omitted"
+                                    )
                                 elif not math.isfinite(float(c[coord])):
-                                    errors.append(f"cities[{idx}].{coord} must be finite")
+                                    errors.append(
+                                        f"cities[{idx}].{coord} must be finite"
+                                    )
                     elif isinstance(c, str):
                         nm = c
                         if raw_dist is None:
-                            errors.append("distances matrix is required when cities are specified as strings")
+                            errors.append(
+                                "distances matrix is required when cities are specified as strings"
+                            )
                             break
                     else:
                         errors.append(f"cities[{idx}] must be str or dict")
@@ -376,7 +392,11 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
 
         if cons.get("max_total_distance") is not None:
             mtd = cons["max_total_distance"]
-            if isinstance(mtd, bool) or not isinstance(mtd, (int, float)) or not math.isfinite(float(mtd)):
+            if (
+                isinstance(mtd, bool)
+                or not isinstance(mtd, (int, float))
+                or not math.isfinite(float(mtd))
+            ):
                 errors.append("constraints.max_total_distance must be a finite number")
             elif float(mtd) < 0:
                 errors.append("constraints.max_total_distance must be >= 0")
@@ -388,9 +408,13 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 errors.append(str(exc))
                 continue
             if known and (u not in known or v not in known):
-                errors.append(f"constraints.forbidden_edges references unknown city: {(u, v)}")
+                errors.append(
+                    f"constraints.forbidden_edges references unknown city: {(u, v)}"
+                )
             if u == v:
-                errors.append(f"constraints.forbidden_edges self-loop is redundant/invalid: {(u, v)}")
+                errors.append(
+                    f"constraints.forbidden_edges self-loop is redundant/invalid: {(u, v)}"
+                )
 
         return errors
 
@@ -419,9 +443,7 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 if j != i and (i, j) not in forbidden_pairs
             ]
             allowed_in = [
-                j
-                for j in range(n)
-                if j != i and (j, i) not in forbidden_pairs
+                j for j in range(n) if j != i and (j, i) not in forbidden_pairs
             ]
             if not allowed_out:
                 conflicts.append(f"city {city_names[i]!r} has no allowed outgoing edge")
@@ -443,7 +465,10 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
             proof_scope = "necessary_bound_violated" if n > 8 else "exact"
         elif n <= 8:
             biz: Dict[str, Any] = {}
-            if constraints.get("start_city") is not None and str(constraints["start_city"]) in name_to_idx:
+            if (
+                constraints.get("start_city") is not None
+                and str(constraints["start_city"]) in name_to_idx
+            ):
                 biz["start_city"] = name_to_idx[str(constraints["start_city"])]
             if forbidden_pairs:
                 biz["forbidden_edges"] = sorted(forbidden_pairs)
@@ -456,7 +481,9 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
             )
             bf = tmp.classical_brute_force()
             if not bf.get("feasible", False):
-                conflicts.append("no valid tour satisfies all TSP business constraints simultaneously")
+                conflicts.append(
+                    "no valid tour satisfies all TSP business constraints simultaneously"
+                )
             proof_scope = "exact"
         else:
             if not forbidden_pairs and max_dist is None:
@@ -517,7 +544,11 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 "constraint_enforcement": (
                     "in_problem_constraints"
                     if enforce
-                    else ("tour_in_problem_business_post_hoc" if constraints else "tour_only_in_problem")
+                    else (
+                        "tour_in_problem_business_post_hoc"
+                        if constraints
+                        else "tour_only_in_problem"
+                    )
                 ),
             },
         }
@@ -539,7 +570,9 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
         ]
         violations: List[str] = []
         if not is_valid_tour:
-            violations.append("solution does not represent a valid Hamiltonian tour visiting every city once")
+            violations.append(
+                "solution does not represent a valid Hamiltonian tour visiting every city once"
+            )
 
         if constraints.get("start_city") is not None:
             sc = str(constraints["start_city"])
@@ -562,7 +595,11 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
 
         if constraints.get("max_total_distance") is not None:
             bound = float(constraints["max_total_distance"])
-            passed = bool(is_valid_tour and total_distance is not None and total_distance <= bound + 1e-9)
+            passed = bool(
+                is_valid_tour
+                and total_distance is not None
+                and total_distance <= bound + 1e-9
+            )
             checks.append(
                 {
                     "name": "max_total_distance",
@@ -577,7 +614,9 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                 )
 
         if constraints.get("forbidden_edges"):
-            forbidden_set = {_parse_edge_item(e) for e in constraints["forbidden_edges"]}
+            forbidden_set = {
+                _parse_edge_item(e) for e in constraints["forbidden_edges"]
+            }
             traversed: List[Tuple[str, str]] = []
             if is_valid_tour and len(route_indices) == len(city_names):
                 n = len(city_names)
@@ -661,11 +700,19 @@ class TSPRouteOptimizationAdapter(ApplicationAdapter):
                         "distance": d,
                     }
                 )
-            reeval_dist: Optional[float] = float(reeval["objective"]) if math.isfinite(float(reeval["objective"])) else None
+            reeval_dist: Optional[float] = (
+                float(reeval["objective"])
+                if math.isfinite(float(reeval["objective"]))
+                else None
+            )
             total_distance: Optional[float] = float(indep_dist)
         else:
             route = [
-                city_names[int(i)] if isinstance(i, int) and 0 <= i < problem.n else None
+                (
+                    city_names[int(i)]
+                    if isinstance(i, int) and 0 <= i < problem.n
+                    else None
+                )
                 for i in route_indices
             ]
             canonical_route = []

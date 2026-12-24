@@ -11,7 +11,16 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, TYPE_CHECKING  # noqa: F401 — Tuple used by oracle plots
+from typing import (
+    Any,
+    Dict,
+    List,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+    TYPE_CHECKING,
+)  # noqa: F401 — Tuple used by oracle plots
 
 if TYPE_CHECKING:
     from qudas.metrics.spec import MetricSpec
@@ -24,8 +33,7 @@ def _has_gate_counts(raw_gate: Any) -> bool:
     if not isinstance(raw_gate, dict) or not raw_gate:
         return False
     return any(
-        isinstance(blk, dict) and bool(blk.get("counts"))
-        for blk in raw_gate.values()
+        isinstance(blk, dict) and bool(blk.get("counts")) for blk in raw_gate.values()
     )
 
 
@@ -121,21 +129,52 @@ def visualize_experiment_result(
     ):
         iters = [int(item.get("iteration", i)) for i, item in enumerate(conv_history)]
         energies = [float(item["energy"]) for item in conv_history]
-        is_fmqa = (result.algorithm or "") == "fmqa.hybrid" or "candidate_objective" in conv_history[0]
+        is_fmqa = (
+            result.algorithm or ""
+        ) == "fmqa.hybrid" or "candidate_objective" in conv_history[0]
         fig, ax = plt.subplots(figsize=(6.8, 4.2))
         if is_fmqa:
-            ax.plot(iters, energies, marker="o", markersize=4, linewidth=1.6, label="Best observed objective")
+            ax.plot(
+                iters,
+                energies,
+                marker="o",
+                markersize=4,
+                linewidth=1.6,
+                label="Best observed objective",
+            )
             if all("candidate_objective" in item for item in conv_history):
                 cands = [float(item["candidate_objective"]) for item in conv_history]
-                ax.plot(iters, cands, marker="x", markersize=4, linestyle="--", alpha=0.75, label="Sampled candidate objective")
+                ax.plot(
+                    iters,
+                    cands,
+                    marker="x",
+                    markersize=4,
+                    linestyle="--",
+                    alpha=0.75,
+                    label="Sampled candidate objective",
+                )
             if all("surrogate_prediction" in item for item in conv_history):
                 surrs = [float(item["surrogate_prediction"]) for item in conv_history]
-                ax.plot(iters, surrs, linestyle=":", linewidth=1.2, alpha=0.85, label="FM surrogate prediction")
+                ax.plot(
+                    iters,
+                    surrs,
+                    linestyle=":",
+                    linewidth=1.2,
+                    alpha=0.85,
+                    label="FM surrogate prediction",
+                )
             ax.set_xlabel("FMQA Iteration")
             ax.set_ylabel("Objective Value")
             ax.set_title(f"FMQA Hybrid Convergence [{result.backend or 'unknown'}]")
         else:
-            ax.plot(iters, energies, marker="o", markersize=3, linewidth=1.5, label="Variational energy")
+            ax.plot(
+                iters,
+                energies,
+                marker="o",
+                markersize=3,
+                linewidth=1.5,
+                label="Variational energy",
+            )
             exact_e = raw.get("exact_ground_energy")
             if exact_e is not None:
                 ax.axhline(
@@ -147,7 +186,9 @@ def visualize_experiment_result(
                 )
             ax.set_xlabel("Evaluation")
             ax.set_ylabel("Energy")
-            ax.set_title(f"{result.algorithm or 'VQE'} Convergence [{result.backend or 'unknown'}]")
+            ax.set_title(
+                f"{result.algorithm or 'VQE'} Convergence [{result.backend or 'unknown'}]"
+            )
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=8)
         fig.tight_layout()
@@ -169,10 +210,16 @@ def visualize_experiment_result(
         lows = [float(item["probability_interval"][0]) for item in iter_history]
         highs = [float(item["probability_interval"][1]) for item in iter_history]
         mids = [0.5 * (lo + hi) for lo, hi in zip(lows, highs)]
-        stat_audit = raw.get("statistical_audit") if isinstance(raw.get("statistical_audit"), dict) else {}
+        stat_audit = (
+            raw.get("statistical_audit")
+            if isinstance(raw.get("statistical_audit"), dict)
+            else {}
+        )
         cov_guaranteed = stat_audit.get("overall_coverage_guaranteed")
         nom_conf = stat_audit.get("nominal_confidence")
-        conf_pct = f"{100.0 * float(nom_conf):.0f}%" if nom_conf is not None else "nominal"
+        conf_pct = (
+            f"{100.0 * float(nom_conf):.0f}%" if nom_conf is not None else "nominal"
+        )
         if cov_guaranteed is False:
             ci_label = f"Unadjusted sequential CI ({conf_pct}, NOT strictly guaranteed)"
         elif cov_guaranteed is True:
@@ -182,7 +229,10 @@ def visualize_experiment_result(
         fig, ax = plt.subplots(figsize=(6.8, 4.2))
         ax.fill_between(xs, lows, highs, alpha=0.28, label=ci_label)
         ax.plot(xs, mids, marker="o", linewidth=1.5, label="Estimate midpoint")
-        if isinstance(result.solution, dict) and result.solution.get("exact_probability") is not None:
+        if (
+            isinstance(result.solution, dict)
+            and result.solution.get("exact_probability") is not None
+        ):
             exact_p = float(result.solution["exact_probability"])
             ax.axhline(
                 exact_p,
@@ -205,7 +255,9 @@ def visualize_experiment_result(
         return fig
 
     # 1.7. Quantum Kernel 行列のヒートマップ可視化（Train / Test 対応）
-    if isinstance(result.solution, dict) and isinstance(result.solution.get("kernel_matrix"), list):
+    if isinstance(result.solution, dict) and isinstance(
+        result.solution.get("kernel_matrix"), list
+    ):
         import numpy as np
 
         K = np.asarray(result.solution["kernel_matrix"], dtype=float)
@@ -218,7 +270,9 @@ def visualize_experiment_result(
             im_tr = ax_tr.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
             fig.colorbar(im_tr, ax=ax_tr, label="Kernel similarity")
             ax_tr.set_title(f"Train Kernel [{result.backend or 'unknown'}]")
-            im_te = ax_te.imshow(K_test, vmin=0.0, vmax=1.0, cmap="viridis", aspect="auto")
+            im_te = ax_te.imshow(
+                K_test, vmin=0.0, vmax=1.0, cmap="viridis", aspect="auto"
+            )
             fig.colorbar(im_te, ax=ax_te, label="Kernel similarity")
             ax_te.set_title("Test-Train Kernel")
             fig.suptitle(f"{result.algorithm or 'QuantumKernel'} Kernel Matrices")
@@ -227,12 +281,18 @@ def visualize_experiment_result(
             im = ax.imshow(K, vmin=0.0, vmax=1.0, cmap="viridis")
             fig.colorbar(im, ax=ax, label="Kernel similarity")
             sample_ids = result.solution.get("train_sample_ids")
-            if isinstance(sample_ids, list) and len(sample_ids) == K.shape[0] and len(sample_ids) <= 16:
+            if (
+                isinstance(sample_ids, list)
+                and len(sample_ids) == K.shape[0]
+                and len(sample_ids) <= 16
+            ):
                 ax.set_xticks(range(len(sample_ids)))
                 ax.set_xticklabels(sample_ids, rotation=45, ha="right", fontsize=8)
                 ax.set_yticks(range(len(sample_ids)))
                 ax.set_yticklabels(sample_ids, fontsize=8)
-            ax.set_title(f"{result.algorithm or 'QuantumKernel'} Matrix [{result.backend or 'unknown'}]")
+            ax.set_title(
+                f"{result.algorithm or 'QuantumKernel'} Matrix [{result.backend or 'unknown'}]"
+            )
         fig.tight_layout()
         if save_path is not None:
             fig.savefig(save_path, bbox_inches="tight")
@@ -256,8 +316,11 @@ def visualize_experiment_result(
 
         gate_out = QdGateOutput(
             {
-                result.algorithm or "block0": {
-                    "solution": result.solution if isinstance(result.solution, dict) else {},
+                result.algorithm
+                or "block0": {
+                    "solution": (
+                        result.solution if isinstance(result.solution, dict) else {}
+                    ),
                     "counts": dict(result.sampling_distribution),
                     "shots": result.resources.shots,
                     "device": result.backend or "unknown",
@@ -279,7 +342,9 @@ def visualize_experiment_result(
     # 5. 分布が存在しない共通スカラー結果（ClassicalExact 等）
     scalar_items: List[Tuple[str, float]] = []
     if result.problem_objective is not None:
-        scalar_items.append((f"problem_objective ({result.sense})", float(result.problem_objective)))
+        scalar_items.append(
+            (f"problem_objective ({result.sense})", float(result.problem_objective))
+        )
     if result.minimized_energy is not None:
         scalar_items.append(("minimized_energy", float(result.minimized_energy)))
     if result.timing.total_s is not None:
@@ -604,7 +669,9 @@ def _draw_distribution_panel(
     if not groups:
         ax.axis("off")
         ax.set_title(title_override or metric_info.get("display_name", "Distribution"))
-        ax.text(0.5, 0.5, "No results.", ha="center", va="center", transform=ax.transAxes)
+        ax.text(
+            0.5, 0.5, "No results.", ha="center", va="center", transform=ax.transAxes
+        )
         return
 
     alg_keys = list(groups.keys())
@@ -647,9 +714,7 @@ def _draw_distribution_panel(
             vals = groups[k].get("values") or []
             if len(vals) > 1:
                 n_v = len(vals)
-                offsets = [
-                    ((idx / max(n_v - 1, 1)) - 0.5) * 0.18 for idx in range(n_v)
-                ]
+                offsets = [((idx / max(n_v - 1, 1)) - 0.5) * 0.18 for idx in range(n_v)]
                 ax.scatter(
                     [x + dx for dx in offsets],
                     vals,
@@ -799,20 +864,46 @@ def visualize_scaling(
     fig, (ax_time, ax_qual) = plt.subplots(1, 2, figsize=figsize or (11.5, 4.6))
 
     if not series:
-        for ax, t in ((ax_time, "Problem Size vs Runtime"), (ax_qual, "Problem Size vs Solution Quality")):
+        for ax, t in (
+            (ax_time, "Problem Size vs Runtime"),
+            (ax_qual, "Problem Size vs Solution Quality"),
+        ):
             ax.axis("off")
             ax.set_title(t)
-            ax.text(0.5, 0.5, "No scaling data.", ha="center", va="center", transform=ax.transAxes)
+            ax.text(
+                0.5,
+                0.5,
+                "No scaling data.",
+                ha="center",
+                va="center",
+                transform=ax.transAxes,
+            )
     else:
         for alg_key, points in series.items():
-            tag = _short_guarantee_tag(points[0].get("convergence_guarantee", "")) if points else ""
+            tag = (
+                _short_guarantee_tag(points[0].get("convergence_guarantee", ""))
+                if points
+                else ""
+            )
             label = f"{alg_key} {tag}".strip()
 
             # Left: Runtime
-            tx = [p["problem_size"] for p in points if p.get("total_time_mean") is not None]
-            ty = [float(p["total_time_mean"]) for p in points if p.get("total_time_mean") is not None]
+            tx = [
+                p["problem_size"]
+                for p in points
+                if p.get("total_time_mean") is not None
+            ]
+            ty = [
+                float(p["total_time_mean"])
+                for p in points
+                if p.get("total_time_mean") is not None
+            ]
             te = [
-                float(p["total_time_std"]) if p.get("total_time_std") is not None else 0.0
+                (
+                    float(p["total_time_std"])
+                    if p.get("total_time_std") is not None
+                    else 0.0
+                )
                 for p in points
                 if p.get("total_time_mean") is not None
             ]
@@ -841,16 +932,26 @@ def visualize_scaling(
                     and p["optimality_gap"].get("mean") is not None
                 ]
                 qe = [
-                    float(p["optimality_gap"]["std"])
-                    if p["optimality_gap"].get("std") is not None
-                    else 0.0
+                    (
+                        float(p["optimality_gap"]["std"])
+                        if p["optimality_gap"].get("std") is not None
+                        else 0.0
+                    )
                     for p in points
                     if isinstance(p.get("optimality_gap"), dict)
                     and p["optimality_gap"].get("mean") is not None
                 ]
             else:
-                qx = [p["problem_size"] for p in points if p.get("metric_mean") is not None]
-                qy = [float(p["metric_mean"]) for p in points if p.get("metric_mean") is not None]
+                qx = [
+                    p["problem_size"]
+                    for p in points
+                    if p.get("metric_mean") is not None
+                ]
+                qy = [
+                    float(p["metric_mean"])
+                    for p in points
+                    if p.get("metric_mean") is not None
+                ]
                 qe = [
                     float(p["metric_std"]) if p.get("metric_std") is not None else 0.0
                     for p in points
@@ -955,7 +1056,9 @@ def visualize_oracle_resources(
         ancillas.append(res.get("ancilla_qubits"))
         build_t.append(res.get("build_time_s"))
         rep = res.get("decomposition_report") or {}
-        decomp_status.append(str(rep.get("status") or ("complete" if gates[-1] is not None else "n/a")))
+        decomp_status.append(
+            str(rep.get("status") or ("complete" if gates[-1] is not None else "n/a"))
+        )
         bd = res.get("budget_decision") or {}
         if bd.get("verdict"):
             budget_notes.append(str(bd.get("verdict")))
@@ -996,13 +1099,35 @@ def visualize_oracle_resources(
     # Overlay estimated / upper-bound markers (never as filled zero bars).
     for i, (e, u) in enumerate(zip(gates_est, gates_ub)):
         if e is not None:
-            ax0.plot(x[i], float(e), marker="D", color="#c47a00", markersize=7, label="estimated" if i == 0 else None)
+            ax0.plot(
+                x[i],
+                float(e),
+                marker="D",
+                color="#c47a00",
+                markersize=7,
+                label="estimated" if i == 0 else None,
+            )
         if u is not None:
-            ax0.plot(x[i], float(u), marker="^", color="#8a2f2f", markersize=8, label="upper bound" if i == 0 else None)
+            ax0.plot(
+                x[i],
+                float(u),
+                marker="^",
+                color="#8a2f2f",
+                markersize=8,
+                label="upper bound" if i == 0 else None,
+            )
     # Status footnotes
     for i, st in enumerate(decomp_status):
         if st and st not in ("complete", "n/a"):
-            ax0.annotate(st, (x[i], 0), xytext=(0, -28), textcoords="offset points", ha="center", fontsize=7, color="#555555")
+            ax0.annotate(
+                st,
+                (x[i], 0),
+                xytext=(0, -28),
+                textcoords="offset points",
+                ha="center",
+                fontsize=7,
+                color="#555555",
+            )
     handles, labs = ax0.get_legend_handles_labels()
     if handles:
         ax0.legend(handles, labs, fontsize=8, loc="best")
@@ -1016,7 +1141,9 @@ def visualize_oracle_resources(
     n_measured_gates = sum(1 for g in gates if g is not None)
     footer = f"measured gate acquisition: {n_measured_gates}/{n_ok}"
     if any(budget_notes):
-        footer += " | budget: " + ", ".join(f"{l}:{b}" for l, b in zip(labels, budget_notes) if b)
+        footer += " | budget: " + ", ".join(
+            f"{l}:{b}" for l, b in zip(labels, budget_notes) if b
+        )
     fig.text(0.5, 0.01, footer, ha="center", fontsize=8, color="#444444")
 
     fig.tight_layout(rect=(0, 0.04, 1, 1))
@@ -1123,9 +1250,7 @@ def visualize_resource_contract_comparison(
         ax.axis("off")
         ax.text(0.5, 0.5, "No resource rows", ha="center", va="center")
     else:
-        labels = [
-            f"{r.get('sdk_name')}:{r.get('synthesis_strategy')}" for r in rows
-        ]
+        labels = [f"{r.get('sdk_name')}:{r.get('synthesis_strategy')}" for r in rows]
         vals = [r.get("value") for r in rows]
         statuses = [str(r.get("measurement_status") or "not_available") for r in rows]
         colors = [status_colors.get(s, "#2f5d8a") for s in statuses]

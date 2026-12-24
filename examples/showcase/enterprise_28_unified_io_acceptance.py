@@ -77,7 +77,9 @@ def main() -> None:
         path = tmp_path / "knapsack_pipeline.json"
         model.save(path)
         loaded = QdPipelineModel.load(path)
-        report = loaded.verify_reproducibility(KNAPSACK_INPUT, reference_result=reference)
+        report = loaded.verify_reproducibility(
+            KNAPSACK_INPUT, reference_result=reference
+        )
         print(
             f"  valid={loaded.validate() == []} "
             f"compatible={report['environment_compatibility']['compatible']} "

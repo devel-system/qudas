@@ -625,7 +625,10 @@ def compute_optimality_gap(
     - ``reference_result`` 指定時は ``problem_fingerprint`` / ``problem_id`` / ``sense`` 一致を検証する。
     """
     if reference_result is not None:
-        if reference_result.status != "ok" or reference_result.problem_objective is None:
+        if (
+            reference_result.status != "ok"
+            or reference_result.problem_objective is None
+        ):
             raise ValueError("reference_result must be ok and have problem_objective")
         r_fp = (result.provenance or {}).get("problem_fingerprint")
         ref_fp = (reference_result.provenance or {}).get("problem_fingerprint")

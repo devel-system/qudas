@@ -49,6 +49,5 @@ def main() -> None:
     print("reused on triangle:", reused.problem_objective)
 
 
-
 if __name__ == "__main__":
     main()

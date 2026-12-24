@@ -82,7 +82,10 @@ def test_contract_integrates_with_existing_schemas():
 
     model = QAOA(p=1, shots=64, opt_steps=2).to_pipeline_model()
     assert model.input_schema is not None
-    assert model.input_schema["x-qudas-contract"]["semantics"]["bit_order"] == "little_endian"
+    assert (
+        model.input_schema["x-qudas-contract"]["semantics"]["bit_order"]
+        == "little_endian"
+    )
     assert model.output_schema is not None
 
 
@@ -197,4 +200,3 @@ def test_data_contract_compatibility_checks_and_artifact_validation():
     errs = art_contract.validate(wrong_art)
     assert any("QuantumArtifact" in e for e in errs)
     assert any("Bit order" in e for e in errs)
-

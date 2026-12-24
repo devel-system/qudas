@@ -23,7 +23,12 @@ from qudas.application import (
     KnapsackResourceAllocationAdapter,
     MaxCutNetworkPartitionAdapter,
 )
-from qudas.core.contract import ContractViolationError, DataContract, IOLayer, StepIOContract
+from qudas.core.contract import (
+    ContractViolationError,
+    DataContract,
+    IOLayer,
+    StepIOContract,
+)
 from qudas.exchange import (
     normalize_framework_output,
     verify_annealing_equivalence,
@@ -120,7 +125,9 @@ def test_e2e_a_maxcut_full_three_layer_semantic_benchmark_and_reload(tmp_path):
         bit_order="little_endian",
     )
     assert corr.passed
-    assert res_qaoa.problem_objective in corr.details["per_bitstring_objectives"].values()
+    assert (
+        res_qaoa.problem_objective in corr.details["per_bitstring_objectives"].values()
+    )
 
     # 4. 共通 Output Schema 復元 + 制約評価 + 独立再評価
     outs = [
@@ -128,7 +135,10 @@ def test_e2e_a_maxcut_full_three_layer_semantic_benchmark_and_reload(tmp_path):
         for r in comp.results
     ]
     for o in outs:
-        assert adapter_cons.validate_output(o, app_input=app_input, problem=prob_cons) == []
+        assert (
+            adapter_cons.validate_output(o, app_input=app_input, problem=prob_cons)
+            == []
+        )
         assert o["evaluation"]["objective_consistent"] is True
         assert o["constraint_checks"]["enforcement_mode"] == "in_problem_constraints"
     assert outs[0]["cut_value"] == pytest.approx(4.5)
@@ -144,9 +154,15 @@ def test_e2e_a_maxcut_full_three_layer_semantic_benchmark_and_reload(tmp_path):
     assert out_post["evaluation"]["constrained_optimal_certified"] is False
 
     # 5. Metric 比較 & 可視化
-    summary = comp.summarize_by_algorithm("problem_objective", reference_algorithm="classical.exact")
-    assert summary["groups"]["classical.exact"]["optimality_gap"]["mean"] == pytest.approx(0.0)
-    assert summary["groups"]["annealing.dimod_exact"]["optimality_gap"]["mean"] == pytest.approx(0.0)
+    summary = comp.summarize_by_algorithm(
+        "problem_objective", reference_algorithm="classical.exact"
+    )
+    assert summary["groups"]["classical.exact"]["optimality_gap"][
+        "mean"
+    ] == pytest.approx(0.0)
+    assert summary["groups"]["annealing.dimod_exact"]["optimality_gap"][
+        "mean"
+    ] == pytest.approx(0.0)
     fig_path = tmp_path / "e2e_a_compare.png"
     fig = comp.visualize_benchmark(show=False, save_path=fig_path)
     assert isinstance(fig, Figure) and fig_path.exists() and fig_path.stat().st_size > 0
@@ -195,7 +211,9 @@ def test_e2e_b_knapsack_common_adapter_contract_and_separation(tmp_path):
     assert len({r.provenance["problem_fingerprint"] for r in comp.results}) == 1
 
     out_cls = ks_adapter.from_result(comp.results[0], app_input=app_input, problem=prob)
-    out_dimod = ks_adapter.from_result(comp.results[1], app_input=app_input, problem=prob)
+    out_dimod = ks_adapter.from_result(
+        comp.results[1], app_input=app_input, problem=prob
+    )
     for out in (out_cls, out_dimod):
         assert out["feasibility"] is True
         assert set(out["selected_items"]) == {"cpu", "fpga"}
@@ -218,7 +236,12 @@ def test_e2e_b_knapsack_common_adapter_contract_and_separation(tmp_path):
 
 
 def test_e2e_c_hybrid_iterative_pipelines_state_separation_and_reproducibility():
-    from qudas.annealing import QdAnnealingBlock, QdAnnealingExecutor, QdAnnealingIR, QdAnnealingInput
+    from qudas.annealing import (
+        QdAnnealingBlock,
+        QdAnnealingExecutor,
+        QdAnnealingIR,
+        QdAnnealingInput,
+    )
     from qudas.core.contract import make_annealing_input_contract
 
     # --- VQE-like (古典パラメータ <-> Gate 回路評価) ---
@@ -325,18 +348,27 @@ def test_e2e_c_hybrid_iterative_pipelines_state_separation_and_reproducibility()
             yv = np.asarray(X["y"], dtype=float)
             vs = list(X["variables"])
             d = len(vs)
-            cols = [Xm[:, i] for i in range(d)] + [
-                Xm[:, i] * Xm[:, j] for i in range(d) for j in range(i + 1, d)
-            ] + [np.ones(len(Xm))]
+            cols = (
+                [Xm[:, i] for i in range(d)]
+                + [Xm[:, i] * Xm[:, j] for i in range(d) for j in range(i + 1, d)]
+                + [np.ones(len(Xm))]
+            )
             phi = np.column_stack(cols)
-            coef = np.linalg.solve(phi.T @ phi + 1e-4 * np.eye(phi.shape[1]), phi.T @ yv)
-            qubo: Dict[tuple, float] = {(vs[i], vs[i]): float(coef[i]) for i in range(d)}
+            coef = np.linalg.solve(
+                phi.T @ phi + 1e-4 * np.eye(phi.shape[1]), phi.T @ yv
+            )
+            qubo: Dict[tuple, float] = {
+                (vs[i], vs[i]): float(coef[i]) for i in range(d)
+            }
             idx = d
             for i in range(d):
                 for j in range(i + 1, d):
                     qubo[(vs[i], vs[j])] = float(coef[idx])
                     idx += 1
-            return {"ir": QdAnnealingIR(qubo=qubo, offset=float(coef[-1])), "dataset": dict(X)}
+            return {
+                "ir": QdAnnealingIR(qubo=qubo, offset=float(coef[-1])),
+                "dataset": dict(X),
+            }
 
     class AnnealStep(OptimizerStep):
         io_contract = StepIOContract(qubo_c, res_c)
@@ -368,14 +400,21 @@ def test_e2e_c_hybrid_iterative_pipelines_state_separation_and_reproducibility()
             y_new = list(ds["y"]) + [bb(vec)]
             best_y = float(min(y_new))
             self.get_context()["best_y"] = best_y
-            return {"X": list(ds["X"]) + [vec], "y": y_new, "variables": vs, "best_y": best_y}
+            return {
+                "X": list(ds["X"]) + [vec],
+                "y": y_new,
+                "variables": vs,
+                "best_y": best_y,
+            }
 
     reg.register("e2e_c.fit", cls=FitQubo)
     reg.register("e2e_c.anneal", cls=AnnealStep)
     reg.register("e2e_c.eval", cls=EvalStep)
 
     fmqa = TypedPipeline("fmqa_sample_e2e", registry=reg)
-    fmqa.add_step("fit", "e2e_c.fit").add_step("ann", "e2e_c.anneal").add_step("upd", "e2e_c.eval")
+    fmqa.add_step("fit", "e2e_c.fit").add_step("ann", "e2e_c.anneal").add_step(
+        "upd", "e2e_c.eval"
+    )
     fmqa.connect("fit", "ann").connect("ann", "upd")
     fmqa.set_loop(
         iterations=6,
@@ -384,7 +423,12 @@ def test_e2e_c_hybrid_iterative_pipelines_state_separation_and_reproducibility()
     )
     assert fmqa.validate().valid
     init_X = [[0, 0, 0], [1, 1, 1], [0, 1, 0], [1, 1, 0]]
-    fm_in = {"X": init_X, "y": [bb(r) for r in init_X], "variables": ["x0", "x1", "x2"], "best_y": 1.0}
+    fm_in = {
+        "X": init_X,
+        "y": [bb(r) for r in init_X],
+        "variables": ["x0", "x1", "x2"],
+        "best_y": 1.0,
+    }
     fm_1 = fmqa.run(fm_in)
     fm_2 = fmqa.run(fm_in)
     assert fm_1 == fm_2
@@ -400,7 +444,10 @@ def test_e2e_d_model_exchange_security_and_incompatibility_suite(tmp_path):
     adapter = MaxCutNetworkPartitionAdapter()
     app_input = {
         "nodes": ["a", "b", "c"],
-        "edges": [{"u": "a", "v": "b", "weight": 2.0}, {"u": "b", "v": "c", "weight": 1.0}],
+        "edges": [
+            {"u": "a", "v": "b", "weight": 2.0},
+            {"u": "b", "v": "c", "weight": 1.0},
+        ],
     }
     model = adapter.build_pipeline_model(QAOA(p=1, shots=64, opt_steps=3, seed=5))
     path = tmp_path / "secure_model.json"
@@ -433,8 +480,16 @@ def test_e2e_d_model_exchange_security_and_incompatibility_suite(tmp_path):
 
     class GStep(OptimizerStep):
         io_contract = StepIOContract(
-            DataContract(layer=IOLayer.FRAMEWORK, data_kind="gate_input", conversion_format="gate_input"),
-            DataContract(layer=IOLayer.FRAMEWORK, data_kind="gate_input", conversion_format="gate_input"),
+            DataContract(
+                layer=IOLayer.FRAMEWORK,
+                data_kind="gate_input",
+                conversion_format="gate_input",
+            ),
+            DataContract(
+                layer=IOLayer.FRAMEWORK,
+                data_kind="gate_input",
+                conversion_format="gate_input",
+            ),
         )
 
         def optimize(self, X=None, y=None):
@@ -442,7 +497,11 @@ def test_e2e_d_model_exchange_security_and_incompatibility_suite(tmp_path):
 
     class AStep(OptimizerStep):
         io_contract = StepIOContract(
-            DataContract(layer=IOLayer.FRAMEWORK, data_kind="annealing_input", conversion_format="annealing_input"),
+            DataContract(
+                layer=IOLayer.FRAMEWORK,
+                data_kind="annealing_input",
+                conversion_format="annealing_input",
+            ),
             DataContract(layer=IOLayer.FRAMEWORK, data_kind="annealing_output"),
         )
 
@@ -452,7 +511,9 @@ def test_e2e_d_model_exchange_security_and_incompatibility_suite(tmp_path):
     reg.register("e2e_d.g", cls=GStep)
     reg.register("e2e_d.a", cls=AStep)
     bad_conv = TypedPipeline("bad_conv_e2e", registry=reg)
-    bad_conv.add_step("g", "e2e_d.g").add_step("a", "e2e_d.a").connect("g", "a", allow_conversion=True)
+    bad_conv.add_step("g", "e2e_d.g").add_step("a", "e2e_d.a").connect(
+        "g", "a", allow_conversion=True
+    )
     assert not bad_conv.validate().valid
 
     # 5. 秘密情報の混入
@@ -501,11 +562,15 @@ def test_e2e_e_benchmark_reliability_and_enterprise_value_sample(tmp_path):
     for idx, prob in enumerate(problems):
         comp = bm.comparisons[idx]
         ref = prob.classical_brute_force()["objective"]
-        summary = comp.summarize_by_algorithm("problem_objective", reference_algorithm="classical.exact")
+        summary = comp.summarize_by_algorithm(
+            "problem_objective", reference_algorithm="classical.exact"
+        )
         assert summary["reference_objective"] == pytest.approx(ref)
         for res in comp.results:
             if res.status == "ok":
-                assert res.problem_objective == pytest.approx(prob.reevaluate(res.solution)["objective"])
+                assert res.problem_objective == pytest.approx(
+                    prob.reevaluate(res.solution)["objective"]
+                )
                 # 保存・復元後も値・provenance が保持される
                 rp = tmp_path / f"res_{idx}_{res.algorithm}_{res.random_seed}.json"
                 res.save(rp)
@@ -526,10 +591,14 @@ def test_e2e_e_benchmark_reliability_and_enterprise_value_sample(tmp_path):
         / "evaluation"
         / "benchmark_value_comparison.py"
     )
-    spec = importlib.util.spec_from_file_location("benchmark_value_comparison", example_path)
+    spec = importlib.util.spec_from_file_location(
+        "benchmark_value_comparison", example_path
+    )
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)
     val_summary = mod.evaluate_enterprise_value_metrics()
-    assert val_summary["metrics"]["pipeline_save_reload_success_rate"] == pytest.approx(1.0)
+    assert val_summary["metrics"]["pipeline_save_reload_success_rate"] == pytest.approx(
+        1.0
+    )
     assert val_summary["metrics"]["contract_detected_mismatch_count"] >= 5

@@ -55,14 +55,21 @@ def main() -> None:
     with OUT.open("w", newline="") as f:
         writer = csv.DictWriter(
             f,
-            fieldnames=["file", "total_lines", "loc_no_blank_comment", "import_statements"],
+            fieldnames=[
+                "file",
+                "total_lines",
+                "loc_no_blank_comment",
+                "import_statements",
+            ],
         )
         writer.writeheader()
         writer.writerows(rows)
 
     # summary JSON for reports
     summary = {r["file"]: r["loc_no_blank_comment"] for r in rows}
-    (ROOT / "results" / "code-metrics-summary.json").write_text(json.dumps(summary, indent=2))
+    (ROOT / "results" / "code-metrics-summary.json").write_text(
+        json.dumps(summary, indent=2)
+    )
     print(f"wrote {OUT} ({len(rows)} files)")
     for r in rows:
         print(f"  {r['loc_no_blank_comment']:4d}  {r['file']}")

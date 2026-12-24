@@ -31,7 +31,11 @@ import random
 from typing import Any, Dict, List, Optional, Tuple
 
 from qudas.algorithm.registry import register_algorithm
-from qudas.algorithm.runners import _build_runner_provenance, _to_json_native, register_runner
+from qudas.algorithm.runners import (
+    _build_runner_provenance,
+    _to_json_native,
+    register_runner,
+)
 from qudas.gate.block import QdGateBlock
 from qudas.gate.executor import QdGateExecutor
 from qudas.gate.input import QdGateInput
@@ -75,7 +79,9 @@ def _measure_search_qiskit(
     """Q^k A |0> を実行し (状態確率 or 経験確率, counts, gate_count, depth, 目的フラグ P(1)) を返す。"""
     n = problem.num_state_qubits
     obj_q = problem.objective_qubit
-    qc = build_grover_power_circuit(a_circuit, q_circuit, k, obj_q, measure_objective=False)
+    qc = build_grover_power_circuit(
+        a_circuit, q_circuit, k, obj_q, measure_objective=False
+    )
     if execution_mode == "exact":
         from qiskit.quantum_info import Statevector
 
@@ -110,7 +116,9 @@ def _measure_search_pennylane(
     shots: int,
     execution_mode: str,
     seed: Optional[int],
-) -> Tuple[Dict[int, float], Optional[Dict[int, int]], int, int, float, ProviderJobMetadata]:
+) -> Tuple[
+    Dict[int, float], Optional[Dict[int, int]], int, int, float, ProviderJobMetadata
+]:
     n = problem.num_state_qubits
     obj_q = problem.objective_qubit
     n_total = problem.num_qubits
@@ -140,23 +148,35 @@ def _measure_search_pennylane(
         return dist, None, len(ir_k.gates), _compute_ir_depth(ir_k), p_obj, meta
 
     ir_k = build_grover_power_ir(a_ir, q_ir, k, obj_q, measure_objective=False)
-    ir_k.gates.extend(QdGateIR(gate="measure", targets=[q], clbits=[q]) for q in range(n))
+    ir_k.gates.extend(
+        QdGateIR(gate="measure", targets=[q], clbits=[q]) for q in range(n)
+    )
     provider_cfg: Dict[str, Any] = {"shots": int(shots)}
     if seed is not None:
         provider_cfg["seed"] = int(seed)
     executor = QdGateExecutor(provider="pennylane", provider_config=provider_cfg)
     gate_out = executor.run(
-        QdGateInput(blocks=[QdGateBlock(gates=ir_k.gates, num_qubits=n_total, label="aa_grover")])
+        QdGateInput(
+            blocks=[
+                QdGateBlock(gates=ir_k.gates, num_qubits=n_total, label="aa_grover")
+            ]
+        )
     )
     blk = gate_out.to_dict()["aa_grover"]
-    counts = {int(str(key), 2): int(v) for key, v in dict(blk.get("counts", {})).items()}
-    dist = {i: c / float(shots) for i, c in counts.items()}
-    raw_meta = blk.get("metadata") if isinstance(blk.get("metadata"), dict) else {
-        "provider": "pennylane",
-        "backend_name": "pennylane.default_qubit",
-        "execution_status": "DONE",
-        "shots": shots,
+    counts = {
+        int(str(key), 2): int(v) for key, v in dict(blk.get("counts", {})).items()
     }
+    dist = {i: c / float(shots) for i, c in counts.items()}
+    raw_meta = (
+        blk.get("metadata")
+        if isinstance(blk.get("metadata"), dict)
+        else {
+            "provider": "pennylane",
+            "backend_name": "pennylane.default_qubit",
+            "execution_status": "DONE",
+            "shots": shots,
+        }
+    )
     meta = normalize_provider_metadata(raw_meta, provider="pennylane")
     return dist, counts, len(ir_k.gates), _compute_ir_depth(ir_k), float("nan"), meta
 
@@ -194,7 +214,9 @@ def _error_result(
     )
 
 
-def _sample_state_from_dist(dist: Dict[int, float], rng: random.Random) -> Optional[int]:
+def _sample_state_from_dist(
+    dist: Dict[int, float], rng: random.Random
+) -> Optional[int]:
     if not dist:
         return None
     items = sorted(dist.items())
@@ -257,7 +279,9 @@ def _bbht_search(
             return 0.0
         if use_predicate:
             # 分布に現れた状態のみ古典検証（合成時の全列挙ではない）
-            return float(sum(p for s, p in dist_map.items() if problem.is_marked(int(s))))
+            return float(
+                sum(p for s, p in dist_map.items() if problem.is_marked(int(s)))
+            )
         return float(sum(p for s, p in dist_map.items() if s in marked))
 
     # BBHT は原則 1 測定/試行。shots モードでも試行あたり 1 shot を基本とする。
@@ -379,10 +403,14 @@ def run_amplitude_amplification(
     timer = Timer()
     backend = str(params.get("backend", "qiskit")).lower()
     if backend not in ("qiskit", "pennylane"):
-        raise ValueError(f"Unsupported aa.grover backend {backend!r}; expected 'qiskit' or 'pennylane'")
+        raise ValueError(
+            f"Unsupported aa.grover backend {backend!r}; expected 'qiskit' or 'pennylane'"
+        )
     execution_mode = str(params.get("execution_mode", "shots")).lower()
     if execution_mode not in ("shots", "exact"):
-        raise ValueError(f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}")
+        raise ValueError(
+            f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}"
+        )
     shots = int(params.get("shots", 1024))
     seed = params.get("seed", None)
     solution_count = str(params.get("solution_count", "known")).lower()
@@ -414,8 +442,12 @@ def run_amplitude_amplification(
     n = problem.num_state_qubits
     structural = oracle_synth == "reversible_cnf"
     if backend == "qiskit":
-        req_deps: Tuple[str, ...] = ("qiskit",) if execution_mode == "exact" else ("qiskit", "qiskit-aer")
-        backend_label = "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        req_deps: Tuple[str, ...] = (
+            ("qiskit",) if execution_mode == "exact" else ("qiskit", "qiskit-aer")
+        )
+        backend_label = (
+            "qiskit_statevector" if execution_mode == "exact" else "qiskit_aer"
+        )
         try:
             import qiskit  # noqa: F401
 
@@ -423,25 +455,40 @@ def run_amplitude_amplification(
                 import qiskit_aer  # noqa: F401
         except ImportError as exc:
             return _error_result(
-                problem, package, params, backend=backend, backend_label=backend_label,
-                deps=req_deps, exc=exc,
+                problem,
+                package,
+                params,
+                backend=backend,
+                backend_label=backend_label,
+                deps=req_deps,
+                exc=exc,
             )
     else:
         req_deps = ("pennylane",)
-        backend_label = "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        backend_label = (
+            "pennylane_exact" if execution_mode == "exact" else "pennylane_shots"
+        )
         try:
             import pennylane  # noqa: F401
         except ImportError as exc:
             return _error_result(
-                problem, package, params, backend=backend, backend_label=backend_label,
-                deps=req_deps, exc=exc,
+                problem,
+                package,
+                params,
+                backend=backend,
+                backend_label=backend_label,
+                deps=req_deps,
+                exc=exc,
             )
 
     # 合成方式・資源予算を Problem へ反映（既存 Problem 属性を破壊せず上書き）
     synth_strategy = params.get("synthesis_strategy", None)
     if synth_strategy is not None:
         problem.synthesis_strategy = str(synth_strategy).strip().lower()
-        if getattr(problem, "oracle_synthesis", "") == "reversible_cnf" and problem.boolean_oracle_spec is not None:
+        if (
+            getattr(problem, "oracle_synthesis", "") == "reversible_cnf"
+            and problem.boolean_oracle_spec is not None
+        ):
             from qudas.application.oracle_resource import estimate_layout_for_strategy
 
             layout = estimate_layout_for_strategy(
@@ -510,7 +557,11 @@ def run_amplitude_amplification(
         raise
 
     if solution_count == "unknown":
-        max_q = int(params.get("max_oracle_queries", max(8, int(4 * math.sqrt(problem.num_states)))))
+        max_q = int(
+            params.get(
+                "max_oracle_queries", max(8, int(4 * math.sqrt(problem.num_states)))
+            )
+        )
         if max_q < 1:
             raise ValueError(f"max_oracle_queries must be >= 1, got {max_q}")
         bbht_lambda = float(params.get("bbht_lambda", 6.0 / 5.0))
@@ -569,8 +620,12 @@ def run_amplitude_amplification(
             "search_mode": "bbht",
             "solution_count": "unknown",
             "candidate_state": candidate,
-            "candidate_bits": problem.index_to_bits(candidate) if candidate is not None else None,
-            "candidate_bitstring": _bitstring(candidate, n) if candidate is not None else None,
+            "candidate_bits": (
+                problem.index_to_bits(candidate) if candidate is not None else None
+            ),
+            "candidate_bitstring": (
+                _bitstring(candidate, n) if candidate is not None else None
+            ),
             "marked_states_observed": observed_marked,
             "success_probability": success_probability,
             "theoretical_success_probability": theory_p,
@@ -589,7 +644,11 @@ def run_amplitude_amplification(
             "num_states": problem.num_states,
             "num_marked": problem.num_marked,
             "theta": problem.theta,
-            "probability_kind": "statevector_exact" if execution_mode == "exact" else "empirical_frequency",
+            "probability_kind": (
+                "statevector_exact"
+                if execution_mode == "exact"
+                else "empirical_frequency"
+            ),
             "candidate_rule": "BBHT random-j measurement; classically verified against marked set",
             "does_not_prove_unsatisfiability": True,
         }
@@ -613,13 +672,19 @@ def run_amplitude_amplification(
             backend_name=backend_label,
             execution_status="DONE",
             shots=None if execution_mode == "exact" else bbht["num_circuits"],
-            device_info={"mode": execution_mode, "num_qubits": problem.num_qubits, "search": "bbht"},
+            device_info={
+                "mode": execution_mode,
+                "num_qubits": problem.num_qubits,
+                "search": "bbht",
+            },
         )
         gate_out = QdGateOutput(
             {
                 "aa_grover_bbht": {
                     "counts": dict(sampling) if counts is not None else {},
-                    "shots": None if execution_mode == "exact" else bbht["num_circuits"],
+                    "shots": (
+                        None if execution_mode == "exact" else bbht["num_circuits"]
+                    ),
                     "bit_order": "little_endian",
                     "device": backend_label,
                     "metadata": meta.to_dict(),
@@ -667,7 +732,12 @@ def run_amplitude_amplification(
                 "execution_mode": execution_mode,
                 "search_mode": "bbht",
             },
-            conversion_path=["grover_search_problem", "state_prep+oracle", "bbht", backend_label],
+            conversion_path=[
+                "grover_search_problem",
+                "state_prep+oracle",
+                "bbht",
+                backend_label,
+            ],
             conversion_kind="problem_level",
             dependencies=req_deps,
             verification_results={
@@ -729,7 +799,9 @@ def run_amplitude_amplification(
                 "cost_info": cost_info,
                 "sdk_circuit_provenance": sdk_circuit_provenance,
                 "classical_comparison": classical_comparison,
-                "state_distribution": {_bitstring(s, n): float(p) for s, p in sorted(dist.items())},
+                "state_distribution": {
+                    _bitstring(s, n): float(p) for s, p in sorted(dist.items())
+                },
                 "marked_states": sorted(marked) if not structural else observed_marked,
                 "cost_caveat": cost_caveat,
                 "bbht": bbht,
@@ -741,20 +813,34 @@ def run_amplitude_amplification(
     # ---- known-M path (既存) ----
     if backend == "qiskit":
         dist, counts, g_cnt, depth, p_obj = _measure_search_qiskit(
-            problem, a_obj, q_obj, k,
-            shots=shots, execution_mode=execution_mode, seed=seed,
+            problem,
+            a_obj,
+            q_obj,
+            k,
+            shots=shots,
+            execution_mode=execution_mode,
+            seed=seed,
         )
         meta = ProviderJobMetadata(
             provider="qiskit",
-            backend_name="qiskit.statevector" if execution_mode == "exact" else "qiskit.aer_simulator",
+            backend_name=(
+                "qiskit.statevector"
+                if execution_mode == "exact"
+                else "qiskit.aer_simulator"
+            ),
             execution_status="DONE",
             shots=None if execution_mode == "exact" else shots,
             device_info={"mode": execution_mode, "num_qubits": problem.num_qubits},
         )
     else:
         dist, counts, g_cnt, depth, p_obj, meta = _measure_search_pennylane(
-            problem, a_obj, q_obj, k,
-            shots=shots, execution_mode=execution_mode, seed=seed,
+            problem,
+            a_obj,
+            q_obj,
+            k,
+            shots=shots,
+            execution_mode=execution_mode,
+            seed=seed,
         )
 
     marked = set(problem.marked_states)
@@ -810,8 +896,12 @@ def run_amplitude_amplification(
     solution_payload: Dict[str, Any] = {
         "found": found,
         "candidate_state": candidate,
-        "candidate_bits": problem.index_to_bits(candidate) if candidate is not None else None,
-        "candidate_bitstring": _bitstring(candidate, n) if candidate is not None else None,
+        "candidate_bits": (
+            problem.index_to_bits(candidate) if candidate is not None else None
+        ),
+        "candidate_bitstring": (
+            _bitstring(candidate, n) if candidate is not None else None
+        ),
         "marked_states_observed": observed_marked,
         "success_probability": success_probability,
         "theoretical_success_probability": theory_p,
@@ -821,7 +911,9 @@ def run_amplitude_amplification(
         "num_states": problem.num_states,
         "num_marked": problem.num_marked,
         "theta": problem.theta,
-        "probability_kind": "statevector_exact" if execution_mode == "exact" else "empirical_frequency",
+        "probability_kind": (
+            "statevector_exact" if execution_mode == "exact" else "empirical_frequency"
+        ),
         "candidate_rule": "most_probable_state; ties -> marked first, then lowest index; classically verified",
     }
     if execution_mode == "exact":
@@ -893,14 +985,23 @@ def run_amplitude_amplification(
             "execution_mode": execution_mode,
             "oracle_synthesis": oracle_synth,
         },
-        conversion_path=["grover_search_problem", "state_prep+oracle", "amplitude_amplification", backend_label],
+        conversion_path=[
+            "grover_search_problem",
+            "state_prep+oracle",
+            "amplitude_amplification",
+            backend_label,
+        ],
         conversion_kind="problem_level",
         dependencies=req_deps,
         verification_results={
             "theoretical_success_probability": theory_p,
             "absolute_error_vs_theory": abs_err_theory,
             "classically_verified_marked": found,
-            "num_marked": problem.num_marked if getattr(problem, "marked_count_known", True) else None,
+            "num_marked": (
+                problem.num_marked
+                if getattr(problem, "marked_count_known", True)
+                else None
+            ),
         },
         extra={
             "cost_caveat": cost_caveat,
@@ -942,7 +1043,9 @@ def run_amplitude_amplification(
                 "grover_iterations": k,
                 "oracle_applications_per_circuit": oracle_apps_per_circuit,
                 "total_oracle_applications": (
-                    oracle_apps_per_circuit * shots if execution_mode == "shots" else oracle_apps_per_circuit
+                    oracle_apps_per_circuit * shots
+                    if execution_mode == "shots"
+                    else oracle_apps_per_circuit
                 ),
                 "grover_operator_gate_count": q_gate_count,
                 "grover_operator_depth": q_depth,
@@ -968,7 +1071,9 @@ def run_amplitude_amplification(
             "cost_info": cost_info,
             "sdk_circuit_provenance": sdk_circuit_provenance,
             "classical_comparison": classical_comparison,
-            "state_distribution": {_bitstring(s, n): float(p) for s, p in sorted(dist.items())},
+            "state_distribution": {
+                _bitstring(s, n): float(p) for s, p in sorted(dist.items())
+            },
             "marked_states": sorted(marked),
             "cost_caveat": cost_caveat,
             "gate_output": _to_json_native(gate_out.to_dict()),
@@ -1019,9 +1124,16 @@ class AmplitudeAmplification(QdAlgorithm):
         "pennylane": ("pennylane",),
     }
     backend_requirements = ("gate", "qiskit")
-    required_problem_attrs = ("validate", "build_state_preparation_circuit", "marked_states")
+    required_problem_attrs = (
+        "validate",
+        "build_state_preparation_circuit",
+        "marked_states",
+    )
     problem_data_kind = "grover_search_problem"
-    io_semantics = {"bit_order": "little_endian", "task": "amplitude_amplification_search"}
+    io_semantics = {
+        "bit_order": "little_endian",
+        "task": "amplitude_amplification_search",
+    }
     pipeline_step_type_id = "qudas.algorithm.runner"
 
     _ALLOWED_KEYS = frozenset(
@@ -1102,18 +1214,24 @@ class AmplitudeAmplification(QdAlgorithm):
             )
         backend = str(params.get("backend", "qiskit")).lower()
         if backend not in ("qiskit", "pennylane"):
-            raise ValueError(f"backend must be 'qiskit' or 'pennylane', got {backend!r}")
+            raise ValueError(
+                f"backend must be 'qiskit' or 'pennylane', got {backend!r}"
+            )
         iterations = params.get("iterations", None)
         if iterations is not None:
             if isinstance(iterations, bool) or not isinstance(iterations, int):
-                raise TypeError(f"iterations must be an int or None, got {type(iterations).__name__}")
+                raise TypeError(
+                    f"iterations must be an int or None, got {type(iterations).__name__}"
+                )
             if iterations < 0 or iterations > MAX_GROVER_ITERATIONS:
                 raise ValueError(
                     f"iterations must be in [0, {MAX_GROVER_ITERATIONS}], got {iterations}"
                 )
         execution_mode = str(params.get("execution_mode", "shots")).lower()
         if execution_mode not in ("shots", "exact"):
-            raise ValueError(f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}")
+            raise ValueError(
+                f"execution_mode must be 'shots' or 'exact', got {execution_mode!r}"
+            )
         shots = _check_positive_int("shots", params.get("shots", 1024))
         seed = _check_optional_seed(params.get("seed", None))
         solution_count = str(params.get("solution_count", "known")).lower()
@@ -1128,7 +1246,9 @@ class AmplitudeAmplification(QdAlgorithm):
             )
         bbht_lambda = float(params.get("bbht_lambda", 6.0 / 5.0))
         if not math.isfinite(bbht_lambda) or bbht_lambda <= 1.0:
-            raise ValueError(f"bbht_lambda must be a finite float > 1, got {bbht_lambda!r}")
+            raise ValueError(
+                f"bbht_lambda must be a finite float > 1, got {bbht_lambda!r}"
+            )
         oracle_synthesis = params.get("oracle_synthesis", None)
         if oracle_synthesis is not None:
             oracle_synthesis = str(oracle_synthesis).strip().lower()

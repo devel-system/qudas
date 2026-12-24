@@ -45,7 +45,9 @@ _ALLOWED_CONDITION_OPS = frozenset({"eq", "ne", "lt", "le", "gt", "ge"})
 def _validate_condition_spec(cond: Any, context: str) -> List[str]:
     errors: List[str] = []
     if not isinstance(cond, dict):
-        return [f"{context}: condition must be a declarative dict, got {type(cond).__name__}"]
+        return [
+            f"{context}: condition must be a declarative dict, got {type(cond).__name__}"
+        ]
     op = cond.get("op")
     if op is not None and op not in _ALLOWED_CONDITION_OPS:
         errors.append(
@@ -55,7 +57,9 @@ def _validate_condition_spec(cond: Any, context: str) -> List[str]:
     return errors
 
 
-def _extract_subpipeline_model(node: QdPipelineNode, global_params: Optional[Dict[str, Any]] = None) -> Optional[QdPipelineModel]:
+def _extract_subpipeline_model(
+    node: QdPipelineNode, global_params: Optional[Dict[str, Any]] = None
+) -> Optional[QdPipelineModel]:
     params = dict(global_params or {})
     params.update(node.parameters or {})
     nested = params.get("model") or params.get("pipeline_model")
@@ -132,7 +136,10 @@ def resolve_node_contracts(
     out_c: Optional[DataContract] = node.output_contract
 
     # Sub-pipeline ノードの場合、埋め込みモデルの境界スキーマを参照
-    if node.type_id == "qudas.subpipeline" or (node.metadata or {}).get("role") == "subpipeline":
+    if (
+        node.type_id == "qudas.subpipeline"
+        or (node.metadata or {}).get("role") == "subpipeline"
+    ):
         sub_model = _extract_subpipeline_model(node, global_params)
         if sub_model is not None:
             sub_in: Optional[DataContract] = (
@@ -146,7 +153,9 @@ def resolve_node_contracts(
                 else None
             )
             if sub_in is None and sub_model.nodes:
-                entry_id = sub_model.ordered_node_ids()[0] if not sub_model.edges else None
+                entry_id = (
+                    sub_model.ordered_node_ids()[0] if not sub_model.edges else None
+                )
                 if entry_id is None:
                     indeg = {n.id: 0 for n in sub_model.nodes}
                     for e in sub_model.edges:
@@ -160,7 +169,9 @@ def resolve_node_contracts(
                         entry_node, registry, global_params=sub_model.parameters
                     )
             if sub_out is None and sub_model.nodes:
-                exit_id = sub_model.ordered_node_ids()[-1] if not sub_model.edges else None
+                exit_id = (
+                    sub_model.ordered_node_ids()[-1] if not sub_model.edges else None
+                )
                 if exit_id is None:
                     outdeg = {n.id: 0 for n in sub_model.nodes}
                     for e in sub_model.edges:
@@ -175,14 +186,18 @@ def resolve_node_contracts(
                     )
 
             if in_c is not None and sub_in is not None:
-                compat = check_contract_compatibility(in_c, sub_in, allow_conversion=False)
+                compat = check_contract_compatibility(
+                    in_c, sub_in, allow_conversion=False
+                )
                 if not compat.compatible:
                     errors.extend(
                         f"Sub-pipeline {node.id!r} input contract mismatch with inner model: {err}"
                         for err in compat.errors
                     )
             if out_c is not None and sub_out is not None:
-                compat = check_contract_compatibility(sub_out, out_c, allow_conversion=False)
+                compat = check_contract_compatibility(
+                    sub_out, out_c, allow_conversion=False
+                )
                 if not compat.compatible:
                     errors.extend(
                         f"Sub-pipeline {node.id!r} output contract mismatch with inner model: {err}"
@@ -198,7 +213,9 @@ def resolve_node_contracts(
             f"Node {node.id!r} has non-string type_id: {type(node.type_id).__name__}"
         )
         return in_c, out_c, errors
-    comp_cls = registry._classes.get(node.type_id) if hasattr(registry, "_classes") else None
+    comp_cls = (
+        registry._classes.get(node.type_id) if hasattr(registry, "_classes") else None
+    )
     comp_contract: Optional[StepIOContract] = None
     if comp_cls is not None:
         merged_params = dict(global_params or {})
@@ -257,7 +274,9 @@ class EdgeValidationIssue:
             "target": self.target,
             "compatible": self.compatible,
             "untyped": self.untyped,
-            "compatibility": self.compatibility.to_dict() if self.compatibility else None,
+            "compatibility": (
+                self.compatibility.to_dict() if self.compatibility else None
+            ),
             "message": self.message,
         }
 
@@ -356,7 +375,10 @@ def validate_pipeline_model_contracts(
         }
 
         # Sub-pipeline の再帰検証
-        if node.type_id == "qudas.subpipeline" or (node.metadata or {}).get("role") == "subpipeline":
+        if (
+            node.type_id == "qudas.subpipeline"
+            or (node.metadata or {}).get("role") == "subpipeline"
+        ):
             sub_model = _extract_subpipeline_model(node, model.parameters)
             if sub_model is not None:
                 sub_report = validate_pipeline_model_contracts(
@@ -383,16 +405,18 @@ def validate_pipeline_model_contracts(
             if cond is None:
                 errors.append(f"Branch node {node.id!r} missing condition")
             else:
-                errors.extend(
-                    _validate_condition_spec(cond, f"branch:{node.id}")
-                )
+                errors.extend(_validate_condition_spec(cond, f"branch:{node.id}"))
 
     # 制御フロー種別ごとの暗黙エッジ構築
     cf = model.control_flow
     details = cf.details or {}
     effective_edges: List[QdPipelineEdge] = list(model.edges)
 
-    if not effective_edges and cf.kind in ("sequential", "loop") and len(model.nodes) > 1:
+    if (
+        not effective_edges
+        and cf.kind in ("sequential", "loop")
+        and len(model.nodes) > 1
+    ):
         for idx in range(len(model.nodes) - 1):
             effective_edges.append(
                 QdPipelineEdge(
@@ -418,9 +442,16 @@ def validate_pipeline_model_contracts(
             for idx in range(len(path_nodes) - 1):
                 if path_nodes[idx] in node_map and path_nodes[idx + 1] in node_map:
                     effective_edges.append(
-                        QdPipelineEdge(source=path_nodes[idx], target=path_nodes[idx + 1])
+                        QdPipelineEdge(
+                            source=path_nodes[idx], target=path_nodes[idx + 1]
+                        )
                     )
-            if join_id and path_nodes and join_id in node_map and path_nodes[-1] in node_map:
+            if (
+                join_id
+                and path_nodes
+                and join_id in node_map
+                and path_nodes[-1] in node_map
+            ):
                 effective_edges.append(
                     QdPipelineEdge(source=path_nodes[-1], target=join_id)
                 )
@@ -449,8 +480,12 @@ def validate_pipeline_model_contracts(
             t_head = resolved_in.get(true_nodes[0])
             f_head = resolved_in.get(false_nodes[0])
             if t_head is not None and f_head is not None:
-                c_tf = check_contract_compatibility(t_head, f_head, allow_conversion=False)
-                c_ft = check_contract_compatibility(f_head, t_head, allow_conversion=False)
+                c_tf = check_contract_compatibility(
+                    t_head, f_head, allow_conversion=False
+                )
+                c_ft = check_contract_compatibility(
+                    f_head, t_head, allow_conversion=False
+                )
                 if not c_tf.compatible and not c_ft.compatible:
                     warnings.append(
                         f"Branch paths {true_nodes[0]!r} and {false_nodes[0]!r} have distinct input contracts"
@@ -468,12 +503,19 @@ def validate_pipeline_model_contracts(
             resolved_out[join_id] = _join_effective_output_contract(
                 j_node, resolved_out.get(join_id), j_strategy, tail_outs
             )
-            if j_strategy == "last" and len([o for o in tail_outs if o is not None]) == 2:
+            if (
+                j_strategy == "last"
+                and len([o for o in tail_outs if o is not None]) == 2
+            ):
                 o_t, o_f = tail_outs[0], tail_outs[1]
                 assert o_t is not None and o_f is not None
                 if (
-                    not check_contract_compatibility(o_t, o_f, allow_conversion=False).compatible
-                    and not check_contract_compatibility(o_f, o_t, allow_conversion=False).compatible
+                    not check_contract_compatibility(
+                        o_t, o_f, allow_conversion=False
+                    ).compatible
+                    and not check_contract_compatibility(
+                        o_f, o_t, allow_conversion=False
+                    ).compatible
                 ):
                     errors.append(
                         f"Branch join(last) node {join_id!r}: true/false branch outputs are incompatible"
@@ -497,11 +539,19 @@ def validate_pipeline_model_contracts(
             for idx in range(len(br) - 1):
                 if br[idx] in node_map and br[idx + 1] in node_map:
                     edge_pair = (br[idx], br[idx + 1])
-                    if not any((e.source, e.target) == edge_pair for e in effective_edges):
-                        effective_edges.append(QdPipelineEdge(source=br[idx], target=br[idx + 1]))
+                    if not any(
+                        (e.source, e.target) == edge_pair for e in effective_edges
+                    ):
+                        effective_edges.append(
+                            QdPipelineEdge(source=br[idx], target=br[idx + 1])
+                        )
             if join_id and join_id in node_map and br[-1] in node_map:
-                if not any((e.source, e.target) == (br[-1], join_id) for e in effective_edges):
-                    effective_edges.append(QdPipelineEdge(source=br[-1], target=join_id))
+                if not any(
+                    (e.source, e.target) == (br[-1], join_id) for e in effective_edges
+                ):
+                    effective_edges.append(
+                        QdPipelineEdge(source=br[-1], target=join_id)
+                    )
             if br[0] in node_map:
                 branch_head_ins.append(resolved_in.get(br[0]))
             if br[-1] in node_map:
@@ -531,11 +581,19 @@ def validate_pipeline_model_contracts(
                 j_strategy = (j_node.metadata or {}).get("join", "dict")
                 j_in = resolved_in.get(join_id)
                 if j_in is not None:
-                    if j_strategy == "list" and j_in.python_types and list not in j_in.python_types:
+                    if (
+                        j_strategy == "list"
+                        and j_in.python_types
+                        and list not in j_in.python_types
+                    ):
                         errors.append(
                             f"Parallel join node {join_id!r} has join='list' but input_contract expects {j_in.python_type_names}"
                         )
-                    if j_strategy == "dict" and j_in.python_types and dict not in j_in.python_types:
+                    if (
+                        j_strategy == "dict"
+                        and j_in.python_types
+                        and dict not in j_in.python_types
+                    ):
                         errors.append(
                             f"Parallel join node {join_id!r} has join='dict' but input_contract expects {j_in.python_type_names}"
                         )
@@ -584,7 +642,9 @@ def validate_pipeline_model_contracts(
         if len(in_edges) > 1 and role != "join":
             # branch の反対側ではなく複数アクティブ前任の場合、runtime は dict を渡す
             non_branch_sources = [
-                e for e in in_edges if (node_map[e.source].metadata or {}).get("role") != "branch"
+                e
+                for e in in_edges
+                if (node_map[e.source].metadata or {}).get("role") != "branch"
             ]
             # 同じ branch ノード由来でない合流
             tgt_in = resolved_in.get(nid)
@@ -611,7 +671,10 @@ def validate_pipeline_model_contracts(
         tgt_meta = tgt_node.metadata or {}
 
         # Join (list/dict) への直接入力エッジは個別要素を dict/list に束ねるため特別扱い
-        if tgt_meta.get("role") == "join" and tgt_meta.get("join", "dict") in ("list", "dict"):
+        if tgt_meta.get("role") == "join" and tgt_meta.get("join", "dict") in (
+            "list",
+            "dict",
+        ):
             tgt_in = resolved_in.get(e.target)
             if tgt_in is not None and tgt_in.python_types:
                 expected_coll = list if tgt_meta.get("join") == "list" else dict
@@ -666,7 +729,9 @@ def validate_pipeline_model_contracts(
         )
         warnings.extend(f"[edge {e.source}->{e.target}] {w}" for w in compat.warnings)
         if not compat.compatible:
-            msg = f"Incompatible edge {e.source!r} -> {e.target!r}: " + "; ".join(compat.errors)
+            msg = f"Incompatible edge {e.source!r} -> {e.target!r}: " + "; ".join(
+                compat.errors
+            )
             errors.append(msg)
             edge_reports.append(
                 EdgeValidationIssue(
@@ -684,7 +749,11 @@ def validate_pipeline_model_contracts(
                     target=e.target,
                     compatible=True,
                     compatibility=compat,
-                    message="ok" if not compat.requires_conversion else f"convert({compat.conversion_kind})",
+                    message=(
+                        "ok"
+                        if not compat.requires_conversion
+                        else f"convert({compat.conversion_kind})"
+                    ),
                 )
             )
 
@@ -692,7 +761,9 @@ def validate_pipeline_model_contracts(
     if cf.kind == "loop":
         term = details.get("terminate_when")
         if term is not None:
-            errors.extend(_validate_condition_spec(term, "control_flow.loop.terminate_when"))
+            errors.extend(
+                _validate_condition_spec(term, "control_flow.loop.terminate_when")
+            )
         has_feedback = bool(
             model.metadata.get("loop_feedback")
             or term is not None
@@ -814,7 +885,10 @@ def validate_pipeline_contracts(
     def _produces_next_x(inst: Any) -> bool:
         if isinstance(inst, (BaseBlock, TypedStep)):
             return True
-        if hasattr(inst, "transform") and type(inst).transform is not QdBaseStep.transform:
+        if (
+            hasattr(inst, "transform")
+            and type(inst).transform is not QdBaseStep.transform
+        ):
             return not hasattr(inst, "optimize")
         return False
 
@@ -859,7 +933,9 @@ def validate_pipeline_contracts(
                     allow_problem_level=allow_problem_level,
                     allow_conversion=allow_conv,
                 )
-                warnings.extend(f"[step {src_label}->{step_name}] {w}" for w in compat.warnings)
+                warnings.extend(
+                    f"[step {src_label}->{step_name}] {w}" for w in compat.warnings
+                )
                 if not compat.compatible:
                     msg = (
                         f"Incompatible step connection {src_label!r} -> {step_name!r}: "
@@ -930,7 +1006,10 @@ class TypedStep(QdBaseStep):
         self.io_contract.assert_valid_input(X, context=f"step:{self.name}:input")
         if callable(self._target) and not isinstance(self._target, QdBaseStep):
             out = self._target(X)
-        elif hasattr(self._target, "transform") and type(self._target).transform is not QdBaseStep.transform:
+        elif (
+            hasattr(self._target, "transform")
+            and type(self._target).transform is not QdBaseStep.transform
+        ):
             out = self._target.transform(X)
         elif hasattr(self._target, "optimize"):
             out = self._target.optimize(X)
@@ -1034,8 +1113,12 @@ class TypedPipeline:
             if metadata:
                 merged_meta.update(metadata)
             alg_io = adapter.io_contract
-            in_c = input_contract or (io_contract.input_contract if io_contract else alg_io.input_contract)
-            out_c = output_contract or (io_contract.output_contract if io_contract else alg_io.output_contract)
+            in_c = input_contract or (
+                io_contract.input_contract if io_contract else alg_io.input_contract
+            )
+            out_c = output_contract or (
+                io_contract.output_contract if io_contract else alg_io.output_contract
+            )
             self.model.add_node(
                 node_id,
                 node.type_id,
@@ -1052,7 +1135,9 @@ class TypedPipeline:
             )
 
         in_c = input_contract or (io_contract.input_contract if io_contract else None)
-        out_c = output_contract or (io_contract.output_contract if io_contract else None)
+        out_c = output_contract or (
+            io_contract.output_contract if io_contract else None
+        )
         self.model.add_node(
             node_id,
             type_id,

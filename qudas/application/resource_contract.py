@@ -135,7 +135,9 @@ class ResourceMetricEntry:
             metric_name=str(data["metric_name"]),
             value=data.get("value"),
             unit=data.get("unit"),
-            measurement_status=str(data.get("measurement_status", STATUS_NOT_AVAILABLE)),
+            measurement_status=str(
+                data.get("measurement_status", STATUS_NOT_AVAILABLE)
+            ),
             estimation_method=data.get("estimation_method"),
             sdk_name=data.get("sdk_name"),
             sdk_version=data.get("sdk_version"),
@@ -178,7 +180,9 @@ class ResourceSnapshot:
             sdk_version=data.get("sdk_version"),
             synthesis_strategy=data.get("synthesis_strategy"),
             cardinality_synthesis=data.get("cardinality_synthesis"),
-            metrics=[ResourceMetricEntry.from_dict(m) for m in (data.get("metrics") or [])],
+            metrics=[
+                ResourceMetricEntry.from_dict(m) for m in (data.get("metrics") or [])
+            ],
             comparable_key=dict(data.get("comparable_key") or {}),
             provenance=dict(data.get("provenance") or {}),
         )
@@ -295,7 +299,9 @@ def snapshot_from_synthesis_result(
     sdk = str(getattr(syn, "sdk", res.get("decomposition_sdk", "unknown"))).lower()
     sdk_ver = _sdk_version(sdk) if sdk in ("qiskit", "pennylane") else None
     strategy = str(
-        getattr(syn, "synthesis_strategy", None) or res.get("synthesis_strategy") or "standard"
+        getattr(syn, "synthesis_strategy", None)
+        or res.get("synthesis_strategy")
+        or "standard"
     )
     gate_basis = res.get("gate_basis")
     if gate_basis is None and target_basis is None:
@@ -304,9 +310,7 @@ def snapshot_from_synthesis_result(
         basis = [str(x) for x in (target_basis or gate_basis or [])]
 
     decomp_strategy = str(
-        res.get("oracle_construction")
-        or res.get("decomposition_strategy")
-        or strategy
+        res.get("oracle_construction") or res.get("decomposition_strategy") or strategy
     )
     metrics: List[ResourceMetricEntry] = []
 
@@ -325,9 +329,11 @@ def snapshot_from_synthesis_result(
         _entry(
             RESOURCE_STAGE_LOGICAL,
             "logical_ancilla",
-            res.get("ancilla_qubits")
-            if res.get("ancilla_qubits") is not None
-            else getattr(syn, "num_ancilla", None),
+            (
+                res.get("ancilla_qubits")
+                if res.get("ancilla_qubits") is not None
+                else getattr(syn, "num_ancilla", None)
+            ),
             unit="qubits",
             sdk=sdk,
             sdk_version=sdk_ver,
@@ -418,7 +424,9 @@ def snapshot_from_synthesis_result(
                 "estimation_method": (res.get("decomposition_report") or {})
                 .get("pre_estimate", {})
                 .get("estimation_method"),
-                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+                "rule_version": (res.get("decomposition_report") or {}).get(
+                    "rule_version"
+                ),
             },
         )
     )
@@ -454,7 +462,9 @@ def snapshot_from_synthesis_result(
                     else "heuristic upper bound; not a proven mathematical bound"
                 ),
                 "upper_bound_kind": ub_kind,
-                "rule_version": (res.get("decomposition_report") or {}).get("rule_version"),
+                "rule_version": (res.get("decomposition_report") or {}).get(
+                    "rule_version"
+                ),
             },
         )
     )
@@ -490,7 +500,9 @@ def snapshot_from_synthesis_result(
                     else "lower bound without formal proof"
                 ),
                 "lower_bound_kind": lb_kind,
-                "decomposition_status": (res.get("decomposition_report") or {}).get("status"),
+                "decomposition_status": (res.get("decomposition_report") or {}).get(
+                    "status"
+                ),
             },
         )
     )
@@ -569,12 +581,18 @@ def snapshot_from_synthesis_result(
 
     # Compiled（要求時のみ実測。未要求なら not_available）
     compiled_vals = res.get("compiled") or {}
-    if include_compiled and sdk == "qiskit" and getattr(syn, "circuit", None) is not None:
+    if (
+        include_compiled
+        and sdk == "qiskit"
+        and getattr(syn, "circuit", None) is not None
+    ):
         compiled_vals = dict(compiled_vals)
         compiled_vals.update(
             measure_compiled_resources_qiskit(
                 syn.circuit,
-                optimization_level=optimization_level if optimization_level is not None else 0,
+                optimization_level=(
+                    optimization_level if optimization_level is not None else 0
+                ),
                 basis_gates=list(target_basis) if target_basis else None,
             )
         )
@@ -594,7 +612,9 @@ def snapshot_from_synthesis_result(
 
     opt_level = compiled_vals.get("optimization_level", optimization_level)
     compiled_basis = compiled_vals.get("target_basis") or target_basis
-    compiled_status = str(compiled_vals.get("measurement_status") or STATUS_NOT_AVAILABLE)
+    compiled_status = str(
+        compiled_vals.get("measurement_status") or STATUS_NOT_AVAILABLE
+    )
     for name, unit in (
         ("compiled_gate_count", "gates"),
         ("compiled_circuit_depth", "depth"),
@@ -604,7 +624,10 @@ def snapshot_from_synthesis_result(
     ):
         raw_key = name
         if name == "total_qubits":
-            val = compiled_vals.get("total_qubits", getattr(syn, "total_qubits", None) if include_compiled else None)
+            val = compiled_vals.get(
+                "total_qubits",
+                getattr(syn, "total_qubits", None) if include_compiled else None,
+            )
         elif name == "ancilla_qubits":
             val = compiled_vals.get("ancilla_qubits")
         else:
@@ -630,7 +653,11 @@ def snapshot_from_synthesis_result(
                 target_basis=compiled_basis,
                 optimization_level=int(opt_level) if opt_level is not None else None,
                 decomposition_strategy=decomp_strategy,
-                provenance={"source": "compiled_measurement" if include_compiled else "not_requested"},
+                provenance={
+                    "source": (
+                        "compiled_measurement" if include_compiled else "not_requested"
+                    )
+                },
             )
         )
 
@@ -651,14 +678,19 @@ def snapshot_from_synthesis_result(
         comparable_key=comparable_key,
         provenance={
             "oracle_construction": res.get("oracle_construction"),
-            "build_time_s": res.get("build_time_s") or getattr(syn, "build_time_s", None),
+            "build_time_s": res.get("build_time_s")
+            or getattr(syn, "build_time_s", None),
             "classical_enumerations_during_synthesis": res.get(
                 "classical_enumerations_during_synthesis", 0
             ),
             "ancilla_kind": res.get("ancilla_kind"),
             "search_space_qubits": res.get("search_space_qubits"),
-            "decomposition_status": (res.get("decomposition_report") or {}).get("status"),
-            "decomposition_limit_hit": (res.get("decomposition_report") or {}).get("limit_hit"),
+            "decomposition_status": (res.get("decomposition_report") or {}).get(
+                "status"
+            ),
+            "decomposition_limit_hit": (res.get("decomposition_report") or {}).get(
+                "limit_hit"
+            ),
             "budget_decision": res.get("budget_decision"),
         },
     )
@@ -669,7 +701,13 @@ def classify_bound_kind(kind: Optional[str]) -> str:
     if kind is None:
         return "unknown"
     k = str(kind).strip().lower()
-    if k in ("proven", "proven_upper_bound", "proven_lower_bound", "exact", "derived_exact"):
+    if k in (
+        "proven",
+        "proven_upper_bound",
+        "proven_lower_bound",
+        "exact",
+        "derived_exact",
+    ):
         return "proven"
     if k in ("heuristic", "estimated", "upper_bound", "partial_estimated"):
         return "heuristic"
@@ -886,7 +924,9 @@ def are_resources_comparable(
         "reasons": reasons,
         "cautions": [],
         "comparison_kind": (
-            "same_backend_conditions" if not reasons else "incompatible_compiled_conditions"
+            "same_backend_conditions"
+            if not reasons
+            else "incompatible_compiled_conditions"
         ),
     }
 
@@ -910,9 +950,13 @@ def compare_resource_snapshots(
                 "metric_name": metric_name,
                 "resource_stage": stage,
                 "value": None if entry is None else entry.value,
-                "measurement_status": None if entry is None else entry.measurement_status,
+                "measurement_status": (
+                    None if entry is None else entry.measurement_status
+                ),
                 "target_basis": None if entry is None else entry.target_basis,
-                "optimization_level": None if entry is None else entry.optimization_level,
+                "optimization_level": (
+                    None if entry is None else entry.optimization_level
+                ),
             }
         )
     pairwise: List[Dict[str, Any]] = []
@@ -940,7 +984,9 @@ def compare_resource_snapshots(
     }
 
 
-def attach_resource_contract_to_resources(resources: Dict[str, Any], snapshot: ResourceSnapshot) -> Dict[str, Any]:
+def attach_resource_contract_to_resources(
+    resources: Dict[str, Any], snapshot: ResourceSnapshot
+) -> Dict[str, Any]:
     """既存 resources dict に contract スナップショットを付与（破壊的でないコピー）。"""
     out = dict(resources)
     out["resource_contract"] = snapshot.to_dict()

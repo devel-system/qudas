@@ -48,7 +48,11 @@ class TestG1AlgorithmReuseAcrossApplications:
 
     def test_same_fmqa_instance_reused_in_feature_selection_and_design_opt(self):
         fmqa_alg = FMQA(
-            latent_dim=2, initial_samples=6, max_iterations=6, sampler="dimod_exact", seed=17
+            latent_dim=2,
+            initial_samples=6,
+            max_iterations=6,
+            sampler="dimod_exact",
+            seed=17,
         )
         rng = np.random.default_rng(7)
         X = rng.normal(size=(16, 4))
@@ -74,11 +78,31 @@ class TestG1AlgorithmReuseAcrossApplications:
             backend="pennylane", execution_mode="exact", epsilon=0.03, seed=5
         )
         for domain, outcomes in [
-            ("failure_probability", [{"label": "ok", "probability": 0.85, "is_event": False}, {"label": "fail", "probability": 0.15, "is_event": True}]),
-            ("stockout_probability", [{"label": "ok", "probability": 0.8, "is_event": False}, {"label": "out", "probability": 0.2, "is_event": True}]),
-            ("expected_loss", [{"label": "none", "probability": 0.7, "loss": 0.0}, {"label": "high", "probability": 0.3, "loss": 100.0}]),
+            (
+                "failure_probability",
+                [
+                    {"label": "ok", "probability": 0.85, "is_event": False},
+                    {"label": "fail", "probability": 0.15, "is_event": True},
+                ],
+            ),
+            (
+                "stockout_probability",
+                [
+                    {"label": "ok", "probability": 0.8, "is_event": False},
+                    {"label": "out", "probability": 0.2, "is_event": True},
+                ],
+            ),
+            (
+                "expected_loss",
+                [
+                    {"label": "none", "probability": 0.7, "loss": 0.0},
+                    {"label": "high", "probability": 0.3, "loss": 100.0},
+                ],
+            ),
         ]:
-            out = ProbabilityEstimation(outcomes=outcomes, domain=domain).solve(iqae_alg)
+            out = ProbabilityEstimation(outcomes=outcomes, domain=domain).solve(
+                iqae_alg
+            )
             assert out["domain"] == domain
             assert out["exact_within_ci"] is True
             assert out["evaluation"]["backend"] == "pennylane_exact"
@@ -89,7 +113,9 @@ class TestG2AndG4SDKPortabilityAndNoFrameworkLeak:
         apps_and_algs = [
             (
                 VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8}),
-                lambda b: VQE(backend=b, ansatz="real_amplitudes", reps=1, max_iter=20, seed=5),
+                lambda b: VQE(
+                    backend=b, ansatz="real_amplitudes", reps=1, max_iter=20, seed=5
+                ),
                 "estimated_ground_energy",
             ),
             (
@@ -100,12 +126,22 @@ class TestG2AndG4SDKPortabilityAndNoFrameworkLeak:
                     ],
                     domain="failure_probability",
                 ),
-                lambda b: IterativeAmplitudeEstimation(backend=b, execution_mode="exact", epsilon=0.03, seed=5),
+                lambda b: IterativeAmplitudeEstimation(
+                    backend=b, execution_mode="exact", epsilon=0.03, seed=5
+                ),
                 "estimated_probability",
             ),
             (
-                QuantumKernelClustering(features=[[0.1, 0.2], [0.2, 0.1], [2.2, 2.3], [2.4, 2.2]], n_clusters=2),
-                lambda b: QuantumKernel(backend=b, feature_map="zz_feature_map", reps=1, execution_mode="exact"),
+                QuantumKernelClustering(
+                    features=[[0.1, 0.2], [0.2, 0.1], [2.2, 2.3], [2.4, 2.2]],
+                    n_clusters=2,
+                ),
+                lambda b: QuantumKernel(
+                    backend=b,
+                    feature_map="zz_feature_map",
+                    reps=1,
+                    execution_mode="exact",
+                ),
                 "cluster_labels",
             ),
             (
@@ -115,7 +151,12 @@ class TestG2AndG4SDKPortabilityAndNoFrameworkLeak:
                     X_test=[[0.15, 0.15], [2.3, 2.25]],
                     y_test=[0, 1],
                 ),
-                lambda b: QuantumKernel(backend=b, feature_map="zz_feature_map", reps=1, execution_mode="exact"),
+                lambda b: QuantumKernel(
+                    backend=b,
+                    feature_map="zz_feature_map",
+                    reps=1,
+                    execution_mode="exact",
+                ),
                 "predicted_labels",
             ),
         ]
@@ -135,13 +176,19 @@ class TestG2AndG4SDKPortabilityAndNoFrameworkLeak:
 
 
 class TestG5StatisticalBenchmarkAndSemanticSafety:
-    def test_benchmark_multi_backend_and_small_sample_warning_and_missing_handling(self):
+    def test_benchmark_multi_backend_and_small_sample_warning_and_missing_handling(
+        self,
+    ):
         prob = AmplitudeEstimationProblem(probabilities=[0.7, 0.3], good_states=[1])
         bench = benchmark(
             [prob],
             algorithms=[
-                IterativeAmplitudeEstimation(backend="qiskit", execution_mode="shots", epsilon=0.04, shots=80),
-                IterativeAmplitudeEstimation(backend="pennylane", execution_mode="shots", epsilon=0.04, shots=80),
+                IterativeAmplitudeEstimation(
+                    backend="qiskit", execution_mode="shots", epsilon=0.04, shots=80
+                ),
+                IterativeAmplitudeEstimation(
+                    backend="pennylane", execution_mode="shots", epsilon=0.04, shots=80
+                ),
             ],
             seeds=(1, 2),
             reference_algorithm=None,
@@ -155,7 +202,9 @@ class TestG5StatisticalBenchmarkAndSemanticSafety:
         assert backends == {"qiskit_aer", "pennylane_shots"}
 
         # Comparison with failed result does NOT fabricate 0.0
-        ok_res = IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", epsilon=0.04, seed=1).run(prob)
+        ok_res = IterativeAmplitudeEstimation(
+            backend="pennylane", execution_mode="exact", epsilon=0.04, seed=1
+        ).run(prob)
         err_res = QdExperimentResult(
             status="error",
             algorithm="qae.iterative",
@@ -170,7 +219,9 @@ class TestG5StatisticalBenchmarkAndSemanticSafety:
             problem_id=prob.problem_id,
             sense=prob.sense,
         )
-        table = cmp_res.summary_table([metrics.problem_objective, metrics.estimation_error_bound])
+        table = cmp_res.summary_table(
+            [metrics.problem_objective, metrics.estimation_error_bound]
+        )
         assert len(table) == 2
         assert table[1]["problem_objective"] is None
         assert table[1]["estimation_error_bound"] is None
@@ -223,6 +274,10 @@ class TestG5StatisticalBenchmarkAndSemanticSafety:
     def test_version_matches_release_file(self):
         from pathlib import Path
 
-        expected = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        expected = (
+            (Path(__file__).resolve().parents[1] / "VERSION")
+            .read_text(encoding="utf-8")
+            .strip()
+        )
         assert qudas.__version__ == expected
         assert expected.startswith("0.3.")

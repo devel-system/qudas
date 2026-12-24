@@ -14,7 +14,14 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_EDGES, MAXCUT_NODES, QAOA_OPT_STEPS, QAOA_P, SEED, SHOTS  # noqa: E402
+from problem_data import (
+    MAXCUT_EDGES,
+    MAXCUT_NODES,
+    QAOA_OPT_STEPS,
+    QAOA_P,
+    SEED,
+    SHOTS,
+)  # noqa: E402
 
 
 def cost_op():
@@ -51,7 +58,11 @@ def main() -> None:
 
     x0 = np.array([0.4, 0.3])
     res = minimize(objective, x0, method="COBYLA", options={"maxiter": QAOA_OPT_STEPS})
-    counts = sampler.run([ansatz.assign_parameters(res.x)], shots=SHOTS).result()[0].data.meas.get_counts()
+    counts = (
+        sampler.run([ansatz.assign_parameters(res.x)], shots=SHOTS)
+        .result()[0]
+        .data.meas.get_counts()
+    )
     best = max(counts, key=counts.get)
     print({"backend": "qiskit", "best": best, "cut": cut_of(best), "nfev": res.nfev})
 

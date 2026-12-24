@@ -21,7 +21,6 @@ from .base import (
     build_common_evaluation,
 )
 
-
 _UNSUPPORTED_METRICS = ["VaR", "CVaR"]
 
 
@@ -163,7 +162,11 @@ def aggregate_cost_breakdowns(
     同じ分布を再利用しても「生成回数」としては閾値数分記録され得るが、
     これは実行ショット数・Oracle Queries とは別軸である。混同しない。
     """
-    costs = [r.get("cost_breakdown") for r in rows if isinstance(r.get("cost_breakdown"), dict)]
+    costs = [
+        r.get("cost_breakdown")
+        for r in rows
+        if isinstance(r.get("cost_breakdown"), dict)
+    ]
     evals = [r.get("evaluation") for r in rows if isinstance(r.get("evaluation"), dict)]
     timings = [
         (e.get("timing") or {}) for e in evals if isinstance(e.get("timing"), dict)
@@ -195,9 +198,7 @@ def aggregate_cost_breakdowns(
             "threshold run; summing it does not mean the state was prepared that "
             "many extra times beyond circuit executions / shots."
         ),
-        "wall_time_sum": _sum_optional_floats(
-            [t.get("wall_time") for t in timings]
-        ),
+        "wall_time_sum": _sum_optional_floats([t.get("wall_time") for t in timings]),
         "per_threshold": [r.get("cost_breakdown") for r in rows],
     }
 
@@ -230,9 +231,11 @@ def aggregate_multi_threshold_results(
 
     first_ok = ok_rows[0] if ok_rows else rows[0]
     thresholds = [float(r["threshold"]) for r in rows]
-    exact_within = bool(ok_rows) and all(
-        bool(r.get("exact_within_ci")) for r in ok_rows
-    ) and not failed_rows
+    exact_within = (
+        bool(ok_rows)
+        and all(bool(r.get("exact_within_ci")) for r in ok_rows)
+        and not failed_rows
+    )
 
     evaluation: Dict[str, Any]
     if last_ok_result is not None:
@@ -306,7 +309,11 @@ def _resolve_algorithm_for_pipeline(
     deps: List[str] = ["qudas", "scipy"]
 
     if algorithm is None:
-        algorithm = IterativeAmplitudeEstimation(**alg_params) if alg_params else IterativeAmplitudeEstimation()
+        algorithm = (
+            IterativeAmplitudeEstimation(**alg_params)
+            if alg_params
+            else IterativeAmplitudeEstimation()
+        )
 
     if isinstance(algorithm, QdAlgorithm):
         if alg_params:
@@ -395,8 +402,8 @@ def build_multi_threshold_pipeline_model(
     thresholds = [float(t) for t in app_input["thresholds"]]
     alloc = str(app_input.get("alpha_allocation", "bonferroni"))
 
-    alg_id, merged_params, alg_in, alg_out, deps, backend_cap = _resolve_algorithm_for_pipeline(
-        algorithm, algorithm_params
+    alg_id, merged_params, alg_in, alg_out, deps, backend_cap = (
+        _resolve_algorithm_for_pipeline(algorithm, algorithm_params)
     )
     nominal = float(merged_params.get("confidence", 0.95))
     coverage = allocate_simultaneous_confidence(nominal, len(thresholds), alloc)

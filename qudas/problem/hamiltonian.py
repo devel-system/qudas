@@ -36,17 +36,23 @@ def _normalize_terms(
         raw = []
         for idx, item in enumerate(terms):
             if not isinstance(item, (list, tuple)) or len(item) != 2:
-                raise ValueError(f"terms[{idx}] must be (pauli_str, coeff), got {item!r}")
+                raise ValueError(
+                    f"terms[{idx}] must be (pauli_str, coeff), got {item!r}"
+                )
             raw.append((str(item[0]), item[1]))
     else:
-        raise TypeError(f"terms must be mapping or sequence of (pauli, coeff), got {type(terms).__name__}")
+        raise TypeError(
+            f"terms must be mapping or sequence of (pauli, coeff), got {type(terms).__name__}"
+        )
 
     merged: Dict[str, float] = {}
     order: List[str] = []
     for pstr, coeff in raw:
         p = str(pstr).upper().strip()
         if isinstance(coeff, bool) or not isinstance(coeff, (int, float)):
-            raise TypeError(f"Coefficient for {p!r} must be a real number, got {coeff!r}")
+            raise TypeError(
+                f"Coefficient for {p!r} must be a real number, got {coeff!r}"
+            )
         c = float(coeff)
         if not math.isfinite(c):
             raise ValueError(f"Coefficient for {p!r} must be finite, got {coeff!r}")
@@ -93,9 +99,13 @@ class HamiltonianProblem(QdProblem):
             errors.append("Pauli strings must have length >= 1")
         for idx, (pstr, coeff) in enumerate(self.terms):
             if len(pstr) != n:
-                errors.append(f"terms[{idx}] Pauli string {pstr!r} has length {len(pstr)} != {n}")
+                errors.append(
+                    f"terms[{idx}] Pauli string {pstr!r} has length {len(pstr)} != {n}"
+                )
             if any(ch not in _PAULI_MATRICES for ch in pstr):
-                errors.append(f"terms[{idx}] contains invalid Pauli character in {pstr!r}")
+                errors.append(
+                    f"terms[{idx}] contains invalid Pauli character in {pstr!r}"
+                )
             if not math.isfinite(float(coeff)):
                 errors.append(f"terms[{idx}] coefficient must be finite")
         return errors
@@ -118,7 +128,9 @@ class HamiltonianProblem(QdProblem):
         if errs:
             raise ValueError("; ".join(errs))
         if self.num_qubits > 12:
-            raise ValueError(f"Dense matrix construction supports num_qubits <= 12, got {self.num_qubits}")
+            raise ValueError(
+                f"Dense matrix construction supports num_qubits <= 12, got {self.num_qubits}"
+            )
         dim = 1 << self.num_qubits
         mat = np.zeros((dim, dim), dtype=complex)
         # Qiskit little-endian |q_{n-1}...q_0> のテンソル積順序: P_{q_{n-1}} ⊗ ... ⊗ P_{q_0}

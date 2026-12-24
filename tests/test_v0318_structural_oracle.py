@@ -98,7 +98,9 @@ class TestBooleanOracleSpec:
         with pytest.raises(ValueError):
             BooleanOracleSpec.from_cnf(num_variables=2, clauses=[[3]])
         with pytest.raises(ValueError):
-            BooleanOracleSpec.from_dict({"variable_names": ["a"], "clauses": [[1]], "oracle_type": "bdd"})
+            BooleanOracleSpec.from_dict(
+                {"variable_names": ["a"], "clauses": [[1]], "oracle_type": "bdd"}
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -122,7 +124,9 @@ class TestReversibleSynthesis:
         reset_enumeration_counters()
         spec = BooleanOracleSpec.from_cnf(num_variables=n, clauses=clauses)
         before = get_enumeration_call_count()
-        syn = synthesize_reversible_cnf(spec, backend="qiskit", include_state_prep=False)
+        syn = synthesize_reversible_cnf(
+            spec, backend="qiskit", include_state_prep=False
+        )
         assert get_enumeration_call_count() == before
         assert syn.resources["classical_enumerations_during_synthesis"] == 0
         report = verify_bit_oracle_on_basis_qiskit(spec)
@@ -146,8 +150,12 @@ class TestReversibleSynthesis:
             num_variables=10,
             clauses=[[1, 2], [3, -4], [5], [-6, 7], [8, 9, 10]],
         )
-        s1 = synthesize_reversible_cnf(small, backend="qiskit", include_state_prep=False)
-        s2 = synthesize_reversible_cnf(large_n, backend="qiskit", include_state_prep=False)
+        s1 = synthesize_reversible_cnf(
+            small, backend="qiskit", include_state_prep=False
+        )
+        s2 = synthesize_reversible_cnf(
+            large_n, backend="qiskit", include_state_prep=False
+        )
         # 10-qubit state space is 1024; synthesis must not allocate marked list of that size
         assert s2.resources["classical_enumerations_during_synthesis"] == 0
         assert s2.num_ancilla == large_n.num_clauses
@@ -158,7 +166,9 @@ class TestReversibleSynthesis:
     def test_qiskit_pennylane_statevector_equivalence_uniform(self):
         spec = BooleanOracleSpec.from_cnf(num_variables=2, clauses=[[1, -2]])
         q = synthesize_reversible_cnf(spec, backend="qiskit", include_state_prep=True)
-        p = synthesize_reversible_cnf(spec, backend="pennylane", include_state_prep=True)
+        p = synthesize_reversible_cnf(
+            spec, backend="pennylane", include_state_prep=True
+        )
         from qiskit.quantum_info import Statevector
 
         sv_q = np.asarray(Statevector.from_instruction(q.circuit).data)
@@ -178,9 +188,13 @@ class TestGroverBBHTIntegration:
         out = BooleanFeasibilitySearch(
             num_variables=2,
             oracle_spec={"kind": "cnf", "clauses": [[1]]},
-        ).solve(AmplitudeAmplification(execution_mode="exact", backend="qiskit", seed=0))
+        ).solve(
+            AmplitudeAmplification(execution_mode="exact", backend="qiskit", seed=0)
+        )
         assert out["oracle_synthesis"] == "truth_table"
-        assert out["oracle_construction"]["method"] == "classical_exhaustive_enumeration"
+        assert (
+            out["oracle_construction"]["method"] == "classical_exhaustive_enumeration"
+        )
         assert get_enumeration_call_count() >= 1
         assert out["found"] is True
 
@@ -191,11 +205,15 @@ class TestGroverBBHTIntegration:
             oracle_spec={"kind": "cnf", "clauses": [[1], [2], [3]]},
             oracle_synthesis="reversible_cnf",
             marked_count=1,
-        ).solve(AmplitudeAmplification(execution_mode="exact", backend="qiskit", seed=1))
+        ).solve(
+            AmplitudeAmplification(execution_mode="exact", backend="qiskit", seed=1)
+        )
         assert get_enumeration_call_count() == 0
         assert out["found"] is True
         assert out["assignment"] == {"x0": 1, "x1": 1, "x2": 1}
-        assert out["cost_breakdown"]["classical_oracle_evaluations_for_construction"] == 0
+        assert (
+            out["cost_breakdown"]["classical_oracle_evaluations_for_construction"] == 0
+        )
 
     def test_structural_known_m_requires_iterations_or_count(self):
         search = BooleanFeasibilitySearch(
@@ -204,7 +222,9 @@ class TestGroverBBHTIntegration:
             oracle_synthesis="reversible_cnf",
         )
         with pytest.raises(ValueError, match="marked_count|iterations|unknown"):
-            search.solve(AmplitudeAmplification(execution_mode="exact", backend="qiskit"))
+            search.solve(
+                AmplitudeAmplification(execution_mode="exact", backend="qiskit")
+            )
 
     @pytest.mark.parametrize("backend", ["qiskit", "pennylane"])
     def test_structural_bbht(self, backend):
@@ -255,7 +275,9 @@ class TestGroverBBHTIntegration:
             oracle_synthesis="reversible_cnf",
             marked_count=4,
         ).solve(
-            AmplitudeAmplification(execution_mode="exact", backend="qiskit", iterations=0, seed=0)
+            AmplitudeAmplification(
+                execution_mode="exact", backend="qiskit", iterations=0, seed=0
+            )
         )
         assert out["found"] is True
 
@@ -267,7 +289,9 @@ class TestGroverBBHTIntegration:
             constraints=[{"kind": "at_most_one", "variables": ["x0", "x1"]}],
         )
         pm = search.build_pipeline_model(
-            AmplitudeAmplification(solution_count="unknown", max_oracle_queries=32, seed=1)
+            AmplitudeAmplification(
+                solution_count="unknown", max_oracle_queries=32, seed=1
+            )
         )
         data = json.loads(json.dumps(pm.to_dict()))
         assert "boolean_feasibility" in str(data).lower() or data
@@ -314,4 +338,6 @@ class TestIndependentClassicalCases:
         reset_enumeration_counters()
         synthesize_reversible_cnf(spec, backend="qiskit", include_state_prep=True)
         assert get_enumeration_call_count() == 0
-        assert len(marked) == sum(1 for i in range(1 << n) if spec.evaluate(_bits(i, n)))
+        assert len(marked) == sum(
+            1 for i in range(1 << n) if spec.evaluate(_bits(i, n))
+        )

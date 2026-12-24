@@ -13,7 +13,6 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 from .conversion import ConversionError, ConversionReport
 from .schema import ConversionKind
 
-
 ConverterFn = Callable[[Any], Any]
 LossInspectorFn = Callable[[Any, Any], List[Dict[str, Any]]]
 
@@ -47,7 +46,9 @@ def _extract_qubo_dropped_constant(obj: Any, source_fmt: str) -> float:
         if vt == "SPIN":
             c0 = float(getattr(obj, "offset", 0.0) or 0.0)
             h_sum = sum(float(v) for v in (getattr(obj, "linear", None) or {}).values())
-            j_sum = sum(float(v) for v in (getattr(obj, "quadratic", None) or {}).values())
+            j_sum = sum(
+                float(v) for v in (getattr(obj, "quadratic", None) or {}).values()
+            )
             return c0 - h_sum + j_sum
         return float(getattr(obj, "offset", 0.0) or 0.0)
     if src == "ising" and isinstance(obj, dict):
@@ -62,8 +63,13 @@ def _extract_qubo_dropped_constant(obj: Any, source_fmt: str) -> float:
             vt_pq = str(getattr(getattr(bqm_pq, "vartype", None), "name", "")).upper()
             if vt_pq == "SPIN":
                 c0 = float(getattr(bqm_pq, "offset", 0.0) or 0.0)
-                h_sum = sum(float(v) for v in (getattr(bqm_pq, "linear", None) or {}).values())
-                j_sum = sum(float(v) for v in (getattr(bqm_pq, "quadratic", None) or {}).values())
+                h_sum = sum(
+                    float(v) for v in (getattr(bqm_pq, "linear", None) or {}).values()
+                )
+                j_sum = sum(
+                    float(v)
+                    for v in (getattr(bqm_pq, "quadratic", None) or {}).values()
+                )
                 return c0 - h_sum + j_sum
             return float(getattr(bqm_pq, "offset", 0.0) or 0.0)
         except Exception:  # noqa: BLE001
@@ -84,7 +90,9 @@ def _extract_qubo_dropped_constant(obj: Any, source_fmt: str) -> float:
             return 0.0
     if src == "pulp":
         try:
-            return float(getattr(getattr(obj, "objective", None), "constant", 0.0) or 0.0)
+            return float(
+                getattr(getattr(obj, "objective", None), "constant", 0.0) or 0.0
+            )
         except Exception:  # noqa: BLE001
             return 0.0
     return 0.0
@@ -102,7 +110,7 @@ def _extract_variable_names(obj: Any, fmt: str) -> Optional[set]:
             return {str(v) for v in obj.variables}
         if f == "ising" and isinstance(obj, dict):
             vs = {str(k) for k in (obj.get("linear") or {})}
-            for u, v in (obj.get("quadratic") or {}):
+            for u, v in obj.get("quadratic") or {}:
                 vs.add(str(u))
                 vs.add(str(v))
             return vs
@@ -120,7 +128,11 @@ def _count_gate_measurements(obj: Any, fmt: str) -> Optional[int]:
         if f == "qiskit" and hasattr(obj, "data"):
             cnt = 0
             for item in obj.data:
-                inst = item[0] if isinstance(item, tuple) else getattr(item, "operation", item)
+                inst = (
+                    item[0]
+                    if isinstance(item, tuple)
+                    else getattr(item, "operation", item)
+                )
                 if getattr(inst, "name", "") == "measure":
                     cnt += 1
             return cnt
@@ -145,7 +157,9 @@ class ConversionEdge:
         return {
             "source": self.source,
             "target": self.target,
-            "kind": self.kind.value if isinstance(self.kind, ConversionKind) else self.kind,
+            "kind": (
+                self.kind.value if isinstance(self.kind, ConversionKind) else self.kind
+            ),
             "notes": self.notes,
             "available": self.available,
             "edge_id": self.edge_id,
@@ -230,7 +244,9 @@ class ConversionGraph:
         key = (source.lower(), target.lower())
         edge = self._edges.pop(key, None)
         if edge and edge.target in self._adj.get(edge.source, []):
-            self._adj[edge.source] = [t for t in self._adj[edge.source] if t != edge.target]
+            self._adj[edge.source] = [
+                t for t in self._adj[edge.source] if t != edge.target
+            ]
 
     def has_edge(self, source: str, target: str) -> bool:
         return (source.lower(), target.lower()) in self._edges
@@ -492,7 +508,11 @@ class ConversionGraph:
             # 測定命令欠落チェック（ゲート表現間）
             before_meas = _count_gate_measurements(before_obj, edge.source)
             after_meas = _count_gate_measurements(after_obj, edge.target)
-            if before_meas is not None and after_meas is not None and after_meas < before_meas:
+            if (
+                before_meas is not None
+                and after_meas is not None
+                and after_meas < before_meas
+            ):
                 has_measurement_loss = True
                 edge_losses.append(
                     {
@@ -535,7 +555,9 @@ class ConversionGraph:
                 l.get("loss_type") == "measurement_dropped" for l in edge_losses
             )
             edge_runtime_kind = edge.kind
-            if edge.kind == ConversionKind.LOSSLESS and (edge_has_shift or edge_has_meas_drop):
+            if edge.kind == ConversionKind.LOSSLESS and (
+                edge_has_shift or edge_has_meas_drop
+            ):
                 edge_runtime_kind = ConversionKind.APPROXIMATE
 
             if edge.kind == ConversionKind.APPROXIMATE or edge_has_meas_drop:
@@ -582,9 +604,10 @@ class ConversionGraph:
         has_constant_shift = len(constant_shifts) > 0
         net_shift_nonzero = abs(net_dropped_constant) > 1e-9
         shifts_canceled = has_constant_shift and not net_shift_nonzero
-        has_general_approx = any(
-            e.kind == ConversionKind.APPROXIMATE for e in path.edges
-        ) or has_measurement_loss
+        has_general_approx = (
+            any(e.kind == ConversionKind.APPROXIMATE for e in path.edges)
+            or has_measurement_loss
+        )
         has_problem_level = any(
             e.kind == ConversionKind.PROBLEM_LEVEL for e in path.edges
         )
@@ -638,7 +661,9 @@ class ConversionGraph:
             details["constant_offset_dropped"] = float(net_dropped_constant)
             details["cumulative_abs_constant_shift"] = float(abs_dropped_constant)
             details["total_energy_shift"] = float(-net_dropped_constant)
-            details["constant_shift_positions"] = [s["edge_index"] for s in constant_shifts]
+            details["constant_shift_positions"] = [
+                s["edge_index"] for s in constant_shifts
+            ]
             details["constant_shifts_canceled"] = shifts_canceled
             details["normalization_rule"] = (
                 "constant_offset_subtracted: E_target(x) = E_source(x) - constant_offset"
@@ -654,7 +679,9 @@ class ConversionGraph:
                     f"(cumulative_abs={abs_dropped_constant}); intermediate energy loss occurred"
                 )
         if has_measurement_loss:
-            constraints.append("measurement operations were dropped along conversion path")
+            constraints.append(
+                "measurement operations were dropped along conversion path"
+            )
 
         report = ConversionReport(
             kind=report_kind,
@@ -711,9 +738,8 @@ class ConversionGraph:
                 ),
             )
             raise ConversionError(report.message, report)
-        if (
-            path.kind == ConversionKind.PROBLEM_LEVEL
-            and not (allow_problem_level or allow_approximate)
+        if path.kind == ConversionKind.PROBLEM_LEVEL and not (
+            allow_problem_level or allow_approximate
         ):
             report = ConversionReport(
                 kind=path.kind,
@@ -746,10 +772,9 @@ class ConversionGraph:
             raise ConversionError(fail_report.message, fail_report)
 
         # 経路の途中または終端で定数項シフトが発生した場合は明示 opt-in 必須
-        has_shift = (
-            report.details.get("semantic_equivalence") == "constant_shift_only"
-            or bool(report.details.get("constant_shifts"))
-        )
+        has_shift = report.details.get(
+            "semantic_equivalence"
+        ) == "constant_shift_only" or bool(report.details.get("constant_shifts"))
         if has_shift and not (allow_approximate or allow_constant_shift):
             dropped = report.details.get("constant_offset_dropped")
             fail_report = ConversionReport(

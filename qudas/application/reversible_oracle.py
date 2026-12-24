@@ -378,7 +378,9 @@ def _hls_decompose_qiskit(circuit: Any) -> Any:
         from qiskit.transpiler.passes.synthesis.hls_config import HLSConfig
     except ImportError:  # pragma: no cover
         from qiskit.transpiler.passes.synthesis.high_level_synthesis import HLSConfig
-    from qiskit.transpiler.passes.synthesis.high_level_synthesis import HighLevelSynthesis
+    from qiskit.transpiler.passes.synthesis.high_level_synthesis import (
+        HighLevelSynthesis,
+    )
     from qiskit.transpiler import PassManager
 
     # MCX は利用可能プラグインに委譲。BitFlipOracle も可能な範囲で展開。
@@ -400,7 +402,22 @@ _GATE_ESTIMATE_RULE_VERSION = "v0.3.26-atomic-proven-mcx-heuristic-1"
 
 # Atomic gates that remain size-1 under standard 1q/2q bases → proven exact expand cost.
 _ATOMIC_1Q = (
-    "x", "h", "s", "t", "sdg", "tdg", "sx", "rz", "rx", "ry", "u", "u1", "u2", "u3", "p", "id",
+    "x",
+    "h",
+    "s",
+    "t",
+    "sdg",
+    "tdg",
+    "sx",
+    "rz",
+    "rx",
+    "ry",
+    "u",
+    "u1",
+    "u2",
+    "u3",
+    "p",
+    "id",
 )
 _ATOMIC_2Q = ("cx", "cz", "cy", "swap", "ecr")
 
@@ -533,10 +550,14 @@ def _estimate_circuit_decompose_resources(oracle: Any) -> Dict[str, Any]:
         "gate_count_upper_bound": upper_sum if unknown == 0 else None,
         "gate_count_lower_bound": lower_sum if unknown == 0 else None,
         "upper_bound_kind": (
-            "proven" if (unknown == 0 and all_proven_upper) else ("heuristic" if unknown == 0 else "unknown")
+            "proven"
+            if (unknown == 0 and all_proven_upper)
+            else ("heuristic" if unknown == 0 else "unknown")
         ),
         "lower_bound_kind": (
-            "proven" if (unknown == 0 and all_proven_lower) else ("heuristic" if unknown == 0 else "unknown")
+            "proven"
+            if (unknown == 0 and all_proven_lower)
+            else ("heuristic" if unknown == 0 else "unknown")
         ),
         "unknown_high_level_gates": unknown,
         "gate_histogram": hist,
@@ -711,7 +732,10 @@ def _decompose_qiskit_bounded(
                 def_token = (
                     int(definition.size()),
                     int(definition.depth()),
-                    tuple(str(getattr(i.operation, "name", "")) for i in definition.data[:16]),
+                    tuple(
+                        str(getattr(i.operation, "name", ""))
+                        for i in definition.data[:16]
+                    ),
                 )
             except Exception:  # noqa: BLE001
                 def_token = id(definition)
@@ -729,7 +753,28 @@ def _decompose_qiskit_bounded(
     def _is_atomic(op: Any) -> bool:
         name = str(getattr(op, "name", "") or "").lower()
         nctrl = getattr(op, "num_ctrl_qubits", None)
-        if name in ("x", "h", "s", "t", "sdg", "tdg", "sx", "rz", "rx", "ry", "u", "u1", "u2", "u3", "p", "id", "cx", "cz", "cy", "swap"):
+        if name in (
+            "x",
+            "h",
+            "s",
+            "t",
+            "sdg",
+            "tdg",
+            "sx",
+            "rz",
+            "rx",
+            "ry",
+            "u",
+            "u1",
+            "u2",
+            "u3",
+            "p",
+            "id",
+            "cx",
+            "cz",
+            "cy",
+            "swap",
+        ):
             return True
         if nctrl is not None and int(nctrl) >= 2:
             return False
@@ -837,11 +882,15 @@ def _decompose_qiskit_bounded(
 
     if time_limited and remaining:
         # Aggregate remaining time-limit entries for readability.
-        n_rem = sum(int(r.get("count") or 1) for r in remaining if r.get("reason") == "time_limit")
+        n_rem = sum(
+            int(r.get("count") or 1)
+            for r in remaining
+            if r.get("reason") == "time_limit"
+        )
         if n_rem > 1:
-            remaining = [
-                r for r in remaining if r.get("reason") != "time_limit"
-            ] + [{"name": "*", "count": n_rem, "reason": "time_limit"}]
+            remaining = [r for r in remaining if r.get("reason") != "time_limit"] + [
+                {"name": "*", "count": n_rem, "reason": "time_limit"}
+            ]
 
     report["remaining_high_level_gates"] = remaining
     report["elapsed_s"] = time.perf_counter() - t0
@@ -923,7 +972,8 @@ def _finalize_qiskit_result(
     mcx_count = sum(
         1
         for inst in oracle.data
-        if getattr(inst.operation, "name", "") in ("mcx", "mcx_gray", "mcx_recursive", "mcx_vchain")
+        if getattr(inst.operation, "name", "")
+        in ("mcx", "mcx_gray", "mcx_recursive", "mcx_vchain")
         or "mcx" in str(getattr(inst.operation, "name", "")).lower()
         or str(getattr(inst.operation, "name", "")).startswith("bitflip")
         or "oracle" in str(getattr(inst.operation, "name", "")).lower()
@@ -1002,7 +1052,7 @@ def _finalize_qiskit_result(
             decomposed_depth = None
             n1, n2 = None, None
 
-    gate_est = (decomposition_report.get("gate_count") or {})
+    gate_est = decomposition_report.get("gate_count") or {}
     if not gate_est:
         gate_est = {
             "measured": decomposed_gate_count,
@@ -1049,13 +1099,14 @@ def _finalize_qiskit_result(
         "oracle_decomposed_gate_count_lower_bound_kind": gate_est.get(
             "lower_bound_kind", pre_est.get("lower_bound_kind")
         ),
-        "oracle_decomposed_depth_lower_bound": (decomposition_report.get("depth") or {}).get(
-            "lower_bound"
-        ),
+        "oracle_decomposed_depth_lower_bound": (
+            decomposition_report.get("depth") or {}
+        ).get("lower_bound"),
         "decomposed_1q_gate_count": n1,
         "decomposed_2q_gate_count": n2,
         "multi_controlled_gate_count": mcx_count,
-        "decompose_skipped": bool(skip_decompose) or decomposition_report.get("status") == "skipped",
+        "decompose_skipped": bool(skip_decompose)
+        or decomposition_report.get("status") == "skipped",
         "decompose_skip_reason": (
             f"bounded_decompose status={decomposition_report.get('status')} "
             f"limit_hit={decomposition_report.get('limit_hit')}"
@@ -1065,7 +1116,9 @@ def _finalize_qiskit_result(
         "decomposition_report": decomposition_report,
         "total_a_gate_count": total_gate_count,
         "total_a_depth": total_depth,
-        "oracle_construction": meta.get("oracle_construction", "reversible_cnf_structural"),
+        "oracle_construction": meta.get(
+            "oracle_construction", "reversible_cnf_structural"
+        ),
         "synthesis_strategy": strategy,
         "classical_enumerations_during_synthesis": 0,
         "enumeration_guard_calls": get_enumeration_call_count(),
@@ -1175,7 +1228,8 @@ def synthesize_reversible_cnf_qiskit(
                 if force_structural:
                     max_ctrls = max(
                         max_ctrls,
-                        len(eff_clauses) + len(get_structured_cardinality_from_spec(spec)),
+                        len(eff_clauses)
+                        + len(get_structured_cardinality_from_spec(spec)),
                     )
                 extra = 0
                 if max_ctrls >= 3:
@@ -1205,7 +1259,10 @@ def synthesize_reversible_cnf_qiskit(
                         CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
                     )
                     result.resources["ancilla_kind"] = "clean"
-            elif strategy_eff in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
+            elif strategy_eff in (
+                SYNTHESIS_STRATEGY_MIN_ANCILLA,
+                SYNTHESIS_STRATEGY_SDK_HLS,
+            ):
                 oracle, meta = _build_bitflip_oracle_qiskit(spec)
                 if strategy_eff == SYNTHESIS_STRATEGY_SDK_HLS:
                     meta["oracle_construction"] = "reversible_cnf_bitflip_hls"
@@ -1446,7 +1503,9 @@ def synthesize_reversible_cnf_pennylane(
             )
             resources["synthesis_strategy"] = strategy
             if strategy == SYNTHESIS_STRATEGY_SDK_HLS:
-                resources["oracle_construction"] = "reversible_cnf_bitflip_hls_translated"
+                resources["oracle_construction"] = (
+                    "reversible_cnf_bitflip_hls_translated"
+                )
             result = _with_resource_contract(
                 OracleSynthesisResult(
                     sdk="pennylane",
@@ -1465,8 +1524,14 @@ def synthesize_reversible_cnf_pennylane(
 
         t0 = time.perf_counter()
         n = spec.num_variables
-        structured = get_structured_cardinality_from_spec(spec) if force_structural else []
-        clauses = _effective_cnf_clauses(spec) if force_structural else [list(c) for c in spec.clauses]
+        structured = (
+            get_structured_cardinality_from_spec(spec) if force_structural else []
+        )
+        clauses = (
+            _effective_cnf_clauses(spec)
+            if force_structural
+            else [list(c) for c in spec.clauses]
+        )
         m = len(clauses)
 
         supported_ops = {
@@ -1610,7 +1675,9 @@ def synthesize_reversible_cnf_pennylane(
             ),
         }
         if force_structural:
-            resources["cardinality_synthesis"] = CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+            resources["cardinality_synthesis"] = (
+                CARDINALITY_SYNTHESIS_REVERSIBLE_COUNTER
+            )
             resources["ancilla_kind"] = "clean"
             resources["layout"] = layout.to_dict() if layout is not None else None
             if strategy in (SYNTHESIS_STRATEGY_MIN_ANCILLA, SYNTHESIS_STRATEGY_SDK_HLS):
@@ -1797,9 +1864,10 @@ def verify_phase_oracle_on_basis_qiskit(
             continue
         phase = np.angle(amp)
         expected_sign = -1.0 if expected_f else 1.0
-        if abs(np.exp(1j * phase) - expected_sign) > 1e-6 and abs(
-            np.exp(1j * phase) + expected_sign
-        ) > 1e-6:
+        if (
+            abs(np.exp(1j * phase) - expected_sign) > 1e-6
+            and abs(np.exp(1j * phase) + expected_sign) > 1e-6
+        ):
             mismatches.append(
                 {
                     "input": idx,
@@ -1928,7 +1996,9 @@ def verify_strategies_unitary_equivalent_qiskit(
             "base_total_qubits": base.total_qubits,
             "other_total_qubits": other.total_qubits,
             "base_decomposed_gates": base.resources.get("oracle_decomposed_gate_count"),
-            "other_decomposed_gates": other.resources.get("oracle_decomposed_gate_count"),
+            "other_decomposed_gates": other.resources.get(
+                "oracle_decomposed_gate_count"
+            ),
             "base_depth": base.resources.get("oracle_decomposed_depth"),
             "other_depth": other.resources.get("oracle_decomposed_depth"),
         }

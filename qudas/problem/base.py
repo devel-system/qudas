@@ -15,7 +15,9 @@ class QdProblem(ABC):
     """
 
     problem_id: str = "problem"
-    problem_kind: str = "generic"  # optimization | hamiltonian | probability_estimation | kernel | blackbox
+    problem_kind: str = (
+        "generic"  # optimization | hamiltonian | probability_estimation | kernel | blackbox
+    )
     sense: str = "minimize"  # minimize | maximize | estimate | none
 
     @abstractmethod

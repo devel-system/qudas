@@ -22,9 +22,17 @@ class TestFMQASurrogateAndQUBOExactness:
         d = 6
         X = rng.integers(0, 2, size=(24, d)).astype(float)
         # 非ゼロ定数項 + 線形項 + 相互作用項を含む教師データ
-        y = 7.5 - 2.0 * X[:, 0] + 1.5 * X[:, 1] - 3.0 * X[:, 0] * X[:, 2] + 2.2 * X[:, 3] * X[:, 4]
+        y = (
+            7.5
+            - 2.0 * X[:, 0]
+            + 1.5 * X[:, 1]
+            - 3.0 * X[:, 0] * X[:, 2]
+            + 2.2 * X[:, 3] * X[:, 4]
+        )
 
-        fm = FactorizationMachineSurrogate(num_features=d, latent_dim=3, l2_reg=1e-3, seed=123)
+        fm = FactorizationMachineSurrogate(
+            num_features=d, latent_dim=3, l2_reg=1e-3, seed=123
+        )
         info = fm.fit(X, y)
         assert info["train_mse"] < 0.5
         assert abs(fm.w0) > 1e-3  # 非ゼロ定数項
@@ -73,8 +81,13 @@ class TestFMQAReuseAcrossBlackBoxDomains:
         res_fs = solve(fs_prob, fmqa)
         assert res_fs.status == "ok"
         assert res_fs.algorithm == "fmqa.hybrid"
-        assert res_fs.provenance["verification_results"]["qubo_offset_preserved"] is True
-        assert res_fs.provenance["verification_results"]["fm_to_qubo_max_energy_mismatch"] < 1e-10
+        assert (
+            res_fs.provenance["verification_results"]["qubo_offset_preserved"] is True
+        )
+        assert (
+            res_fs.provenance["verification_results"]["fm_to_qubo_max_energy_mismatch"]
+            < 1e-10
+        )
         # 真の有効特徴量 f1, f4 を両方含み、最適値近傍へ収束
         assert "f1" in res_fs.solution["selected_variables"]
         assert "f4" in res_fs.solution["selected_variables"]
@@ -101,7 +114,10 @@ class TestFMQAReuseAcrossBlackBoxDomains:
         res_design = solve(design_prob, fmqa)
 
         assert res_design.status == "ok"
-        assert res_design.solution["num_evaluations"] > fmqa.get_parameters()["initial_samples"]
+        assert (
+            res_design.solution["num_evaluations"]
+            > fmqa.get_parameters()["initial_samples"]
+        )
         assert res_design.objective_value <= design_exact["best_objective"] + 1.5
         assert res_design.raw["surrogate_summary"]["fm_to_qubo_max_mismatch"] < 1e-10
 
@@ -110,9 +126,17 @@ class TestFMQAReuseAcrossBlackBoxDomains:
 
     def test_fmqa_pipeline_package_roundtrip_and_visualization(self, tmp_path):
         def toy_obj(bits):
-            return 10.0 - 3.0 * bits[0] - 2.0 * bits[1] + 4.0 * bits[2] - 2.5 * bits[0] * bits[3]
+            return (
+                10.0
+                - 3.0 * bits[0]
+                - 2.0 * bits[1]
+                + 4.0 * bits[2]
+                - 2.5 * bits[0] * bits[3]
+            )
 
-        prob = BlackBoxBinaryProblem(num_variables=4, evaluator=toy_obj, sense="minimize")
+        prob = BlackBoxBinaryProblem(
+            num_variables=4, evaluator=toy_obj, sense="minimize"
+        )
         fmqa = FMQA(
             latent_dim=2,
             initial_samples=4,
@@ -139,6 +163,7 @@ class TestFMQAReuseAcrossBlackBoxDomains:
 
         # 収束履歴の可視化
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -151,6 +176,8 @@ def test_fmqa_registered_in_registry_and_catalog():
     assert get_algorithm_class("fmqa.hybrid") is FMQA
     cat = catalog()
     prob_ids = [p["problem_id"] if isinstance(p, dict) else p for p in cat["problems"]]
-    alg_ids = [a["algorithm_id"] if isinstance(a, dict) else a for a in cat["algorithms"]]
+    alg_ids = [
+        a["algorithm_id"] if isinstance(a, dict) else a for a in cat["algorithms"]
+    ]
     assert "blackbox_binary" in prob_ids
     assert "fmqa.hybrid" in alg_ids

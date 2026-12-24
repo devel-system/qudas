@@ -17,7 +17,12 @@ from qudas.metrics import (
     validate_metric_comparison,
 )
 from qudas.problem import MaxCutProblem, TSPProblem
-from qudas.result import QdComparisonResult, QdExperimentResult, ResourceInfo, TimingBreakdown
+from qudas.result import (
+    QdComparisonResult,
+    QdExperimentResult,
+    ResourceInfo,
+    TimingBreakdown,
+)
 
 
 def test_required_builtin_metrics_exposed_as_typed_specs():

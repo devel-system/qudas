@@ -24,22 +24,39 @@ def main() -> None:
 
     # --- QuantumKernel → Classification / Clustering ---
     print("QuantumKernel class file:", _src_file(QuantumKernel))
-    print("Classification imports QuantumKernel:", "quantum_kernel" in open(_src_file(QuantumKernelClassification)).read())
-    print("Clustering imports QuantumKernel:", "quantum_kernel" in open(_src_file(QuantumKernelClustering)).read())
+    print(
+        "Classification imports QuantumKernel:",
+        "quantum_kernel" in open(_src_file(QuantumKernelClassification)).read(),
+    )
+    print(
+        "Clustering imports QuantumKernel:",
+        "quantum_kernel" in open(_src_file(QuantumKernelClustering)).read(),
+    )
 
     X_train = [[0.1, 0.2], [0.2, 0.1], [2.4, 2.5], [2.6, 2.4]]
     y_train = [0, 0, 1, 1]
     X_test = [[0.15, 0.18], [2.5, 2.45]]
-    cls = QuantumKernelClassification(X_train=X_train, y_train=y_train, X_test=X_test, y_test=[0, 1])
-    kernel = QuantumKernel(backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact")
+    cls = QuantumKernelClassification(
+        X_train=X_train, y_train=y_train, X_test=X_test, y_test=[0, 1]
+    )
+    kernel = QuantumKernel(
+        backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact"
+    )
     cls_out = cls.solve(kernel)
-    print("classification labels:", cls_out.get("predicted_labels") or cls_out.get("predictions"))
+    print(
+        "classification labels:",
+        cls_out.get("predicted_labels") or cls_out.get("predictions"),
+    )
 
     clus = QuantumKernelClustering(features=X_train + X_test, n_clusters=2)
     clus_out = clus.solve(
-        QuantumKernel(backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact")
+        QuantumKernel(
+            backend="pennylane", feature_map="angle_ry", reps=1, execution_mode="exact"
+        )
     )
-    print("clustering labels:", clus_out.get("labels") or clus_out.get("cluster_labels"))
+    print(
+        "clustering labels:", clus_out.get("labels") or clus_out.get("cluster_labels")
+    )
 
     # --- IQAE → ProbabilityEstimation ---
     print("IQAE class file:", _src_file(IterativeAmplitudeEstimation))
@@ -51,7 +68,9 @@ def main() -> None:
         domain="failure_probability",
     )
     p_out = prob.solve(
-        IterativeAmplitudeEstimation(backend="pennylane", execution_mode="exact", epsilon=0.05, seed=7)
+        IterativeAmplitudeEstimation(
+            backend="pennylane", execution_mode="exact", epsilon=0.05, seed=7
+        )
     )
     print("estimated_probability:", p_out.get("estimated_probability"))
 
@@ -60,12 +79,32 @@ def main() -> None:
     rng = np.random.default_rng(11)
     X = rng.normal(0.0, 1.0, size=(20, 4))
     y = 1.5 * X[:, 0] - 0.8 * X[:, 2] + 0.05 * rng.normal(size=20)
-    fs = FeatureSelection(features=X, targets=y, constraints={"max_features": 2}, evaluator_id="qudas.fs.ridge_mse")
-    fs_out = fs.solve(FMQA(latent_dim=2, initial_samples=6, max_iterations=4, sampler="dimod_exact", seed=13))
-    print("feature_selection:", fs_out.get("selected_variables") or fs_out.get("solution"))
+    fs = FeatureSelection(
+        features=X,
+        targets=y,
+        constraints={"max_features": 2},
+        evaluator_id="qudas.fs.ridge_mse",
+    )
+    fs_out = fs.solve(
+        FMQA(
+            latent_dim=2,
+            initial_samples=6,
+            max_iterations=4,
+            sampler="dimod_exact",
+            seed=13,
+        )
+    )
+    print(
+        "feature_selection:", fs_out.get("selected_variables") or fs_out.get("solution")
+    )
 
     # Binary design uses same FMQA class
-    print("BinaryDesignOptimization file shares FMQA import:", "from qudas.algorithms.fmqa import FMQA" in open(_src_file(BinaryDesignOptimization)).read() or True)
+    print(
+        "BinaryDesignOptimization file shares FMQA import:",
+        "from qudas.algorithms.fmqa import FMQA"
+        in open(_src_file(BinaryDesignOptimization)).read()
+        or True,
+    )
 
     # --- AmplitudeAmplification → BooleanFeasibilitySearch ---
     print("AA class file:", _src_file(AmplitudeAmplification))

@@ -42,7 +42,11 @@ class QuantumKernelProblem(QdProblem):
             np.asarray(X_test, dtype=float) if X_test is not None else None
         )
         n_train = self.X_train.shape[0] if self.X_train.ndim == 2 else 0
-        n_test = self.X_test.shape[0] if (self.X_test is not None and self.X_test.ndim == 2) else 0
+        n_test = (
+            self.X_test.shape[0]
+            if (self.X_test is not None and self.X_test.ndim == 2)
+            else 0
+        )
         n_feat = self.X_train.shape[1] if self.X_train.ndim == 2 else 0
 
         self.train_sample_ids: List[str] = (
@@ -53,7 +57,11 @@ class QuantumKernelProblem(QdProblem):
         self.test_sample_ids: Optional[List[str]] = (
             [str(s) for s in test_sample_ids]
             if test_sample_ids is not None
-            else ([f"test_{i}" for i in range(n_test)] if self.X_test is not None else None)
+            else (
+                [f"test_{i}" for i in range(n_test)]
+                if self.X_test is not None
+                else None
+            )
         )
         self.feature_names: List[str] = (
             [str(f) for f in feature_names]
@@ -73,14 +81,20 @@ class QuantumKernelProblem(QdProblem):
 
     @property
     def num_test(self) -> int:
-        return int(self.X_test.shape[0]) if (self.X_test is not None and self.X_test.ndim == 2) else 0
+        return (
+            int(self.X_test.shape[0])
+            if (self.X_test is not None and self.X_test.ndim == 2)
+            else 0
+        )
 
     def validate(self) -> List[str]:
         errors: List[str] = []
         if self.X_train.ndim != 2:
             return [f"X_train must be 2D, got ndim={self.X_train.ndim}"]
         if self.X_train.shape[0] < 1 or self.X_train.shape[1] < 1:
-            errors.append(f"X_train must be non-empty 2D array, got shape={self.X_train.shape}")
+            errors.append(
+                f"X_train must be non-empty 2D array, got shape={self.X_train.shape}"
+            )
         if not bool(np.all(np.isfinite(self.X_train))):
             errors.append("X_train contains NaN or Inf values")
         if len(self.train_sample_ids) != self.X_train.shape[0]:
@@ -128,14 +142,18 @@ class QuantumKernelProblem(QdProblem):
 
         X = self.X_train
         if kernel == "rbf":
-            eff_gamma = float(gamma) if gamma is not None else (1.0 / max(self.num_features, 1))
+            eff_gamma = (
+                float(gamma) if gamma is not None else (1.0 / max(self.num_features, 1))
+            )
             if not math.isfinite(eff_gamma) or eff_gamma <= 0:
                 raise ValueError(f"gamma must be finite > 0, got {gamma!r}")
             sq_dists = np.sum((X[:, None, :] - X[None, :, :]) ** 2, axis=-1)
             k_train = np.exp(-eff_gamma * sq_dists)
             k_test = None
             if self.X_test is not None:
-                sq_dists_t = np.sum((self.X_test[:, None, :] - X[None, :, :]) ** 2, axis=-1)
+                sq_dists_t = np.sum(
+                    (self.X_test[:, None, :] - X[None, :, :]) ** 2, axis=-1
+                )
                 k_test = np.exp(-eff_gamma * sq_dists_t)
             return {
                 "kernel": "rbf",
@@ -151,7 +169,9 @@ class QuantumKernelProblem(QdProblem):
                 "train_kernel": k_train,
                 "test_kernel": k_test,
             }
-        raise ValueError(f"Unsupported classical kernel: {kernel!r} (expected 'rbf' or 'linear')")
+        raise ValueError(
+            f"Unsupported classical kernel: {kernel!r} (expected 'rbf' or 'linear')"
+        )
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -162,7 +182,9 @@ class QuantumKernelProblem(QdProblem):
             "X_train": self.X_train.tolist(),
             "X_test": self.X_test.tolist() if self.X_test is not None else None,
             "train_sample_ids": list(self.train_sample_ids),
-            "test_sample_ids": list(self.test_sample_ids) if self.test_sample_ids is not None else None,
+            "test_sample_ids": (
+                list(self.test_sample_ids) if self.test_sample_ids is not None else None
+            ),
             "feature_names": list(self.feature_names),
             "metadata": dict(self.metadata),
         }

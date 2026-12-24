@@ -32,7 +32,9 @@ from qudas.problem import TSPProblem
 from qudas.result.common import QdExperimentResult, ResourceInfo, TimingBreakdown
 
 
-def _independent_eval_qubo_dict(qubo: dict, assignment: dict, offset: float = 0.0) -> float:
+def _independent_eval_qubo_dict(
+    qubo: dict, assignment: dict, offset: float = 0.0
+) -> float:
     """変換器コードとは完全に独立した E(x) = sum Q_{ij} x_i x_j + c 計算。"""
     total = float(offset)
     for (i, j), coeff in qubo.items():
@@ -127,13 +129,48 @@ def _build_qubo_forced_multihop_graph() -> ConversionGraph:
 
     convs = _build_converters()
     g = ConversionGraph()
-    g.register("dimod_bqm", "qubo", ConversionKind.LOSSLESS, converter=convs[("dimod_bqm", "qubo")], may_drop_constant=True)
-    g.register("ising", "qubo", ConversionKind.LOSSLESS, converter=convs[("ising", "qubo")], may_drop_constant=True)
-    g.register("pyqubo", "qubo", ConversionKind.LOSSLESS, converter=convs[("pyqubo", "qubo")], may_drop_constant=True)
-    g.register("qubo", "annealing_ir", ConversionKind.LOSSLESS, converter=convs[("qubo", "annealing_ir")])
-    g.register("qubo", "dimod_bqm", ConversionKind.LOSSLESS, converter=convs[("qubo", "dimod_bqm")])
-    g.register("qubo", "ising", ConversionKind.LOSSLESS, converter=convs[("qubo", "ising")])
-    g.register("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, converter=convs[("annealing_ir", "dimod_bqm")])
+    g.register(
+        "dimod_bqm",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        converter=convs[("dimod_bqm", "qubo")],
+        may_drop_constant=True,
+    )
+    g.register(
+        "ising",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        converter=convs[("ising", "qubo")],
+        may_drop_constant=True,
+    )
+    g.register(
+        "pyqubo",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        converter=convs[("pyqubo", "qubo")],
+        may_drop_constant=True,
+    )
+    g.register(
+        "qubo",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        converter=convs[("qubo", "annealing_ir")],
+    )
+    g.register(
+        "qubo",
+        "dimod_bqm",
+        ConversionKind.LOSSLESS,
+        converter=convs[("qubo", "dimod_bqm")],
+    )
+    g.register(
+        "qubo", "ising", ConversionKind.LOSSLESS, converter=convs[("qubo", "ising")]
+    )
+    g.register(
+        "annealing_ir",
+        "dimod_bqm",
+        ConversionKind.LOSSLESS,
+        converter=convs[("annealing_ir", "dimod_bqm")],
+    )
     return g
 
 
@@ -197,8 +234,12 @@ def test_multihop_intermediate_qubo_tracks_constant_drop_and_refuses_lossless(sr
     assert edges[1]["semantic_equivalence"] == "exact_energy"
 
     # 独立全割当て列挙: 厳密エネルギーは不一致、定数シフト許容では一致・ΔE=4.5
-    strict = verify_annealing_equivalence(truth, "annealing_ir", out, dst, allow_constant_shift=False)
-    shifted = verify_annealing_equivalence(truth, "annealing_ir", out, dst, allow_constant_shift=True)
+    strict = verify_annealing_equivalence(
+        truth, "annealing_ir", out, dst, allow_constant_shift=False
+    )
+    shifted = verify_annealing_equivalence(
+        truth, "annealing_ir", out, dst, allow_constant_shift=True
+    )
     assert strict.passed is False
     assert shifted.passed is True
     assert shifted.details["argmin_match"] is True
@@ -236,14 +277,18 @@ def test_zero_offset_vs_nonzero_offset_distinction_on_multihop():
     assert rep_zero.preserves_argmin is True
     assert rep_zero.is_constant_shift_only is False
     assert rep_zero.constant_offset_dropped == pytest.approx(0.0)
-    assert verify_annealing_equivalence(ir_zero, "annealing_ir", out_zero, "annealing_ir").passed
+    assert verify_annealing_equivalence(
+        ir_zero, "annealing_ir", out_zero, "annealing_ir"
+    ).passed
 
     # offset != 0 なら拒否される
     ir_neg = _make_sample_ir(offset=-2.25)
     bqm_neg = ir_neg.to_dimod_bqm()
     with pytest.raises(ConversionError):
         g.safe_convert(bqm_neg, "dimod_bqm", "annealing_ir")
-    _, rep_neg = g.safe_convert(bqm_neg, "dimod_bqm", "annealing_ir", allow_constant_shift=True)
+    _, rep_neg = g.safe_convert(
+        bqm_neg, "dimod_bqm", "annealing_ir", allow_constant_shift=True
+    )
     assert rep_neg.constant_offset_dropped == pytest.approx(-2.25)
     assert rep_neg.details["constant_shifts"][0]["sign"] == "added"
     assert rep_neg.details["total_energy_shift"] == pytest.approx(2.25)
@@ -268,7 +313,9 @@ def test_multiple_shifts_do_not_silently_cancel_or_double_count():
         ConversionKind.LOSSLESS,
         converter=lambda x: {"v": x["v"] + 5.0},
         may_drop_constant=True,
-        loss_inspector=lambda _a, _b: [{"loss_type": "constant_offset", "amount": -5.0}],
+        loss_inspector=lambda _a, _b: [
+            {"loss_type": "constant_offset", "amount": -5.0}
+        ],
     )
 
     # +5.0 と -5.0 の正味和は 0.0 だが、中間で 2 回のシフトが起きたため無損失扱いしない
@@ -286,9 +333,26 @@ def test_multiple_shifts_do_not_silently_cancel_or_double_count():
 
     # 2 重計上されないことも確認（qubo -> annealing_ir -> qubo で offset は 2 回目 0）
     g2 = ConversionGraph()
-    g2.register("annealing_ir", "qubo", ConversionKind.LOSSLESS, converter=lambda ir: dict(ir.qubo), may_drop_constant=True)
-    g2.register("qubo", "mid_ir", ConversionKind.LOSSLESS, converter=lambda q: QdAnnealingIR(qubo=dict(q), offset=0.0))
-    g2.register("mid_ir", "qubo2", ConversionKind.LOSSLESS, converter=lambda ir: dict(ir.qubo), may_drop_constant=True)
+    g2.register(
+        "annealing_ir",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        converter=lambda ir: dict(ir.qubo),
+        may_drop_constant=True,
+    )
+    g2.register(
+        "qubo",
+        "mid_ir",
+        ConversionKind.LOSSLESS,
+        converter=lambda q: QdAnnealingIR(qubo=dict(q), offset=0.0),
+    )
+    g2.register(
+        "mid_ir",
+        "qubo2",
+        ConversionKind.LOSSLESS,
+        converter=lambda ir: dict(ir.qubo),
+        may_drop_constant=True,
+    )
     ir = _make_sample_ir(offset=3.5)
     _, rep2 = g2.convert(ir, "annealing_ir", "qubo2")
     assert rep2.constant_offset_dropped == pytest.approx(3.5)
@@ -297,13 +361,23 @@ def test_multiple_shifts_do_not_silently_cancel_or_double_count():
 
 def test_approximate_and_constant_shift_only_are_distinct():
     g = ConversionGraph()
-    g.register("a", "qubo", ConversionKind.LOSSLESS, converter=lambda ir: dict(ir.qubo), may_drop_constant=True)
-    g.register("qubo", "approx_tgt", ConversionKind.APPROXIMATE, converter=lambda q: dict(q))
+    g.register(
+        "a",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        converter=lambda ir: dict(ir.qubo),
+        may_drop_constant=True,
+    )
+    g.register(
+        "qubo", "approx_tgt", ConversionKind.APPROXIMATE, converter=lambda q: dict(q)
+    )
 
     # 一般 APPROXIMATE を含む経路は allow_constant_shift=True だけでは許可されない
     ir = _make_sample_ir(offset=2.0)
     with pytest.raises(ConversionError):
-        g.safe_convert(ir, "a", "approx_tgt", allow_constant_shift=True, allow_approximate=False)
+        g.safe_convert(
+            ir, "a", "approx_tgt", allow_constant_shift=True, allow_approximate=False
+        )
 
     _, rep = g.safe_convert(ir, "a", "approx_tgt", allow_approximate=True)
     assert rep.kind == ConversionKind.APPROXIMATE
@@ -343,7 +417,9 @@ def test_contract_distinguishes_energy_vs_argmin_preservation():
 def test_unsupported_conversion_refused_and_single_step_api_compatible():
     assert check_conversion("gate", "annealing").kind == ConversionKind.UNSUPPORTED
     with pytest.raises(ConversionError):
-        safe_convert({}, "gate", "annealing", allow_approximate=True, allow_constant_shift=True)
+        safe_convert(
+            {}, "gate", "annealing", allow_approximate=True, allow_constant_shift=True
+        )
 
     # 単一 Step 互換 API (convert / port_annealing) が動作維持
     ir = _make_sample_ir(offset=2.5)
@@ -365,7 +441,13 @@ def test_tsp_maxcut_knapsack_common_evaluation_timing_and_resources():
         ClassicalExact(),
     )
     ks_out = KnapsackResourceAllocationAdapter().execute(
-        {"items": [{"name": "x", "value": 5, "weight": 2}, {"name": "y", "value": 4, "weight": 3}], "capacity": 4},
+        {
+            "items": [
+                {"name": "x", "value": 5, "weight": 2},
+                {"name": "y", "value": 4, "weight": 3},
+            ],
+            "capacity": 4,
+        },
         ClassicalExact(),
     )
     tsp_out = TSPRouteOptimizationAdapter().execute(

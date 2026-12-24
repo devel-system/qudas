@@ -27,7 +27,6 @@ from qudas.metrics.spec import (
 
 from .common import QdExperimentResult
 
-
 _T_CRIT_95_TABLE: Dict[int, float] = {
     1: 12.706204736432095,
     2: 4.302652729911275,
@@ -91,9 +90,17 @@ def infer_convergence_guarantee(result: QdExperimentResult) -> str:
     if "fmqa" in alg:
         return "stochastic_surrogate_heuristic"
     if "qae" in alg:
-        return "exact_statevector" if "exact" in backend else "probabilistic_confidence_interval"
+        return (
+            "exact_statevector"
+            if "exact" in backend
+            else "probabilistic_confidence_interval"
+        )
     if "quantum_kernel" in alg:
-        return "exact_kernel_evaluation" if "exact" in backend else "statistical_shot_estimation"
+        return (
+            "exact_kernel_evaluation"
+            if "exact" in backend
+            else "statistical_shot_estimation"
+        )
     if "qaoa" in alg or "vqe" in alg or (paradigm == "gate" and "exact" not in alg):
         return "stochastic_variational_heuristic"
     if paradigm == "annealing" and "exact" not in alg:
@@ -177,9 +184,7 @@ class QdComparisonResult:
     def __len__(self) -> int:
         return len(self.results)
 
-    def metric_values(
-        self, metric: Union[str, MetricSpec]
-    ) -> List[Dict[str, Any]]:
+    def metric_values(self, metric: Union[str, MetricSpec]) -> List[Dict[str, Any]]:
         """指定 Metric に対する各 Result の値・状態・適用可否一覧を返す。"""
         spec = resolve_metric(metric)
         validation = validate_metric_comparison(self.results, spec)
@@ -204,9 +209,7 @@ class QdComparisonResult:
             )
         return entries
 
-    def compare_metric(
-        self, metric: Union[str, MetricSpec]
-    ) -> Dict[str, Any]:
+    def compare_metric(self, metric: Union[str, MetricSpec]) -> Dict[str, Any]:
         """指定 Metric で Result 群を検証・比較し、順位付きレポートを返す。
 
         - 欠損値（None）やエラー結果（status != "ok"）は 0 に変換せず順位末尾に分離する。
@@ -251,7 +254,9 @@ class QdComparisonResult:
         else:
             ranked_valid = list(valid_entries)
 
-        best_entry = ranked_valid[0] if (ranked_valid and validation["comparable"]) else None
+        best_entry = (
+            ranked_valid[0] if (ranked_valid and validation["comparable"]) else None
+        )
         return {
             "metric": spec.to_dict(),
             "validation": validation,
@@ -509,8 +514,13 @@ class QdComparisonResult:
 
         resolved_ref_obj = reference_objective
         if resolved_ref_res is not None:
-            if resolved_ref_res.status != "ok" or resolved_ref_res.problem_objective is None:
-                raise ValueError("reference_result must have status=='ok' and problem_objective")
+            if (
+                resolved_ref_res.status != "ok"
+                or resolved_ref_res.problem_objective is None
+            ):
+                raise ValueError(
+                    "reference_result must have status=='ok' and problem_objective"
+                )
             ref_fp = (resolved_ref_res.provenance or {}).get("problem_fingerprint")
             for r in self.results:
                 r_fp = (r.provenance or {}).get("problem_fingerprint")
@@ -540,10 +550,14 @@ class QdComparisonResult:
             num_failed = num_trials - num_ok
             exec_success_rate = float(num_ok / num_trials) if num_trials > 0 else 0.0
 
-            feas_evaluated = [r.feasibility for r in ok_runs if r.feasibility is not None]
+            feas_evaluated = [
+                r.feasibility for r in ok_runs if r.feasibility is not None
+            ]
             feas_true_cnt = sum(1 for v in feas_evaluated if v is True)
             feasible_rate = (
-                float(feas_true_cnt / num_trials) if (num_trials > 0 and feas_evaluated) else None
+                float(feas_true_cnt / num_trials)
+                if (num_trials > 0 and feas_evaluated)
+                else None
             )
             feasible_rate_among_ok = (
                 float(feas_true_cnt / len(feas_evaluated)) if feas_evaluated else None
@@ -620,7 +634,11 @@ class QdComparisonResult:
                     gap_stats = {
                         "reference_objective": float(resolved_ref_obj),
                         "mean": float(statistics.mean(abs_gaps)),
-                        "std": float(statistics.stdev(abs_gaps)) if len(abs_gaps) >= 2 else None,
+                        "std": (
+                            float(statistics.stdev(abs_gaps))
+                            if len(abs_gaps) >= 2
+                            else None
+                        ),
                         "best": float(min(abs_gaps)),
                         "worst": float(max(abs_gaps)),
                         "relative_mean": (
@@ -638,7 +656,11 @@ class QdComparisonResult:
                 {int(r.resources.shots) for r in runs if r.resources.shots is not None}
             )
             reads_list = sorted(
-                {int(r.resources.num_reads) for r in runs if r.resources.num_reads is not None}
+                {
+                    int(r.resources.num_reads)
+                    for r in runs
+                    if r.resources.num_reads is not None
+                }
             )
             envs = []
             env_sigs = set()

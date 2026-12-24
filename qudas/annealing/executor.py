@@ -129,10 +129,15 @@ class QdAnnealingExecutor(QdExecutorBase):
                 label = future_map[future]
                 _, raw = future.result()
                 provider = self.resolve_provider(label)
-                target = "dimod" if provider in ("neal", "simulated_annealing") else provider
+                target = (
+                    "dimod" if provider in ("neal", "simulated_annealing") else provider
+                )
 
                 out = QdAnnealingOutput.from_sdk_format(raw, target=target)
-                if provider in ("neal", "simulated_annealing") and "block0" in out.results:
+                if (
+                    provider in ("neal", "simulated_annealing")
+                    and "block0" in out.results
+                ):
                     out.results["block0"]["device"] = "neal"
                 # label に揃える
                 if label != "block0" and "block0" in out.results:
@@ -189,6 +194,7 @@ class QdAnnealingExecutor(QdExecutorBase):
             sample_kwargs["seed"] = int(kwargs["seed"])
         sampler = neal.SimulatedAnnealingSampler()
         return sampler.sample(bqm, **sample_kwargs)
+
     @staticmethod
     def _run_amplify(qubo: Dict[Tuple[str, str], float], **kwargs):
         """Fixstars Amplify を用いて QUBO を解く。(トークン未設定時はフォールバック)"""
@@ -225,7 +231,9 @@ class QdAnnealingExecutor(QdExecutorBase):
 
         except Exception:  # noqa: BLE001 – Any failure → フォールバック
             # Amplify が使えない場合は naive 解法にフォールバック
-            return QdAnnealingExecutor._run_naive_with_stats(qubo, device="amplify(fallback)")
+            return QdAnnealingExecutor._run_naive_with_stats(
+                qubo, device="amplify(fallback)"
+            )
 
     @staticmethod
     def _run_dimod(qubo: Dict[Tuple[str, str], float], **kwargs):
@@ -243,21 +251,29 @@ class QdAnnealingExecutor(QdExecutorBase):
                     quadratic[(i, j)] = quadratic.get((i, j), 0.0) + coeff
 
             offset = float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
-            bqm = dimod.BinaryQuadraticModel(linear, quadratic, offset, vartype="BINARY")
+            bqm = dimod.BinaryQuadraticModel(
+                linear, quadratic, offset, vartype="BINARY"
+            )
             sampler = dimod.ExactSolver()
             return sampler.sample(bqm)
 
         except Exception:  # noqa: BLE001 – ImportError or others
             return QdAnnealingExecutor._run_naive_with_stats(
-                qubo, device="dimod(fallback)", offset=float(kwargs.get("offset", getattr(qubo, "offset", 0.0)))
+                qubo,
+                device="dimod(fallback)",
+                offset=float(kwargs.get("offset", getattr(qubo, "offset", 0.0))),
             )
-
 
     # ------------------------------------------------------------------
     # フォールバック: 単純評価 (すべて 0 に固定)
     # ------------------------------------------------------------------
     @staticmethod
-    def _run_naive_with_stats(qubo: Dict[Tuple[str, str], float], device="naive", energies: Optional[List[float]] = None, **kwargs):
+    def _run_naive_with_stats(
+        qubo: Dict[Tuple[str, str], float],
+        device="naive",
+        energies: Optional[List[float]] = None,
+        **kwargs,
+    ):
         warnings.warn(
             f"QdAnnealingExecutor falling back to naive result (device={device!r}). "
             "This path will require an explicit opt-in in a future release.",
@@ -276,7 +292,13 @@ class QdAnnealingExecutor(QdExecutorBase):
             "bitstring": {"unique": 1},
         }
 
-        return {"solution": solution, "energy": energy, "energies": energies_list, "statistics": stats, "device": device}
+        return {
+            "solution": solution,
+            "energy": energy,
+            "energies": energies_list,
+            "statistics": stats,
+            "device": device,
+        }
 
 
 # エイリアス

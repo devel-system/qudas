@@ -45,7 +45,7 @@ from qudas.problem import KnapsackProblem, MaxCutProblem
 def test_qubo_constant_offset_preserved_across_ir_dimod_ising_and_runner():
     # KnapsackProblem のペナルティ定数 P*C^2 が落ちずに保持されることを検証
     ks = KnapsackProblem(values=[10, 15, 20], weights=[2, 3, 4], capacity=5)
-    expected_const = ks.penalty * (ks.capacity ** 2)
+    expected_const = ks.penalty * (ks.capacity**2)
     assert ks.constant == pytest.approx(expected_const)
 
     ir = ks.to_model("annealing_ir")
@@ -95,7 +95,9 @@ def test_qubo_sign_maxcut_vs_minimize_energy():
     # カット重み = 2 + 3 = 5.0、QUBO エネルギー = -5.0
     assert mc.evaluate(sol) == pytest.approx(5.0)
     assert mc.evaluate_energy(sol) == pytest.approx(-5.0)
-    assert verify_qubo_energy(mc.to_model("qubo"), sol, -5.0, constant=mc.constant).passed
+    assert verify_qubo_energy(
+        mc.to_model("qubo"), sol, -5.0, constant=mc.constant
+    ).passed
 
     ising, _ = convert(mc.to_model("qubo"), "qubo", "ising")
     spin_assign = {k: (1 if v == 1 else -1) for k, v in sol.items()}
@@ -181,16 +183,24 @@ def test_normalize_gate_and_annealing_framework_outputs():
     assert norm_ann.provenance["bit_order"] == "variable_keyed"
 
     # 不正ビット順序 Contract 違反の検出
-    bad_gate = QdGateOutput({"block0": {"counts": {"01": 10}, "bit_order": "big_endian"}})
+    bad_gate = QdGateOutput(
+        {"block0": {"counts": {"01": 10}, "bit_order": "big_endian"}}
+    )
     with pytest.raises(ContractViolationError):
         normalize_framework_output(bad_gate, bit_order="little_endian")
 
 
 def test_framework_input_contracts_and_unsupported_conversions():
     gate_in = QdGateInput(
-        blocks=[QdGateBlock(label="b0", gates=[QdGateIR(gate="h", targets=[0])], num_qubits=1)]
+        blocks=[
+            QdGateBlock(
+                label="b0", gates=[QdGateIR(gate="h", targets=[0])], num_qubits=1
+            )
+        ]
     )
-    ann_in = QdAnnealingInput(blocks=[QdAnnealingBlock({("x0", "x0"): 1.0}, label="b0")])
+    ann_in = QdAnnealingInput(
+        blocks=[QdAnnealingBlock({("x0", "x0"): 1.0}, label="b0")]
+    )
 
     assert make_gate_input_contract().validate(gate_in) == []
     assert make_annealing_input_contract().validate(ann_in) == []

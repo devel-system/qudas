@@ -26,7 +26,13 @@ def main() -> None:
     app = FeatureSelection(
         features=X,
         targets=y,
-        feature_names=["sensor_temp", "noise_a", "sensor_pressure", "noise_b", "deprecated_flag"],
+        feature_names=[
+            "sensor_temp",
+            "noise_a",
+            "sensor_pressure",
+            "noise_b",
+            "deprecated_flag",
+        ],
         sparsity_penalty=0.04,
         constraints={
             "min_features": 1,

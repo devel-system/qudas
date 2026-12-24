@@ -12,7 +12,12 @@ import dimod
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shared"))
 
-from problem_data import MAXCUT_EDGES, MAXCUT_NODES, exact_maxcut_value, maxcut_qubo_dict  # noqa: E402
+from problem_data import (
+    MAXCUT_EDGES,
+    MAXCUT_NODES,
+    exact_maxcut_value,
+    maxcut_qubo_dict,
+)  # noqa: E402
 
 
 def build_bqm():

@@ -8,7 +8,6 @@ from __future__ import annotations
 from qudas.algorithms import IterativeAmplitudeEstimation
 from qudas.applications import ProbabilityEstimation
 
-
 OUTCOMES = [
     {"label": "none", "probability": 0.50, "loss": 0.0},
     {"label": "small", "probability": 0.30, "loss": 10.0},
@@ -54,7 +53,9 @@ def main() -> None:
             f"exact={row['exact_probability']:.4f}"
         )
     print(f"unsupported_metrics={multi['unsupported_metrics']}")
-    print("NOTE: VaR/CVaR intentionally omitted (simultaneous quantile coverage unsolved).")
+    print(
+        "NOTE: VaR/CVaR intentionally omitted (simultaneous quantile coverage unsolved)."
+    )
 
 
 if __name__ == "__main__":

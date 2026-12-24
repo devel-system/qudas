@@ -7,7 +7,11 @@ from typing import Dict, List, Optional
 
 from qudas.model.schema import ConversionKind
 from qudas.model.conversion import ConversionReport
-from qudas.model.graph import ConversionGraph, default_conversion_graph, get_default_graph
+from qudas.model.graph import (
+    ConversionGraph,
+    default_conversion_graph,
+    get_default_graph,
+)
 
 
 @dataclass
@@ -27,48 +31,285 @@ class ConversionCapability:
 
 # 宣言的 Capability（Graph 初期化のソース・オブ・トゥルース）
 _CAPABILITY_SPECS: List[ConversionCapability] = [
-    ConversionCapability("qiskit", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "via QdAlgorithmIR.from_qasm"),
-    ConversionCapability("openqasm2", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "Qiskit QuantumCircuit.from_qasm_str"),
-    ConversionCapability("openqasm2", "qiskit", ConversionKind.LOSSLESS, True, "Qiskit from_qasm_str"),
-    ConversionCapability("qd_algorithm_ir", "qiskit", ConversionKind.LOSSLESS, True, "Supported gates subset"),
-    ConversionCapability("qd_algorithm_ir", "pennylane_tape", ConversionKind.LOSSLESS, True, "PennyLane QuantumTape (19 supported gates + terminal measure; rejects barrier/mid-measure)"),
-    ConversionCapability("pennylane_tape", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "PennyLane QuantumTape -> QdAlgorithmIR (supported gates subset)"),
-    ConversionCapability("qd_algorithm_ir", "openqasm2", ConversionKind.LOSSLESS, True, "via to_qiskit().qasm()"),
-    ConversionCapability("qiskit", "openqasm2", ConversionKind.LOSSLESS, True, "QuantumCircuit.qasm()"),
-    ConversionCapability("openqasm3", "qiskit", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 loads or strict subset fallback"),
-    ConversionCapability("openqasm3", "qd_algorithm_ir", ConversionKind.APPROXIMATE, True, "via openqasm3->qiskit->IR (subset only)"),
-    ConversionCapability("qiskit", "openqasm3", ConversionKind.APPROXIMATE, True, "Qiskit qasm3 dumps; static subset"),
-    ConversionCapability("qd_algorithm_ir", "openqasm3", ConversionKind.APPROXIMATE, True, "via to_qiskit() + qasm3.dumps; static subset"),
-    ConversionCapability("qir", "qd_algorithm_ir", ConversionKind.UNSUPPORTED, False, "Adapter contract only; no parser"),
-    ConversionCapability("qubo", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM vartype change (exact energy)"),
-    ConversionCapability("ising", "qubo", ConversionKind.LOSSLESS, True, "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
-    ConversionCapability("qubo", "dimod_bqm", ConversionKind.LOSSLESS, True, "QdAnnealingIR"),
-    ConversionCapability("dimod_bqm", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
-    ConversionCapability("qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"),
-    ConversionCapability("annealing_ir", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
-    ConversionCapability("annealing_ir", "dimod_bqm", ConversionKind.LOSSLESS, True, "to_dimod_bqm (with offset)"),
-    ConversionCapability("dimod_bqm", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR.from_dimod_bqm (preserves offset)"),
-    ConversionCapability("annealing_ir", "ising", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
-    ConversionCapability("ising", "annealing_ir", ConversionKind.LOSSLESS, True, "via dimod BQM preserving offset"),
-    ConversionCapability("annealing_ir", "annealing_input", ConversionKind.LOSSLESS, True, "QdAnnealingInput wrapping QdAnnealingIR (with offset)"),
-    ConversionCapability("annealing_input", "annealing_ir", ConversionKind.LOSSLESS, True, "Single-block QdAnnealingInput -> QdAnnealingIR"),
-    ConversionCapability("qd_algorithm_ir", "gate_input", ConversionKind.LOSSLESS, True, "QdGateInput wrapping QdAlgorithmIR"),
-    ConversionCapability("gate_input", "qd_algorithm_ir", ConversionKind.LOSSLESS, True, "Single-block QdGateInput -> QdAlgorithmIR"),
-    ConversionCapability("qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"),
-    ConversionCapability("annealing_ir", "amplify", ConversionKind.LOSSLESS, True, "requires amplify (with offset)"),
-    ConversionCapability("amplify", "annealing_ir", ConversionKind.LOSSLESS, True, "requires amplify; preserves constant offset"),
-    ConversionCapability("amplify", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
-    ConversionCapability("networkx", "qubo", ConversionKind.PROBLEM_LEVEL, True, "edge->quadratic; MaxCut dedicated"),
-    ConversionCapability("pyqubo", "qubo", ConversionKind.LOSSLESS, True, "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0", may_drop_constant=True),
-    ConversionCapability("pyqubo", "annealing_ir", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
-    ConversionCapability("annealing_ir", "pyqubo", ConversionKind.LOSSLESS, True, "requires pyqubo; preserves constant offset"),
-    ConversionCapability("sympy", "annealing_ir", ConversionKind.LOSSLESS, True, "requires sympy; preserves constant offset"),
-    ConversionCapability("annealing_ir", "sympy", ConversionKind.LOSSLESS, True, "requires sympy; preserves constant offset"),
-    ConversionCapability("pulp", "annealing_ir", ConversionKind.LOSSLESS, True, "requires PuLP; linear + constant offset"),
-    ConversionCapability("annealing_ir", "pulp", ConversionKind.PROBLEM_LEVEL, True, "requires PuLP; linear-only subset (rejects quadratic)"),
-    ConversionCapability("gate", "annealing", ConversionKind.UNSUPPORTED, False, "Arbitrary circuits cannot map to QUBO"),
-    ConversionCapability("annealing", "gate", ConversionKind.UNSUPPORTED, False, "Use problem-level translation (e.g. QAOA)"),
-    ConversionCapability("problem", "qubo", ConversionKind.PROBLEM_LEVEL, True, "via OptimizationProblem.to_model"),
+    ConversionCapability(
+        "qiskit",
+        "qd_algorithm_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "via QdAlgorithmIR.from_qasm",
+    ),
+    ConversionCapability(
+        "openqasm2",
+        "qd_algorithm_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "Qiskit QuantumCircuit.from_qasm_str",
+    ),
+    ConversionCapability(
+        "openqasm2", "qiskit", ConversionKind.LOSSLESS, True, "Qiskit from_qasm_str"
+    ),
+    ConversionCapability(
+        "qd_algorithm_ir",
+        "qiskit",
+        ConversionKind.LOSSLESS,
+        True,
+        "Supported gates subset",
+    ),
+    ConversionCapability(
+        "qd_algorithm_ir",
+        "pennylane_tape",
+        ConversionKind.LOSSLESS,
+        True,
+        "PennyLane QuantumTape (19 supported gates + terminal measure; rejects barrier/mid-measure)",
+    ),
+    ConversionCapability(
+        "pennylane_tape",
+        "qd_algorithm_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "PennyLane QuantumTape -> QdAlgorithmIR (supported gates subset)",
+    ),
+    ConversionCapability(
+        "qd_algorithm_ir",
+        "openqasm2",
+        ConversionKind.LOSSLESS,
+        True,
+        "via to_qiskit().qasm()",
+    ),
+    ConversionCapability(
+        "qiskit", "openqasm2", ConversionKind.LOSSLESS, True, "QuantumCircuit.qasm()"
+    ),
+    ConversionCapability(
+        "openqasm3",
+        "qiskit",
+        ConversionKind.APPROXIMATE,
+        True,
+        "Qiskit qasm3 loads or strict subset fallback",
+    ),
+    ConversionCapability(
+        "openqasm3",
+        "qd_algorithm_ir",
+        ConversionKind.APPROXIMATE,
+        True,
+        "via openqasm3->qiskit->IR (subset only)",
+    ),
+    ConversionCapability(
+        "qiskit",
+        "openqasm3",
+        ConversionKind.APPROXIMATE,
+        True,
+        "Qiskit qasm3 dumps; static subset",
+    ),
+    ConversionCapability(
+        "qd_algorithm_ir",
+        "openqasm3",
+        ConversionKind.APPROXIMATE,
+        True,
+        "via to_qiskit() + qasm3.dumps; static subset",
+    ),
+    ConversionCapability(
+        "qir",
+        "qd_algorithm_ir",
+        ConversionKind.UNSUPPORTED,
+        False,
+        "Adapter contract only; no parser",
+    ),
+    ConversionCapability(
+        "qubo",
+        "ising",
+        ConversionKind.LOSSLESS,
+        True,
+        "via dimod BQM vartype change (exact energy)",
+    ),
+    ConversionCapability(
+        "ising",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "exact when converted offset==0; constant_shift_only (APPROXIMATE) when offset!=0",
+        may_drop_constant=True,
+    ),
+    ConversionCapability(
+        "qubo", "dimod_bqm", ConversionKind.LOSSLESS, True, "QdAnnealingIR"
+    ),
+    ConversionCapability(
+        "dimod_bqm",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0",
+        may_drop_constant=True,
+    ),
+    ConversionCapability(
+        "qubo", "annealing_ir", ConversionKind.LOSSLESS, True, "QdAnnealingIR(qubo=...)"
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0",
+        may_drop_constant=True,
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "dimod_bqm",
+        ConversionKind.LOSSLESS,
+        True,
+        "to_dimod_bqm (with offset)",
+    ),
+    ConversionCapability(
+        "dimod_bqm",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "QdAnnealingIR.from_dimod_bqm (preserves offset)",
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "ising",
+        ConversionKind.LOSSLESS,
+        True,
+        "via dimod BQM preserving offset",
+    ),
+    ConversionCapability(
+        "ising",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "via dimod BQM preserving offset",
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "annealing_input",
+        ConversionKind.LOSSLESS,
+        True,
+        "QdAnnealingInput wrapping QdAnnealingIR (with offset)",
+    ),
+    ConversionCapability(
+        "annealing_input",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "Single-block QdAnnealingInput -> QdAnnealingIR",
+    ),
+    ConversionCapability(
+        "qd_algorithm_ir",
+        "gate_input",
+        ConversionKind.LOSSLESS,
+        True,
+        "QdGateInput wrapping QdAlgorithmIR",
+    ),
+    ConversionCapability(
+        "gate_input",
+        "qd_algorithm_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "Single-block QdGateInput -> QdAlgorithmIR",
+    ),
+    ConversionCapability(
+        "qubo", "amplify", ConversionKind.LOSSLESS, True, "requires amplify"
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "amplify",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires amplify (with offset)",
+    ),
+    ConversionCapability(
+        "amplify",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires amplify; preserves constant offset",
+    ),
+    ConversionCapability(
+        "amplify",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0",
+        may_drop_constant=True,
+    ),
+    ConversionCapability(
+        "networkx",
+        "qubo",
+        ConversionKind.PROBLEM_LEVEL,
+        True,
+        "edge->quadratic; MaxCut dedicated",
+    ),
+    ConversionCapability(
+        "pyqubo",
+        "qubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "exact when offset==0; constant_shift_only (APPROXIMATE) when offset!=0",
+        may_drop_constant=True,
+    ),
+    ConversionCapability(
+        "pyqubo",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires pyqubo; preserves constant offset",
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "pyqubo",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires pyqubo; preserves constant offset",
+    ),
+    ConversionCapability(
+        "sympy",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires sympy; preserves constant offset",
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "sympy",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires sympy; preserves constant offset",
+    ),
+    ConversionCapability(
+        "pulp",
+        "annealing_ir",
+        ConversionKind.LOSSLESS,
+        True,
+        "requires PuLP; linear + constant offset",
+    ),
+    ConversionCapability(
+        "annealing_ir",
+        "pulp",
+        ConversionKind.PROBLEM_LEVEL,
+        True,
+        "requires PuLP; linear-only subset (rejects quadratic)",
+    ),
+    ConversionCapability(
+        "gate",
+        "annealing",
+        ConversionKind.UNSUPPORTED,
+        False,
+        "Arbitrary circuits cannot map to QUBO",
+    ),
+    ConversionCapability(
+        "annealing",
+        "gate",
+        ConversionKind.UNSUPPORTED,
+        False,
+        "Use problem-level translation (e.g. QAOA)",
+    ),
+    ConversionCapability(
+        "problem",
+        "qubo",
+        ConversionKind.PROBLEM_LEVEL,
+        True,
+        "via OptimizationProblem.to_model",
+    ),
 ]
 
 
@@ -79,7 +320,10 @@ OPENQASM3_FEATURE_CAPABILITIES: Dict[str, Dict[str, object]] = {
     "measurements": {"supported": True, "notes": "measure -> IR measure"},
     "reset": {"supported": False, "notes": "not mapped in QdGateIR"},
     "classical_control": {"supported": False, "notes": "if/while not imported"},
-    "dynamic_circuits": {"supported": False, "notes": "mid-circuit feedback unsupported"},
+    "dynamic_circuits": {
+        "supported": False,
+        "notes": "mid-circuit feedback unsupported",
+    },
 }
 
 
@@ -129,7 +373,10 @@ def _build_converters():
             from qudas.exchange.gate_io import _parse_openqasm3_to_ir
             from qudas.model.conversion import ConversionError
 
-            if isinstance(exc, ConversionError) and exc.report.kind.value != "unsupported":
+            if (
+                isinstance(exc, ConversionError)
+                and exc.report.kind.value != "unsupported"
+            ):
                 raise
             if isinstance(exc, ImportError) or "qiskit" in str(exc).lower():
                 return _parse_openqasm3_to_ir(qasm)
@@ -155,7 +402,10 @@ def _build_converters():
         return qubo_to_annealing_ir(qubo).to_dimod_bqm()
 
     def dimod_to_qubo(bqm):
-        if getattr(bqm, "vartype", None) is not None and str(getattr(bqm.vartype, "name", "")).upper() != "BINARY":
+        if (
+            getattr(bqm, "vartype", None) is not None
+            and str(getattr(bqm.vartype, "name", "")).upper() != "BINARY"
+        ):
             bqm = bqm.change_vartype("BINARY", inplace=False)
         # linear + quadratic → dict[(i,j)]
         out = {}
@@ -370,7 +620,9 @@ def _build_converters():
 _GRAPH_READY = False
 
 
-def ensure_graph_initialized(graph: Optional[ConversionGraph] = None) -> ConversionGraph:
+def ensure_graph_initialized(
+    graph: Optional[ConversionGraph] = None,
+) -> ConversionGraph:
     """Capability 仕様を Graph へ登録（一度だけ）。"""
     global _GRAPH_READY
     graph = graph or get_default_graph()

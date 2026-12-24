@@ -73,7 +73,9 @@ def test_summarize_by_algorithm_stats_ci_and_error_isolation():
             feasibility=True,
             random_seed=0,
             timing=TimingBreakdown(total_s=0.10),
-            resources=ResourceInfo(num_qubits=4, gate_count=20, circuit_depth=8, shots=64),
+            resources=ResourceInfo(
+                num_qubits=4, gate_count=20, circuit_depth=8, shots=64
+            ),
             sense="maximize",
             provenance={"problem_id": "maxcut", "problem_fingerprint": fp},
         ),
@@ -84,7 +86,9 @@ def test_summarize_by_algorithm_stats_ci_and_error_isolation():
             feasibility=True,
             random_seed=1,
             timing=TimingBreakdown(total_s=0.12),
-            resources=ResourceInfo(num_qubits=4, gate_count=20, circuit_depth=8, shots=64),
+            resources=ResourceInfo(
+                num_qubits=4, gate_count=20, circuit_depth=8, shots=64
+            ),
             sense="maximize",
             provenance={"problem_id": "maxcut", "problem_fingerprint": fp},
         ),
@@ -95,7 +99,9 @@ def test_summarize_by_algorithm_stats_ci_and_error_isolation():
             feasibility=True,
             random_seed=2,
             timing=TimingBreakdown(total_s=0.11),
-            resources=ResourceInfo(num_qubits=4, gate_count=20, circuit_depth=8, shots=64),
+            resources=ResourceInfo(
+                num_qubits=4, gate_count=20, circuit_depth=8, shots=64
+            ),
             sense="maximize",
             provenance={"problem_id": "maxcut", "problem_fingerprint": fp},
         ),
@@ -106,7 +112,9 @@ def test_summarize_by_algorithm_stats_ci_and_error_isolation():
             feasibility=False,
             random_seed=3,
             timing=TimingBreakdown(total_s=0.13),
-            resources=ResourceInfo(num_qubits=4, gate_count=20, circuit_depth=8, shots=64),
+            resources=ResourceInfo(
+                num_qubits=4, gate_count=20, circuit_depth=8, shots=64
+            ),
             sense="maximize",
             provenance={"problem_id": "maxcut", "problem_fingerprint": fp},
         ),
@@ -216,18 +224,32 @@ def test_scaling_benchmark_and_visualizations(tmp_path):
     comp0 = bm.comparisons[1]
     p_dist = tmp_path / "dist.png"
     fig_dist = comp0.visualize_distribution(show=False, save_path=p_dist)
-    assert isinstance(fig_dist, Figure) and p_dist.exists() and p_dist.stat().st_size > 0
+    assert (
+        isinstance(fig_dist, Figure) and p_dist.exists() and p_dist.stat().st_size > 0
+    )
 
     p_bench = tmp_path / "bench.png"
     fig_bench = comp0.visualize_benchmark(show=False, save_path=p_bench)
-    assert isinstance(fig_bench, Figure) and p_bench.exists() and p_bench.stat().st_size > 0
+    assert (
+        isinstance(fig_bench, Figure)
+        and p_bench.exists()
+        and p_bench.stat().st_size > 0
+    )
 
     p_scale_obj = tmp_path / "scaling_obj.png"
     fig_scale_obj = bm.visualize_scaling(show=False, save_path=p_scale_obj)
-    assert isinstance(fig_scale_obj, Figure) and p_scale_obj.exists() and p_scale_obj.stat().st_size > 0
+    assert (
+        isinstance(fig_scale_obj, Figure)
+        and p_scale_obj.exists()
+        and p_scale_obj.stat().st_size > 0
+    )
 
     p_scale_gap = tmp_path / "scaling_gap.png"
     fig_scale_gap = bm.visualize_scaling(
         quality_metric="optimality_gap", show=False, save_path=p_scale_gap
     )
-    assert isinstance(fig_scale_gap, Figure) and p_scale_gap.exists() and p_scale_gap.stat().st_size > 0
+    assert (
+        isinstance(fig_scale_gap, Figure)
+        and p_scale_gap.exists()
+        and p_scale_gap.stat().st_size > 0
+    )

@@ -20,7 +20,9 @@ import numpy as np
 
 EvaluatorFn = Callable[[Sequence[int]], float]
 
-BLACKBOX_EVALUATOR_REGISTRY: Dict[str, Callable[[Dict[str, Any], int], EvaluatorFn]] = {}
+BLACKBOX_EVALUATOR_REGISTRY: Dict[str, Callable[[Dict[str, Any], int], EvaluatorFn]] = (
+    {}
+)
 
 _FORBIDDEN_EVAL_KEYS = frozenset(
     {
@@ -63,7 +65,9 @@ def assert_json_safe_value(value: Any, *, path: str = "root") -> None:
     if isinstance(value, dict):
         for k, v in value.items():
             if not isinstance(k, str):
-                raise ValueError(f"JSON object keys must be strings at {path}, got {type(k).__name__}")
+                raise ValueError(
+                    f"JSON object keys must be strings at {path}, got {type(k).__name__}"
+                )
             if k.lower() in _FORBIDDEN_EVAL_KEYS:
                 raise ValueError(f"Forbidden unsafe key {k!r} at {path}")
             assert_json_safe_value(v, path=f"{path}.{k}")
@@ -98,7 +102,9 @@ def has_blackbox_evaluator(evaluator_id: str) -> bool:
     return str(evaluator_id) in BLACKBOX_EVALUATOR_REGISTRY
 
 
-def get_blackbox_evaluator(evaluator_id: str) -> Callable[[Dict[str, Any], int], EvaluatorFn]:
+def get_blackbox_evaluator(
+    evaluator_id: str,
+) -> Callable[[Dict[str, Any], int], EvaluatorFn]:
     eid = str(evaluator_id)
     if eid not in BLACKBOX_EVALUATOR_REGISTRY:
         raise ValueError(
@@ -149,7 +155,9 @@ def _build_ridge_cv_mse_evaluator(params: Dict[str, Any], num_vars: int) -> Eval
     return _eval
 
 
-def _build_correlation_redundancy_evaluator(params: Dict[str, Any], num_vars: int) -> EvaluatorFn:
+def _build_correlation_redundancy_evaluator(
+    params: Dict[str, Any], num_vars: int
+) -> EvaluatorFn:
     """特徴量-ターゲット相関最大化（最小化符号へ変換）+ 特徴量間冗長性・スパース性ペナルティ。"""
     if "relevance" in params and "redundancy" in params:
         rel = np.asarray(params["relevance"], dtype=float)
@@ -182,12 +190,18 @@ def _build_correlation_redundancy_evaluator(params: Dict[str, Any], num_vars: in
             return empty_penalty
         score = float(np.dot(rel, x))
         pair_red = 0.5 * float(x @ red @ x)
-        return -score + redundancy_weight * pair_red + sparsity_penalty * (k_sel / float(num_vars))
+        return (
+            -score
+            + redundancy_weight * pair_red
+            + sparsity_penalty * (k_sel / float(num_vars))
+        )
 
     return _eval
 
 
-def _build_quadratic_binary_evaluator(params: Dict[str, Any], num_vars: int) -> EvaluatorFn:
+def _build_quadratic_binary_evaluator(
+    params: Dict[str, Any], num_vars: int
+) -> EvaluatorFn:
     linear = np.asarray(params.get("linear", [0.0] * num_vars), dtype=float)
     if linear.shape != (num_vars,):
         raise ValueError(f"linear must have length {num_vars}, got {linear.shape}")
@@ -207,7 +221,9 @@ def _build_quadratic_binary_evaluator(params: Dict[str, Any], num_vars: int) -> 
     else:
         Q_mat = np.asarray(raw_quad, dtype=float)
         if Q_mat.shape != (num_vars, num_vars):
-            raise ValueError(f"quadratic matrix must have shape ({num_vars}, {num_vars})")
+            raise ValueError(
+                f"quadratic matrix must have shape ({num_vars}, {num_vars})"
+            )
 
     def _eval(bits: Sequence[int]) -> float:
         x = np.asarray([int(b) for b in bits], dtype=float)
@@ -216,11 +232,15 @@ def _build_quadratic_binary_evaluator(params: Dict[str, Any], num_vars: int) -> 
     return _eval
 
 
-def _build_polynomial_binary_evaluator(params: Dict[str, Any], num_vars: int) -> EvaluatorFn:
+def _build_polynomial_binary_evaluator(
+    params: Dict[str, Any], num_vars: int
+) -> EvaluatorFn:
     constant = float(params.get("constant", 0.0))
     raw_terms = params.get("terms", [])
     if not isinstance(raw_terms, list):
-        raise ValueError("polynomial_binary 'terms' must be a list of {'indices': [...], 'coeff': float}")
+        raise ValueError(
+            "polynomial_binary 'terms' must be a list of {'indices': [...], 'coeff': float}"
+        )
     parsed_terms: List[Tuple[Tuple[int, ...], float]] = []
     for t in raw_terms:
         if not isinstance(t, dict) or "indices" not in t or "coeff" not in t:
@@ -243,8 +263,13 @@ def _build_polynomial_binary_evaluator(params: Dict[str, Any], num_vars: int) ->
     return _eval
 
 
-def _build_target_coupling_evaluator(params: Dict[str, Any], num_vars: int) -> EvaluatorFn:
-    target = np.asarray(params.get("target", [1 if i % 2 == 0 else 0 for i in range(num_vars)]), dtype=float)
+def _build_target_coupling_evaluator(
+    params: Dict[str, Any], num_vars: int
+) -> EvaluatorFn:
+    target = np.asarray(
+        params.get("target", [1 if i % 2 == 0 else 0 for i in range(num_vars)]),
+        dtype=float,
+    )
     if target.shape != (num_vars,):
         raise ValueError(f"target must have length {num_vars}")
     weights = np.asarray(params.get("weights", [1.0] * num_vars), dtype=float)
@@ -268,7 +293,9 @@ def _build_target_coupling_evaluator(params: Dict[str, Any], num_vars: int) -> E
     return _eval
 
 
-def _build_constrained_engineering_design_evaluator(params: Dict[str, Any], num_vars: int) -> EvaluatorFn:
+def _build_constrained_engineering_design_evaluator(
+    params: Dict[str, Any], num_vars: int
+) -> EvaluatorFn:
     """設計変数のコスト最小化＋非線形性能ボーナス／過負荷ペナルティ評価関数。"""
     costs = np.asarray(params.get("costs", [1.0] * num_vars), dtype=float)
     if costs.shape != (num_vars,):
@@ -288,7 +315,7 @@ def _build_constrained_engineering_design_evaluator(params: Dict[str, Any], num_
             i, j, bonus = int(syn[0]), int(syn[1]), float(syn[2])
             total_gain += float(bonus) * float(x[i] * x[j])
         shortfall = max(0.0, target_gain - total_gain)
-        return cost + shortfall_penalty * (shortfall ** 2) - 0.1 * total_gain
+        return cost + shortfall_penalty * (shortfall**2) - 0.1 * total_gain
 
     return _eval
 
@@ -304,11 +331,19 @@ DECLARATIVE_SPEC_FACTORIES: Dict[str, Callable[[Dict[str, Any], int], EvaluatorF
 
 # 組み込み登録済み ID（Model Exchange で安全に ID 解決可能）
 register_blackbox_evaluator("qudas.fs.ridge_mse", _build_ridge_cv_mse_evaluator)
-register_blackbox_evaluator("qudas.fs.correlation_redundancy", _build_correlation_redundancy_evaluator)
+register_blackbox_evaluator(
+    "qudas.fs.correlation_redundancy", _build_correlation_redundancy_evaluator
+)
 register_blackbox_evaluator("qudas.design.quadratic", _build_quadratic_binary_evaluator)
-register_blackbox_evaluator("qudas.design.polynomial", _build_polynomial_binary_evaluator)
-register_blackbox_evaluator("qudas.design.target_coupling", _build_target_coupling_evaluator)
-register_blackbox_evaluator("qudas.design.engineering", _build_constrained_engineering_design_evaluator)
+register_blackbox_evaluator(
+    "qudas.design.polynomial", _build_polynomial_binary_evaluator
+)
+register_blackbox_evaluator(
+    "qudas.design.target_coupling", _build_target_coupling_evaluator
+)
+register_blackbox_evaluator(
+    "qudas.design.engineering", _build_constrained_engineering_design_evaluator
+)
 
 
 def resolve_blackbox_evaluator(
@@ -407,7 +442,11 @@ def resolve_blackbox_evaluator(
         }
         return fn, prov
 
-    if default_mode == "feature_selection" and "features" in app_input and "targets" in app_input:
+    if (
+        default_mode == "feature_selection"
+        and "features" in app_input
+        and "targets" in app_input
+    ):
         assert_json_safe_value(app_input["features"], path="features")
         assert_json_safe_value(app_input["targets"], path="targets")
         params = {

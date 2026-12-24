@@ -53,5 +53,7 @@ class AlgorithmSpec:
             "compatible_problems": self.compatible_problems,
             "backend_requirements": self.backend_requirements,
             "paper": self.paper,
-            "pipeline_model": self.pipeline_model.to_dict() if self.pipeline_model else None,
+            "pipeline_model": (
+                self.pipeline_model.to_dict() if self.pipeline_model else None
+            ),
         }

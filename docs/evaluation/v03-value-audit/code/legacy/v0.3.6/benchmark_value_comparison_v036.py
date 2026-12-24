@@ -21,7 +21,6 @@ import time
 import tracemalloc
 from typing import Any, Dict, List, Sequence, Tuple
 
-
 # =====================================================================
 # 1. Qudas 未使用実装（アプリ毎に SDK 個別変換・制約判定・再評価を記述）
 # =====================================================================
@@ -39,7 +38,11 @@ def non_qudas_maxcut_classical(
         if cut > best_cut:
             best_cut = cut
             best_assign = assign
-    return {"algorithm": "classical", "assignment": best_assign, "cut_value": float(best_cut)}
+    return {
+        "algorithm": "classical",
+        "assignment": best_assign,
+        "cut_value": float(best_cut),
+    }
 
 
 def non_qudas_maxcut_dimod(
@@ -62,7 +65,11 @@ def non_qudas_maxcut_dimod(
 
 
 def non_qudas_maxcut_neal(
-    nodes: List[str], edges: List[Tuple[str, str, float]], *, num_reads: int = 32, seed: int = 42
+    nodes: List[str],
+    edges: List[Tuple[str, str, float]],
+    *,
+    num_reads: int = 32,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     import dimod
     import neal
@@ -75,14 +82,22 @@ def non_qudas_maxcut_neal(
         key = (u, v) if u <= v else (v, u)
         quadratic[key] = quadratic.get(key, 0.0) + 2.0 * w
     bqm = dimod.BinaryQuadraticModel(linear, quadratic, 0.0, vartype="BINARY")
-    best = neal.SimulatedAnnealingSampler().sample(bqm, num_reads=num_reads, seed=seed).first
+    best = (
+        neal.SimulatedAnnealingSampler()
+        .sample(bqm, num_reads=num_reads, seed=seed)
+        .first
+    )
     assign = {u: int(best.sample[u]) for u in nodes}
     cut = sum(w for u, v, w in edges if assign[u] != assign[v])
     return {"algorithm": "neal", "assignment": assign, "cut_value": float(cut)}
 
 
 def non_qudas_maxcut_qaoa(
-    nodes: List[str], edges: List[Tuple[str, str, float]], *, shots: int = 128, seed: int = 42
+    nodes: List[str],
+    edges: List[Tuple[str, str, float]],
+    *,
+    shots: int = 128,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     import numpy as np
     from qiskit import QuantumCircuit
@@ -104,7 +119,9 @@ def non_qudas_maxcut_qaoa(
     for i in range(n):
         qc.rx(2.0 * beta, i)
     qc.measure(range(n), range(n))
-    counts = AerSimulator().run(qc, shots=shots, seed_simulator=seed).result().get_counts()
+    counts = (
+        AerSimulator().run(qc, shots=shots, seed_simulator=seed).result().get_counts()
+    )
     top_bits = max(counts.items(), key=lambda kv: kv[1])[0]
     rev = top_bits[::-1]
     assign = {nodes[i]: int(rev[i]) for i in range(n)}
@@ -112,7 +129,9 @@ def non_qudas_maxcut_qaoa(
     return {"algorithm": "qaoa", "assignment": assign, "cut_value": float(cut)}
 
 
-def non_qudas_knapsack_dimod(items: List[Dict[str, Any]], capacity: int) -> Dict[str, Any]:
+def non_qudas_knapsack_dimod(
+    items: List[Dict[str, Any]], capacity: int
+) -> Dict[str, Any]:
     import dimod
 
     n = len(items)
@@ -120,23 +139,32 @@ def non_qudas_knapsack_dimod(items: List[Dict[str, Any]], capacity: int) -> Dict
     slack_bits = max(1, capacity.bit_length())
     linear: Dict[str, float] = {}
     quadratic: Dict[Tuple[str, str], float] = {}
-    terms: List[Tuple[str, float]] = [(f"x{i}", float(items[i]["weight"])) for i in range(n)]
+    terms: List[Tuple[str, float]] = [
+        (f"x{i}", float(items[i]["weight"])) for i in range(n)
+    ]
     for k in range(slack_bits):
         terms.append((f"s{k}", float(1 << k)))
     for i in range(n):
         linear[f"x{i}"] = -float(items[i]["value"])
     for var, w in terms:
-        linear[var] = linear.get(var, 0.0) - 2.0 * P * capacity * w + P * (w ** 2)
+        linear[var] = linear.get(var, 0.0) - 2.0 * P * capacity * w + P * (w**2)
     for i, (v1, w1) in enumerate(terms):
         for v2, w2 in terms[i + 1 :]:
             key = (v1, v2) if v1 <= v2 else (v2, v1)
             quadratic[key] = quadratic.get(key, 0.0) + 2.0 * P * w1 * w2
-    bqm = dimod.BinaryQuadraticModel(linear, quadratic, P * (capacity ** 2), vartype="BINARY")
+    bqm = dimod.BinaryQuadraticModel(
+        linear, quadratic, P * (capacity**2), vartype="BINARY"
+    )
     best = dimod.ExactSolver().sample(bqm).first.sample
     selected = [items[i]["name"] for i in range(n) if int(best[f"x{i}"]) == 1]
     val = sum(float(items[i]["value"]) for i in range(n) if int(best[f"x{i}"]) == 1)
     wt = sum(float(items[i]["weight"]) for i in range(n) if int(best[f"x{i}"]) == 1)
-    return {"algorithm": "dimod", "selected_items": selected, "total_value": float(val), "feasible": wt <= capacity}
+    return {
+        "algorithm": "dimod",
+        "selected_items": selected,
+        "total_value": float(val),
+        "feasible": wt <= capacity,
+    }
 
 
 def non_qudas_tsp_dimod(cities: List[str], dist: List[List[float]]) -> Dict[str, Any]:
@@ -181,8 +209,17 @@ def non_qudas_tsp_dimod(cities: List[str], dist: List[List[float]]) -> Dict[str,
         if len(chosen) == 1:
             tour_idx.append(chosen[0])
     feasible = len(tour_idx) == n and len(set(tour_idx)) == n
-    total_d = sum(dist[tour_idx[t]][tour_idx[(t + 1) % n]] for t in range(n)) if feasible else None
-    return {"algorithm": "dimod", "tour": [cities[i] for i in tour_idx], "total_distance": total_d, "feasible": feasible}
+    total_d = (
+        sum(dist[tour_idx[t]][tour_idx[(t + 1) % n]] for t in range(n))
+        if feasible
+        else None
+    )
+    return {
+        "algorithm": "dimod",
+        "tour": [cities[i] for i in tour_idx],
+        "total_distance": total_d,
+        "feasible": feasible,
+    }
 
 
 # =====================================================================
@@ -195,7 +232,12 @@ def qudas_unified_maxcut_workflow(app_input: Dict[str, Any]) -> List[Dict[str, A
     from qudas.application import MaxCutNetworkPartitionAdapter
 
     adapter = MaxCutNetworkPartitionAdapter()
-    algs = [ClassicalExact(), DimodExact(), SimulatedAnnealing(num_reads=32, seed=42), QAOA(p=1, shots=128, opt_steps=3, seed=42)]
+    algs = [
+        ClassicalExact(),
+        DimodExact(),
+        SimulatedAnnealing(num_reads=32, seed=42),
+        QAOA(p=1, shots=128, opt_steps=3, seed=42),
+    ]
     return [adapter.execute(app_input, alg) for alg in algs]
 
 
@@ -204,7 +246,14 @@ def qudas_unified_knapsack_workflow(app_input: Dict[str, Any]) -> List[Dict[str,
     from qudas.application import KnapsackResourceAllocationAdapter
 
     adapter = KnapsackResourceAllocationAdapter()
-    return [adapter.execute(app_input, alg) for alg in (ClassicalExact(), DimodExact(), SimulatedAnnealing(num_reads=32, seed=42))]
+    return [
+        adapter.execute(app_input, alg)
+        for alg in (
+            ClassicalExact(),
+            DimodExact(),
+            SimulatedAnnealing(num_reads=32, seed=42),
+        )
+    ]
 
 
 def qudas_unified_tsp_workflow(app_input: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -212,7 +261,14 @@ def qudas_unified_tsp_workflow(app_input: Dict[str, Any]) -> List[Dict[str, Any]
     from qudas.application import TSPRouteOptimizationAdapter
 
     adapter = TSPRouteOptimizationAdapter()
-    return [adapter.execute(app_input, alg) for alg in (ClassicalExact(), DimodExact(), SimulatedAnnealing(num_reads=32, seed=42))]
+    return [
+        adapter.execute(app_input, alg)
+        for alg in (
+            ClassicalExact(),
+            DimodExact(),
+            SimulatedAnnealing(num_reads=32, seed=42),
+        )
+    ]
 
 
 # =====================================================================
@@ -229,7 +285,9 @@ def count_effective_code_lines(target: Any) -> int:
     tree = ast.parse(src)
     docstring_lines: set = set()
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+        if isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
             if (
                 node.body
                 and isinstance(node.body[0], ast.Expr)
@@ -295,7 +353,9 @@ def measure_size_scaling(tmp_dir: Path) -> Dict[str, Any]:
 
         t0 = time.perf_counter()
         ir = prob.to_model("annealing_ir")
-        _bqm, _rep = safe_convert(ir, "annealing_ir", "dimod_bqm", allow_constant_shift=True)
+        _bqm, _rep = safe_convert(
+            ir, "annealing_ir", "dimod_bqm", allow_constant_shift=True
+        )
         t_ir = time.perf_counter() - t0
 
         t0 = time.perf_counter()
@@ -356,7 +416,10 @@ def measure_size_scaling(tmp_dir: Path) -> Dict[str, Any]:
     for n in (4, 6, 8, 10, 12):
         mc_inp = {
             "nodes": [f"v{i}" for i in range(n)],
-            "edges": [{"u": f"v{i}", "v": f"v{(i + 1) % n}", "weight": float((i % 3) + 1)} for i in range(n)],
+            "edges": [
+                {"u": f"v{i}", "v": f"v{(i + 1) % n}", "weight": float((i % 3) + 1)}
+                for i in range(n)
+            ],
         }
         algs = [SimulatedAnnealing(num_reads=32, num_sweeps=200, seed=42)]
         if n <= 10:
@@ -369,10 +432,20 @@ def measure_size_scaling(tmp_dir: Path) -> Dict[str, Any]:
     ks_ad = KnapsackResourceAllocationAdapter()
     for n in (3, 5, 7, 9):
         ks_inp = {
-            "items": [{"name": f"it{i}", "value": float(10 + i * 3), "weight": int((i % 3) + 1)} for i in range(n)],
+            "items": [
+                {
+                    "name": f"it{i}",
+                    "value": float(10 + i * 3),
+                    "weight": int((i % 3) + 1),
+                }
+                for i in range(n)
+            ],
             "capacity": int(n + 2),
         }
-        algs = [ClassicalExact(), SimulatedAnnealing(num_reads=32, num_sweeps=200, seed=42)]
+        algs = [
+            ClassicalExact(),
+            SimulatedAnnealing(num_reads=32, num_sweeps=200, seed=42),
+        ]
         if n <= 5:
             algs.append(DimodExact())
         for alg in algs:
@@ -386,7 +459,10 @@ def measure_size_scaling(tmp_dir: Path) -> Dict[str, Any]:
             for i in range(n)
         ]
         tsp_inp = {"cities": [f"C{i}" for i in range(n)], "distances": dist}
-        algs = [ClassicalExact(), SimulatedAnnealing(num_reads=64, num_sweeps=400, seed=42)]
+        algs = [
+            ClassicalExact(),
+            SimulatedAnnealing(num_reads=64, num_sweeps=400, seed=42),
+        ]
         if n <= 3:
             algs.append(DimodExact())
         for alg in algs:
@@ -427,8 +503,16 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
     from qudas.result import QdComparisonResult
 
     nodes = ["gw", "db", "api", "cache"]
-    edges = [("gw", "db", 3.0), ("gw", "api", 2.0), ("api", "cache", 1.5), ("db", "cache", 2.5)]
-    maxcut_input = {"nodes": nodes, "edges": [{"u": u, "v": v, "weight": w} for u, v, w in edges]}
+    edges = [
+        ("gw", "db", 3.0),
+        ("gw", "api", 2.0),
+        ("api", "cache", 1.5),
+        ("db", "cache", 2.5),
+    ]
+    maxcut_input = {
+        "nodes": nodes,
+        "edges": [{"u": u, "v": v, "weight": w} for u, v, w in edges],
+    }
     knapsack_input = {
         "items": [
             {"name": "A", "value": 10, "weight": 2},
@@ -443,10 +527,26 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
     }
 
     # 等価性確認
-    assert non_qudas_maxcut_classical(nodes, edges)["cut_value"] == qudas_unified_maxcut_workflow(maxcut_input)[0]["cut_value"]
-    assert non_qudas_maxcut_dimod(nodes, edges)["cut_value"] == qudas_unified_maxcut_workflow(maxcut_input)[1]["cut_value"]
-    assert non_qudas_knapsack_dimod(knapsack_input["items"], knapsack_input["capacity"])["total_value"] == qudas_unified_knapsack_workflow(knapsack_input)[1]["total_value"]
-    assert non_qudas_tsp_dimod(tsp_input["cities"], tsp_input["distances"])["total_distance"] == qudas_unified_tsp_workflow(tsp_input)[1]["total_distance"]
+    assert (
+        non_qudas_maxcut_classical(nodes, edges)["cut_value"]
+        == qudas_unified_maxcut_workflow(maxcut_input)[0]["cut_value"]
+    )
+    assert (
+        non_qudas_maxcut_dimod(nodes, edges)["cut_value"]
+        == qudas_unified_maxcut_workflow(maxcut_input)[1]["cut_value"]
+    )
+    assert (
+        non_qudas_knapsack_dimod(knapsack_input["items"], knapsack_input["capacity"])[
+            "total_value"
+        ]
+        == qudas_unified_knapsack_workflow(knapsack_input)[1]["total_value"]
+    )
+    assert (
+        non_qudas_tsp_dimod(tsp_input["cities"], tsp_input["distances"])[
+            "total_distance"
+        ]
+        == qudas_unified_tsp_workflow(tsp_input)[1]["total_distance"]
+    )
 
     non_qudas_user_loc = sum(
         count_effective_code_lines(fn)
@@ -478,7 +578,9 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
         root / "qudas" / "pipeline" / "model.py",
         root / "qudas" / "pipeline" / "typed.py",
     ]
-    qudas_shared_library_loc = sum(count_effective_code_lines(p) for p in shared_library_paths if p.exists())
+    qudas_shared_library_loc = sum(
+        count_effective_code_lines(p) for p in shared_library_paths if p.exists()
+    )
 
     # Contract 早期エラー検出実測
     caught: List[str] = []
@@ -510,7 +612,15 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
         caught.append("unit_mismatch")
 
     gate_check = verify_framework_output_contract(
-        QdGateOutput({"block0": {"solution": {"x0": 1}, "counts": {"0": 10}, "bit_order": "big_endian"}}),
+        QdGateOutput(
+            {
+                "block0": {
+                    "solution": {"x0": 1},
+                    "counts": {"0": 10},
+                    "bit_order": "big_endian",
+                }
+            }
+        ),
         bit_order="little_endian",
     )
     if not gate_check.passed:
@@ -519,16 +629,18 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
     from qudas.annealing import QdAnnealingIR
 
     try:
-        safe_convert(QdAnnealingIR({("x0", "x0"): 1.0}, offset=5.0), "annealing_ir", "qubo")
+        safe_convert(
+            QdAnnealingIR({("x0", "x0"): 1.0}, offset=5.0), "annealing_ir", "qubo"
+        )
     except Exception:
         caught.append("constant_shift_loss_rejected")
 
     try:
         p1 = MaxCutProblem.from_edge_list([(0, 1), (1, 2)])
         p2 = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 3)])
-        QdComparisonResult([solve(p1, ClassicalExact()), solve(p2, DimodExact())]).summarize_by_algorithm(
-            "problem_objective", strict=True
-        )
+        QdComparisonResult(
+            [solve(p1, ClassicalExact()), solve(p2, DimodExact())]
+        ).summarize_by_algorithm("problem_objective", strict=True)
     except ValueError:
         caught.append("problem_fingerprint_mismatch")
 
@@ -542,7 +654,11 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
             caught.append("secret_leak_blocked")
 
         try:
-            QdModelEnvelope.from_json(json.dumps({"schema_version": "2.0.0", "model_type": "pipeline", "payload": {}}))
+            QdModelEnvelope.from_json(
+                json.dumps(
+                    {"schema_version": "2.0.0", "model_type": "pipeline", "payload": {}}
+                )
+            )
         except ValueError:
             caught.append("schema_major_version_mismatch")
 
@@ -559,7 +675,11 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
             "user_glue_loc_without_qudas": non_qudas_user_loc,
             "user_workflow_loc_with_qudas": qudas_user_loc,
             "qudas_shared_library_loc_counted_explicitly": qudas_shared_library_loc,
-            "problems_unified_under_same_3layer_contract": ["maxcut", "knapsack", "tsp"],
+            "problems_unified_under_same_3layer_contract": [
+                "maxcut",
+                "knapsack",
+                "tsp",
+            ],
             "sdk_switch_edit_scope": {
                 "without_qudas": "問題×SDK組合せ毎に QUBO/回路構築・ビット反転・制約デコード・再評価関数を個別記述",
                 "with_qudas": "ApplicationAdapter と Schema を変更せず algorithm 引数のみ切替（3問題 × 3〜4アルゴリズム）",
@@ -572,4 +692,8 @@ def evaluate_enterprise_value_metrics_v036() -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    print(json.dumps(evaluate_enterprise_value_metrics_v036(), indent=2, ensure_ascii=False))
+    print(
+        json.dumps(
+            evaluate_enterprise_value_metrics_v036(), indent=2, ensure_ascii=False
+        )
+    )

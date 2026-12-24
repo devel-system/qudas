@@ -106,9 +106,7 @@ def run_algorithm(
     package: Any = None,
 ) -> QdExperimentResult:
     if runner_id not in _RUNNERS:
-        raise KeyError(
-            f"No runner for {runner_id!r}. Available: {sorted(_RUNNERS)}"
-        )
+        raise KeyError(f"No runner for {runner_id!r}. Available: {sorted(_RUNNERS)}")
     return _RUNNERS[runner_id](problem, params, package=package)
 
 
@@ -140,19 +138,27 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         if hasattr(problem, "evaluate_constraints")
         else {"feasible": out.get("feasible", True)}
     )
-    feas = bool(cons.get("feasible", out.get("feasible", True))) and bool(out.get("feasible", True))
+    feas = bool(cons.get("feasible", out.get("feasible", True))) and bool(
+        out.get("feasible", True)
+    )
     prov = _build_runner_provenance(
         problem=problem,
         package=package,
         algorithm_id="classical.exact",
         params=params,
         backend="classical",
-        backend_capabilities={"paradigm": "classical", "exact": True, "requires_qpu": False},
+        backend_capabilities={
+            "paradigm": "classical",
+            "exact": True,
+            "requires_qpu": False,
+        },
         conversion_path=["problem", "classical_brute_force"],
         conversion_kind="none",
         verification_results={"reevaluated": True, "feasible": feas},
         extra={
-            "constraints_enforced": bool(getattr(problem, "enforce_constraints", False)),
+            "constraints_enforced": bool(
+                getattr(problem, "enforce_constraints", False)
+            ),
             "problem_structurally_infeasible": bool(
                 out.get("problem_structurally_infeasible", False)
             ),
@@ -163,7 +169,9 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
         objective_value=obj,
         problem_objective=obj,
         feasibility=feas,
-        timing=TimingBreakdown(total_s=timer.elapsed(), classical_optimize_s=timer.elapsed()),
+        timing=TimingBreakdown(
+            total_s=timer.elapsed(), classical_optimize_s=timer.elapsed()
+        ),
         backend="classical",
         algorithm="classical.exact",
         parameters=dict(params),
@@ -175,11 +183,18 @@ def run_classical_exact(problem, params, package=None) -> QdExperimentResult:
 
 @register_runner("annealing.dimod_exact")
 def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
-    _ensure_compatible(problem, ["maxcut", "knapsack", "tsp", "binary_optimization", "*"])
+    _ensure_compatible(
+        problem, ["maxcut", "knapsack", "tsp", "binary_optimization", "*"]
+    )
     timer = Timer()
     try:
         import dimod  # type: ignore  # noqa: F401
-        from qudas.annealing import QdAnnealingIR, QdAnnealingInput, QdAnnealingBlock, QdAnnealingExecutor
+        from qudas.annealing import (
+            QdAnnealingIR,
+            QdAnnealingInput,
+            QdAnnealingBlock,
+            QdAnnealingExecutor,
+        )
     except Exception as exc:  # pragma: no cover
         return QdExperimentResult(
             status="error",
@@ -213,7 +228,11 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
 
     constraints_enforced = bool(getattr(problem, "enforce_constraints", False))
     feasible_sample_selected = bool(reeval["feasible"])
-    if constraints_enforced and not reeval["feasible"] and getattr(problem, "constraints", None):
+    if (
+        constraints_enforced
+        and not reeval["feasible"]
+        and getattr(problem, "constraints", None)
+    ):
         try:
             import dimod
 
@@ -235,7 +254,11 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         algorithm_id="annealing.dimod_exact",
         params=params,
         backend="dimod.ExactSolver",
-        backend_capabilities={"paradigm": "annealing", "exact_qubo": True, "requires_qpu": False},
+        backend_capabilities={
+            "paradigm": "annealing",
+            "exact_qubo": True,
+            "requires_qpu": False,
+        },
         conversion_path=["problem", "qubo", "annealing_ir", "dimod_bqm"],
         conversion_kind="lossless",
         dependencies=("dimod",),
@@ -262,7 +285,11 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         solution=_to_json_native(reeval["solution"]),
         objective_value=safe_obj,
         problem_objective=safe_obj,
-        minimized_energy=float(energy) if (energy is not None and math.isfinite(float(energy))) else None,
+        minimized_energy=(
+            float(energy)
+            if (energy is not None and math.isfinite(float(energy)))
+            else None
+        ),
         feasibility=bool(reeval["feasible"]),
         timing=TimingBreakdown(total_s=timer.elapsed(), anneal_s=timer.elapsed()),
         backend="dimod.ExactSolver",
@@ -275,9 +302,11 @@ def run_annealing_dimod(problem, params, package=None) -> QdExperimentResult:
         ),
         sense=getattr(problem, "sense", "maximize"),
         raw={
-            "annealing_output": _to_json_native(raw_out.to_dict())
-            if hasattr(raw_out, "to_dict")
-            else {}
+            "annealing_output": (
+                _to_json_native(raw_out.to_dict())
+                if hasattr(raw_out, "to_dict")
+                else {}
+            )
         },
         provenance=prov,
     )
@@ -292,9 +321,13 @@ def run_qaoa_qiskit(problem, params, package=None) -> QdExperimentResult:
 
 
 @register_runner("annealing.simulated_annealing")
-def run_annealing_simulated_annealing(problem, params, package=None) -> QdExperimentResult:
+def run_annealing_simulated_annealing(
+    problem, params, package=None
+) -> QdExperimentResult:
     """dwave-neal SimulatedAnnealingSampler を用いたヒューリスティックアニーリング。"""
-    _ensure_compatible(problem, ["maxcut", "knapsack", "tsp", "binary_optimization", "*"])
+    _ensure_compatible(
+        problem, ["maxcut", "knapsack", "tsp", "binary_optimization", "*"]
+    )
     timer = Timer()
     num_reads = params.get("num_reads", 100)
     num_sweeps = params.get("num_sweeps", 1000)
@@ -303,7 +336,11 @@ def run_annealing_simulated_annealing(problem, params, package=None) -> QdExperi
 
     if isinstance(num_reads, bool) or not isinstance(num_reads, int) or num_reads < 1:
         raise ValueError(f"num_reads must be int >= 1, got {num_reads!r}")
-    if isinstance(num_sweeps, bool) or not isinstance(num_sweeps, int) or num_sweeps < 1:
+    if (
+        isinstance(num_sweeps, bool)
+        or not isinstance(num_sweeps, int)
+        or num_sweeps < 1
+    ):
         raise ValueError(f"num_sweeps must be int >= 1, got {num_sweeps!r}")
     norm_beta = None
     if beta_range is not None:
@@ -385,7 +422,9 @@ def run_annealing_simulated_annealing(problem, params, package=None) -> QdExperi
 
     block_res = raw_out.results["block0"]
     raw_sol = dict(block_res.get("solution") or {})
-    energy = float(block_res.get("energy")) if block_res.get("energy") is not None else None
+    energy = (
+        float(block_res.get("energy")) if block_res.get("energy") is not None else None
+    )
     reeval = problem.reevaluate(raw_sol)
 
     constraints_enforced = bool(getattr(problem, "enforce_constraints", False))
@@ -416,10 +455,16 @@ def run_annealing_simulated_annealing(problem, params, package=None) -> QdExperi
         dist = {}
 
     provider_meta = normalize_provider_metadata(sampleset, provider="dwave-neal")
-    eff_reads = provider_meta.num_reads if provider_meta.num_reads is not None else num_reads
+    eff_reads = (
+        provider_meta.num_reads if provider_meta.num_reads is not None else num_reads
+    )
     raw_timing = (provider_meta.raw_metadata or {}).get("timing") or {}
     sampling_ns = raw_timing.get("sampling_ns")
-    anneal_s = (float(sampling_ns) / 1e9) if isinstance(sampling_ns, (int, float)) else timer.elapsed()
+    anneal_s = (
+        (float(sampling_ns) / 1e9)
+        if isinstance(sampling_ns, (int, float))
+        else timer.elapsed()
+    )
 
     eff_params = {
         "num_reads": num_reads,
@@ -467,7 +512,9 @@ def run_annealing_simulated_annealing(problem, params, package=None) -> QdExperi
         solution=_to_json_native(reeval["solution"]),
         objective_value=safe_sa_obj,
         problem_objective=safe_sa_obj,
-        minimized_energy=energy if (energy is not None and math.isfinite(float(energy))) else None,
+        minimized_energy=(
+            energy if (energy is not None and math.isfinite(float(energy))) else None
+        ),
         feasibility=bool(reeval["feasible"]),
         sampling_distribution=dist or None,
         timing=TimingBreakdown(

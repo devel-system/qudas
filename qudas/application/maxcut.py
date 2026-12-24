@@ -34,7 +34,11 @@ def _parse_edge(edge: Any, idx: int) -> Tuple[Any, Any, float]:
         raise ValueError(
             f"edges[{idx}] must be dict{{u, v, weight?}} or (u, v[, weight])"
         )
-    if isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(float(w)):
+    if (
+        isinstance(w, bool)
+        or not isinstance(w, (int, float))
+        or not math.isfinite(float(w))
+    ):
         raise ValueError(f"edges[{idx}] weight must be a finite number, got {w!r}")
     return u, v, float(w)
 
@@ -272,7 +276,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
 
         min_group = cons.get("min_group_size")
         if min_group is not None:
-            if isinstance(min_group, bool) or not isinstance(min_group, int) or min_group < 0:
+            if (
+                isinstance(min_group, bool)
+                or not isinstance(min_group, int)
+                or min_group < 0
+            ):
                 errors.append("constraints.min_group_size must be non-negative int")
             elif 2 * min_group > len(nodes):
                 errors.append(
@@ -281,31 +289,45 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
 
         min_cut = cons.get("min_cut_weight")
         if min_cut is not None:
-            if isinstance(min_cut, bool) or not isinstance(min_cut, (int, float)) or not math.isfinite(float(min_cut)):
+            if (
+                isinstance(min_cut, bool)
+                or not isinstance(min_cut, (int, float))
+                or not math.isfinite(float(min_cut))
+            ):
                 errors.append("constraints.min_cut_weight must be a finite number")
 
         sep_pairs = set()
         for idx, pair in enumerate(cons.get("must_separate") or []):
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                errors.append(f"constraints.must_separate[{idx}] must be 2-element pair")
+                errors.append(
+                    f"constraints.must_separate[{idx}] must be 2-element pair"
+                )
                 continue
             u, v = pair[0], pair[1]
             if u not in seen_nodes or v not in seen_nodes:
-                errors.append(f"constraints.must_separate[{idx}] references unknown node {pair!r}")
+                errors.append(
+                    f"constraints.must_separate[{idx}] references unknown node {pair!r}"
+                )
                 continue
             if u == v:
-                errors.append(f"constraints.must_separate[{idx}] cannot separate node {u!r} from itself")
+                errors.append(
+                    f"constraints.must_separate[{idx}] cannot separate node {u!r} from itself"
+                )
                 continue
             sep_pairs.add(frozenset((str(u), str(v))))
 
         tog_pairs = set()
         for idx, pair in enumerate(cons.get("must_group_together") or []):
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                errors.append(f"constraints.must_group_together[{idx}] must be 2-element pair")
+                errors.append(
+                    f"constraints.must_group_together[{idx}] must be 2-element pair"
+                )
                 continue
             u, v = pair[0], pair[1]
             if u not in seen_nodes or v not in seen_nodes:
-                errors.append(f"constraints.must_group_together[{idx}] references unknown node {pair!r}")
+                errors.append(
+                    f"constraints.must_group_together[{idx}] references unknown node {pair!r}"
+                )
                 continue
             key = frozenset((str(u), str(v)))
             if key in sep_pairs:
@@ -321,7 +343,9 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             pinned_str: Dict[str, int] = {}
             for k, grp in pinned.items():
                 if str(k) not in seen_node_strs:
-                    errors.append(f"constraints.pinned_groups references unknown node {k!r}")
+                    errors.append(
+                        f"constraints.pinned_groups references unknown node {k!r}"
+                    )
                     continue
                 if isinstance(grp, bool) or grp not in (0, 1):
                     errors.append(
@@ -333,7 +357,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             for pair in sep_pairs:
                 if len(pair) == 2:
                     a, b = tuple(pair)
-                    if a in pinned_str and b in pinned_str and pinned_str[a] == pinned_str[b]:
+                    if (
+                        a in pinned_str
+                        and b in pinned_str
+                        and pinned_str[a] == pinned_str[b]
+                    ):
                         errors.append(
                             f"Contradictory constraints: pinned_groups places ({a}, {b}) "
                             "in same group despite must_separate"
@@ -341,7 +369,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             for pair in tog_pairs:
                 if len(pair) == 2:
                     a, b = tuple(pair)
-                    if a in pinned_str and b in pinned_str and pinned_str[a] != pinned_str[b]:
+                    if (
+                        a in pinned_str
+                        and b in pinned_str
+                        and pinned_str[a] != pinned_str[b]
+                    ):
                         errors.append(
                             f"Contradictory constraints: pinned_groups places ({a}, {b}) "
                             "in different groups despite must_group_together"
@@ -352,7 +384,8 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
     def _build_problem(self, app_input: Dict[str, Any]) -> MaxCutProblem:
         nodes = list(app_input["nodes"])
         parsed_edges = [
-            _parse_edge(edge, idx) for idx, edge in enumerate(app_input.get("edges") or [])
+            _parse_edge(edge, idx)
+            for idx, edge in enumerate(app_input.get("edges") or [])
         ]
         constraints = dict(app_input.get("constraints") or {})
         enforce = self.constraint_mode == "constrained"
@@ -494,7 +527,7 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
                 ok = True
                 for r in cc_nodes:
                     if r in comp_pinned:
-                        assigned = (comp_color[r] ^ flip)  # type: ignore[operator]
+                        assigned = comp_color[r] ^ flip  # type: ignore[operator]
                         if assigned != comp_pinned[r]:
                             ok = False
                             break
@@ -527,7 +560,9 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             else:
                 possible_a = {fixed_a}
                 for s0, s1 in free_components:
-                    possible_a = {a + s0 for a in possible_a} | {a + s1 for a in possible_a}
+                    possible_a = {a + s0 for a in possible_a} | {
+                        a + s1 for a in possible_a
+                    }
                 if not any(req_sz <= a <= n_nodes - req_sz for a in possible_a):
                     conflicts.append(
                         f"min_group_size={req_sz} cannot be satisfied under forced grouping/pinning constraints"
@@ -606,16 +641,27 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         checks: List[Dict[str, Any]] = []
         violations: List[str] = []
 
-        if "min_cut_weight" in constraints and constraints["min_cut_weight"] is not None:
+        if (
+            "min_cut_weight" in constraints
+            and constraints["min_cut_weight"] is not None
+        ):
             req = float(constraints["min_cut_weight"])
             passed = cut_val >= req - 1e-9
             checks.append(
-                {"name": "min_cut_weight", "passed": passed, "required": req, "actual": cut_val}
+                {
+                    "name": "min_cut_weight",
+                    "passed": passed,
+                    "required": req,
+                    "actual": cut_val,
+                }
             )
             if not passed:
                 violations.append(f"cut_value {cut_val} < min_cut_weight {req}")
 
-        if "min_group_size" in constraints and constraints["min_group_size"] is not None:
+        if (
+            "min_group_size" in constraints
+            and constraints["min_group_size"] is not None
+        ):
             req_sz = int(constraints["min_group_size"])
             sz_a = sum(1 for n in nodes if node_assignment[str(n)] == 0)
             sz_b = sum(1 for n in nodes if node_assignment[str(n)] == 1)
@@ -636,7 +682,9 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         for idx, pair in enumerate(constraints.get("must_separate") or []):
             u, v = pair[0], pair[1]
             passed = node_assignment[str(u)] != node_assignment[str(v)]
-            checks.append({"name": f"must_separate[{idx}]", "pair": [u, v], "passed": passed})
+            checks.append(
+                {"name": f"must_separate[{idx}]", "pair": [u, v], "passed": passed}
+            )
             if not passed:
                 violations.append(f"nodes ({u!r}, {v!r}) were not separated")
 
@@ -644,7 +692,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             u, v = pair[0], pair[1]
             passed = node_assignment[str(u)] == node_assignment[str(v)]
             checks.append(
-                {"name": f"must_group_together[{idx}]", "pair": [u, v], "passed": passed}
+                {
+                    "name": f"must_group_together[{idx}]",
+                    "pair": [u, v],
+                    "passed": passed,
+                }
             )
             if not passed:
                 violations.append(f"nodes ({u!r}, {v!r}) were not grouped together")
@@ -652,7 +704,12 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         for k, grp in (constraints.get("pinned_groups") or {}).items():
             passed = node_assignment[str(k)] == int(grp)
             checks.append(
-                {"name": f"pinned_group[{k}]", "node": k, "expected": int(grp), "passed": passed}
+                {
+                    "name": f"pinned_group[{k}]",
+                    "node": k,
+                    "expected": int(grp),
+                    "passed": passed,
+                }
             )
             if not passed:
                 violations.append(
@@ -725,8 +782,12 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
             proof_scope = str(feas_info.get("proof_scope") or "exact")
         elif raw_struct is None:
             structurally_feasible = None
-            feasibility_status = "solver_no_feasible_solution_found_feasibility_unverified"
-            proof_scope = str(feas_info.get("proof_scope") or "necessary_bound_passed_unverified")
+            feasibility_status = (
+                "solver_no_feasible_solution_found_feasibility_unverified"
+            )
+            proof_scope = str(
+                feas_info.get("proof_scope") or "necessary_bound_passed_unverified"
+            )
         else:
             structurally_feasible = True
             feasibility_status = "solver_no_feasible_solution_found"
@@ -742,7 +803,11 @@ class MaxCutNetworkPartitionAdapter(ApplicationAdapter):
         reported_obj = (
             float(result.problem_objective)
             if result.problem_objective is not None
-            else (float(result.objective_value) if result.objective_value is not None else cut_val)
+            else (
+                float(result.objective_value)
+                if result.objective_value is not None
+                else cut_val
+            )
         )
 
         # 既存の cut_edges と独立再計算の整合性

@@ -93,7 +93,9 @@ class TestB3QuboIsingAndHamiltonianEquivalence:
     def test_build_qaoa_ir_preserves_initial_state_and_layer_order(self):
         mc = MaxCutProblem.from_edge_list([(0, 1, 1.5), (1, 2, 2.0)])
         ising = qubo_to_ising_hamiltonian(mc.qubo, mc.variables, constant=mc.constant)
-        ir = build_qaoa_ir(ising, gamma=[0.3, 0.7], beta=[0.2, 0.5], include_measurements=True)
+        ir = build_qaoa_ir(
+            ising, gamma=[0.3, 0.7], beta=[0.2, 0.5], include_measurements=True
+        )
         ops = [g.gate for g in ir.gates]
         n = 3
         # 先頭 n 個は |+>^n 準備の h
@@ -109,7 +111,9 @@ class TestB3QuboIsingAndHamiltonianEquivalence:
 
 class TestB3IndependentStatevectorAndExpectationParity:
     @pytest.mark.parametrize("p", [1, 2, 3])
-    def test_three_way_statevector_and_expectation_parity_maxcut_and_general_qubo(self, p):
+    def test_three_way_statevector_and_expectation_parity_maxcut_and_general_qubo(
+        self, p
+    ):
         pytest.importorskip("qiskit")
         pytest.importorskip("pennylane")
 
@@ -176,7 +180,12 @@ class TestB3IndependentStatevectorAndExpectationParity:
         # 非対称 1-body QUBO でビット順序の左右反転バグがないことも検証
         prob = BinaryOptimizationProblem(
             variables=["q0", "q1", "q2"],
-            qubo={("q0", "q0"): -4.0, ("q1", "q1"): 3.0, ("q2", "q2"): 1.0, ("q0", "q1"): 0.5},
+            qubo={
+                ("q0", "q0"): -4.0,
+                ("q1", "q1"): 3.0,
+                ("q2", "q2"): 1.0,
+                ("q0", "q1"): 0.5,
+            },
             sense="minimize",
         )
         ising = qubo_to_ising_hamiltonian(prob.qubo, prob.variables, constant=0.0)
@@ -192,7 +201,9 @@ class TestB3IndependentStatevectorAndExpectationParity:
 
         ir_meas = build_qaoa_ir(ising, gamma, beta, include_measurements=True)
         n_q = int(ir_meas.num_qubits or 3)
-        gin = QdGateInput(blocks=[QdGateBlock(gates=ir_meas.gates, num_qubits=n_q, label="block0")])
+        gin = QdGateInput(
+            blocks=[QdGateBlock(gates=ir_meas.gates, num_qubits=n_q, label="block0")]
+        )
         shots = 4096
         out_qk = QdGateExecutor(
             provider="qiskit", provider_config={"shots": shots, "seed_simulator": 11}
@@ -219,18 +230,24 @@ class TestB3IndependentStatevectorAndExpectationParity:
         assert l1_pl < 0.08
 
         exp_qk_shots = sum(
-            ising_energy_from_bitstring(b, ising) * c / shots for b, c in counts_qk.items()
+            ising_energy_from_bitstring(b, ising) * c / shots
+            for b, c in counts_qk.items()
         )
         exp_pl_shots = sum(
-            ising_energy_from_bitstring(b, ising) * c / shots for b, c in counts_pl.items()
+            ising_energy_from_bitstring(b, ising) * c / shots
+            for b, c in counts_pl.items()
         )
         assert abs(exp_qk_shots - exp_ref) < 0.25
         assert abs(exp_pl_shots - exp_ref) < 0.25
 
 
 class TestB1B2B5QAOABackendsOptimizersAndReproducibility:
-    @pytest.mark.parametrize("optimizer", ["finite_diff", "cobyla", "powell", "nelder-mead", "spsa"])
-    def test_exact_mode_matches_between_qiskit_and_pennylane_all_optimizers(self, optimizer):
+    @pytest.mark.parametrize(
+        "optimizer", ["finite_diff", "cobyla", "powell", "nelder-mead", "spsa"]
+    )
+    def test_exact_mode_matches_between_qiskit_and_pennylane_all_optimizers(
+        self, optimizer
+    ):
         pytest.importorskip("qiskit")
         pytest.importorskip("pennylane")
 
@@ -275,8 +292,14 @@ class TestB1B2B5QAOABackendsOptimizersAndReproducibility:
         )
         assert r_qk.resources.gate_count > 0
         assert r_pl.resources.gate_count > 0
-        assert r_qk.resources.circuit_depth is not None and r_qk.resources.circuit_depth > 0
-        assert r_pl.resources.circuit_depth is not None and r_pl.resources.circuit_depth > 0
+        assert (
+            r_qk.resources.circuit_depth is not None
+            and r_qk.resources.circuit_depth > 0
+        )
+        assert (
+            r_pl.resources.circuit_depth is not None
+            and r_pl.resources.circuit_depth > 0
+        )
         # exact モードでは擬似 shots counts を捏造しない
         assert r_qk.sampling_distribution is None
         assert r_pl.sampling_distribution is None
@@ -332,11 +355,21 @@ class TestB1B2B5QAOABackendsOptimizersAndReproducibility:
             ),
         )
         assert r_qk.problem_objective == 4.0
-        assert abs(
-            r_qk.raw["final_expectation_energy"] - r_pl1.raw["final_expectation_energy"]
-        ) < 0.6
-        assert r_qk.sampling_distribution is not None and sum(r_qk.sampling_distribution.values()) == 1024
-        assert r_pl1.sampling_distribution is not None and sum(r_pl1.sampling_distribution.values()) == 1024
+        assert (
+            abs(
+                r_qk.raw["final_expectation_energy"]
+                - r_pl1.raw["final_expectation_energy"]
+            )
+            < 0.6
+        )
+        assert (
+            r_qk.sampling_distribution is not None
+            and sum(r_qk.sampling_distribution.values()) == 1024
+        )
+        assert (
+            r_pl1.sampling_distribution is not None
+            and sum(r_pl1.sampling_distribution.values()) == 1024
+        )
 
     def test_pennylane_provenance_has_zero_qiskit_leak_and_vice_versa(self):
         pytest.importorskip("qiskit_aer")

@@ -18,18 +18,21 @@ from qudas.application.reversible_cardinality import (
     verify_cardinality_oracle_qiskit,
 )
 from qudas.application.boolean_search import BooleanFeasibilitySearch
-from qudas.application.boolean_oracles import get_enumeration_call_count, reset_enumeration_counters
+from qudas.application.boolean_oracles import (
+    get_enumeration_call_count,
+    reset_enumeration_counters,
+)
 
 
 def _cons(n: int, k: int, kind: str = "at_most_k"):
     return [
-        StructuredCardinalityConstraint(
-            kind=kind, qubit_indices=tuple(range(n)), k=k
-        )
+        StructuredCardinalityConstraint(kind=kind, qubit_indices=tuple(range(n)), k=k)
     ]
 
 
-@pytest.mark.parametrize("strategy", [COMPARATOR_STRATEGY_DIRECT, COMPARATOR_STRATEGY_OR_EQUALITY])
+@pytest.mark.parametrize(
+    "strategy", [COMPARATOR_STRATEGY_DIRECT, COMPARATOR_STRATEGY_OR_EQUALITY]
+)
 @pytest.mark.parametrize(
     "n,k,kind",
     [
@@ -49,9 +52,7 @@ def _cons(n: int, k: int, kind: str = "at_most_k"):
 )
 def test_truth_table_matches_classical_hamming(strategy, n, k, kind):
     if n == 0:
-        cons = [
-            StructuredCardinalityConstraint(kind=kind, qubit_indices=(), k=k)
-        ]
+        cons = [StructuredCardinalityConstraint(kind=kind, qubit_indices=(), k=k)]
         # n=0 layout: still builds; classical bits empty
         bits_space = [()]
     else:
@@ -105,14 +106,10 @@ def test_duplicate_variables_counted_once():
 
 def test_variable_order_permutation_equivalent():
     cons_a = [
-        StructuredCardinalityConstraint(
-            kind="exactly_k", qubit_indices=(0, 1, 2), k=1
-        )
+        StructuredCardinalityConstraint(kind="exactly_k", qubit_indices=(0, 1, 2), k=1)
     ]
     cons_b = [
-        StructuredCardinalityConstraint(
-            kind="exactly_k", qubit_indices=(2, 0, 1), k=1
-        )
+        StructuredCardinalityConstraint(kind="exactly_k", qubit_indices=(2, 0, 1), k=1)
     ]
     assert verify_cardinality_oracle_qiskit(3, cons_a)["ok"]
     assert verify_cardinality_oracle_qiskit(3, cons_b)["ok"]

@@ -170,7 +170,9 @@ class QdAnnealingIR(Mapping):
 
         if isinstance(prob, np.ndarray):
             if prob.ndim != 2 or prob.shape[0] != prob.shape[1]:
-                raise ValueError(f"QUBO行列は2次元正方配列である必要があります: shape={prob.shape}")
+                raise ValueError(
+                    f"QUBO行列は2次元正方配列である必要があります: shape={prob.shape}"
+                )
             qubo: dict = {}
             for i, ai in enumerate(prob):
                 for j, aij in enumerate(ai):
@@ -285,7 +287,9 @@ class QdAnnealingIR(Mapping):
             qubo: dict = {}
             offset = 0.0
             for monom, coeff in coeffs.items():
-                val = int(coeff) if getattr(coeff, "is_Integer", False) else float(coeff)
+                val = (
+                    int(coeff) if getattr(coeff, "is_Integer", False) else float(coeff)
+                )
                 if monom == 1:
                     offset += float(val)
                     continue
@@ -324,7 +328,8 @@ class QdAnnealingIR(Mapping):
             ]
         else:
             q = [
-                LpVariable(str(name), lowBound=0, upBound=1, cat='Binary') for name in variables
+                LpVariable(str(name), lowBound=0, upBound=1, cat='Binary')
+                for name in variables
             ]
         _qubo = 0
         for key, value in self.qubo.items():
@@ -451,7 +456,9 @@ class QdAnnealingIR(Mapping):
             else:
                 pair = (key[0], key[1])
                 quadratic[pair] = quadratic.get(pair, 0.0) + value
-        return dimod.BinaryQuadraticModel(linear, quadratic, self.offset, vartype='BINARY')
+        return dimod.BinaryQuadraticModel(
+            linear, quadratic, self.offset, vartype='BINARY'
+        )
 
     def to_sympy(self):
         import sympy  # noqa
@@ -465,7 +472,11 @@ class QdAnnealingIR(Mapping):
                 # 非対角項（二次項）
                 expr += sympy.Symbol(str(i)) * sympy.Symbol(str(j)) * value
         if self.offset != 0.0:
-            expr += sympy.Float(self.offset) if not float(self.offset).is_integer() else sympy.Integer(int(self.offset))
+            expr += (
+                sympy.Float(self.offset)
+                if not float(self.offset).is_integer()
+                else sympy.Integer(int(self.offset))
+            )
         return expr
 
     def canonicalize(self, *, atol: float = 0.0) -> "QdAnnealingIR":

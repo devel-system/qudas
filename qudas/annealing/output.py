@@ -184,11 +184,7 @@ class QdAnnealingOutput(QdOutputBase):
     # from_* 系 (外部ライブラリ → QuDataAnnealingOutput)
     # ------------------------------------------------------------------
     def _set_block(
-        self,
-        block_label: str,
-        variables: Dict[str, Any],
-        objective: Any,
-        **extras
+        self, block_label: str, variables: Dict[str, Any], objective: Any, **extras
     ):
         """内部ユーティリティ: 1 ブロック分の結果を書き込む。"""
         self.results[block_label] = {
@@ -274,7 +270,7 @@ class QdAnnealingOutput(QdOutputBase):
             _amplify_solution_energy(best),
             energies=energies,
             statistics=stats,
-            device='amplify'
+            device='amplify',
         )
 
     @classmethod
@@ -289,9 +285,7 @@ class QdAnnealingOutput(QdOutputBase):
         )
         stats = {
             "energy": energy_statistics(energies),
-            "bitstring": {
-                "unique": len(result)
-            }
+            "bitstring": {"unique": len(result)},
         }
 
         return out._set_block(
@@ -302,7 +296,7 @@ class QdAnnealingOutput(QdOutputBase):
             statistics=stats,
             num_reads=num_reads,
             bit_order="variable_keyed",
-            device='dimod'
+            device='dimod',
         )
 
     @classmethod
@@ -447,7 +441,9 @@ class QdAnnealingOutput(QdOutputBase):
                 energy = res.get("energy")
                 if energy is not None:
                     fig, ax = plt.subplots()
-                    yerr = stats["std"] if stats and stats.get("std") is not None else None
+                    yerr = (
+                        stats["std"] if stats and stats.get("std") is not None else None
+                    )
                     ax.bar(["energy"], [energy], yerr=yerr)
                     title = label
                     if stats and stats.get("std") is not None:

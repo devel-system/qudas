@@ -40,7 +40,11 @@ class QdModelEnvelope:
         return found
 
     def to_dict(self) -> Dict[str, Any]:
-        mt = self.model_type.value if isinstance(self.model_type, ModelType) else self.model_type
+        mt = (
+            self.model_type.value
+            if isinstance(self.model_type, ModelType)
+            else self.model_type
+        )
         return {
             "schema_version": self.schema_version,
             "model_type": mt,

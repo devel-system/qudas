@@ -28,17 +28,21 @@ class TestE2E1AlgorithmAPI:
     """E2E-1: 同一 MaxCut に対して ClassicalExact / DimodExact / QAOA と文字列 ID の到達一致。"""
 
     def test_maxcut_all_algorithms_and_string_equivalence(self):
-        problem = MaxCutProblem.from_edge_list(
-            [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]
-        )
+        problem = MaxCutProblem.from_edge_list([(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)])
         r_cls = solve(problem, ClassicalExact())
         r_dim = solve(problem, DimodExact())
         assert r_cls.status == "ok" and r_cls.problem_objective == 4.0
         assert r_dim.status == "ok" and r_dim.problem_objective == 4.0
 
         # 文字列 ID との同一アルゴリズム到達
-        assert solve(problem, "classical.exact").problem_objective == r_cls.problem_objective
-        assert solve(problem, "annealing.dimod_exact").problem_objective == r_dim.problem_objective
+        assert (
+            solve(problem, "classical.exact").problem_objective
+            == r_cls.problem_objective
+        )
+        assert (
+            solve(problem, "annealing.dimod_exact").problem_objective
+            == r_dim.problem_objective
+        )
 
         pytest.importorskip("qiskit_aer")
         qaoa = QAOA(p=1, shots=128, opt_steps=4, seed=42)
@@ -48,7 +52,10 @@ class TestE2E1AlgorithmAPI:
         assert r_qaoa.algorithm == r_qaoa_str.algorithm == "qaoa.qiskit"
         assert r_qaoa.problem_objective == problem.evaluate(r_qaoa.solution)
         assert r_qaoa.resources.num_qubits == 4
-        assert r_qaoa.resources.circuit_depth is not None and r_qaoa.resources.circuit_depth > 0
+        assert (
+            r_qaoa.resources.circuit_depth is not None
+            and r_qaoa.resources.circuit_depth > 0
+        )
 
 
 class TestE2E2MetricsAndComparison:
@@ -192,7 +199,9 @@ class TestE2E4PipelineIntegration:
         assert evals["feasibility"] is True
 
         # 9. 結果を可視化
-        fig_single = pipe_result.visualize(show=False, save_path=tmp_path / "pipe_res.png")
+        fig_single = pipe_result.visualize(
+            show=False, save_path=tmp_path / "pipe_res.png"
+        )
         fig_comp = comp.visualize(
             metrics=[metrics.problem_objective, metrics.total_time],
             show=False,

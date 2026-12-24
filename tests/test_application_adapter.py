@@ -110,9 +110,7 @@ def test_maxcut_adapter_switches_classical_dimod_and_qaoa_with_same_input():
         assert set(out["groups"]["group_a"]) | set(out["groups"]["group_b"]) == set(
             app_input["nodes"]
         )
-        assert not (
-            set(out["groups"]["group_a"]) & set(out["groups"]["group_b"])
-        )
+        assert not (set(out["groups"]["group_a"]) & set(out["groups"]["group_b"]))
         # Application 側に SDK 固有のビット列や x0/q0 キーを要求しない
         assert set(out["assignment"].keys()) == set(app_input["nodes"])
         assert out["evaluation"]["objective_consistent"] is True

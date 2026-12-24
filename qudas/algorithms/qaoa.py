@@ -237,7 +237,9 @@ def exact_qaoa_statevector_reference(
     return np.ascontiguousarray(psi, dtype=complex)
 
 
-def _extract_circuit_resources(ir: QdAlgorithmIR, backend: str) -> Tuple[int, Optional[int]]:
+def _extract_circuit_resources(
+    ir: QdAlgorithmIR, backend: str
+) -> Tuple[int, Optional[int]]:
     if backend == "qiskit":
         qc = ir.to_qiskit()
         return int(qc.size()), int(qc.depth())
@@ -299,7 +301,10 @@ def _run_qaoa_shots(
         out = QdGateExecutor(provider="pennylane", provider_config=cfg).run(
             QdGateInput(blocks=[block])
         )
-        return {str(k): int(v) for k, v in (out.results["block0"].get("counts") or {}).items()}
+        return {
+            str(k): int(v)
+            for k, v in (out.results["block0"].get("counts") or {}).items()
+        }
     raise ValueError(f"Unsupported QAOA backend: {backend!r}")
 
 
@@ -388,7 +393,9 @@ def _select_best_solution_from_distribution(
     best_feas_obj = float("-inf") if sense == "maximize" else float("inf")
 
     for bits_cand in ordered_bits:
-        cand_sol = bitstring_to_assignment(bits_cand, var_names, bit_order="little_endian")
+        cand_sol = bitstring_to_assignment(
+            bits_cand, var_names, bit_order="little_endian"
+        )
         cand_reeval = (
             problem.reevaluate(cand_sol)
             if hasattr(problem, "reevaluate")
@@ -404,7 +411,11 @@ def _select_best_solution_from_distribution(
         if raw_obj is None or not math.isfinite(float(raw_obj)):
             continue
         obj_val = float(raw_obj)
-        better = (obj_val > best_feas_obj) if sense == "maximize" else (obj_val < best_feas_obj)
+        better = (
+            (obj_val > best_feas_obj)
+            if sense == "maximize"
+            else (obj_val < best_feas_obj)
+        )
         if better:
             best_feas_obj = obj_val
             best_feas_sol = cand_sol
@@ -472,12 +483,20 @@ def _resolve_effective_max_qubits(
         if problem_scope == "general_qubo" or expectation_mode == "exact":
             return 12
         return 16
-    if isinstance(max_qubits, bool) or not isinstance(max_qubits, int) or max_qubits < 1:
-        raise ValueError(f"QAOA parameter 'max_qubits' must be int >= 1 or None, got {max_qubits!r}")
+    if (
+        isinstance(max_qubits, bool)
+        or not isinstance(max_qubits, int)
+        or max_qubits < 1
+    ):
+        raise ValueError(
+            f"QAOA parameter 'max_qubits' must be int >= 1 or None, got {max_qubits!r}"
+        )
     return int(max_qubits)
 
 
-def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExperimentResult:
+def run_qaoa(
+    problem: Any, params: Dict[str, Any], package: Any = None
+) -> QdExperimentResult:
     """Qiskit / PennyLane 両対応 QAOA 共通 Runner。"""
     timer = Timer()
 
@@ -509,7 +528,9 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
     lr = float(lr)
     if seed is not None:
         if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-            raise ValueError(f"QAOA parameter 'seed' must be int >= 0 or None, got {seed!r}")
+            raise ValueError(
+                f"QAOA parameter 'seed' must be int >= 0 or None, got {seed!r}"
+            )
     if backend not in SUPPORTED_QAOA_BACKENDS:
         raise ValueError(
             f"QAOA backend must be one of {SUPPORTED_QAOA_BACKENDS}, got {backend!r}"
@@ -535,7 +556,9 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
     init_params_norm: Optional[List[float]] = None
     if raw_init is not None:
         if not isinstance(raw_init, (list, tuple, np.ndarray)):
-            raise TypeError("QAOA parameter 'init_params' must be a sequence of floats or None")
+            raise TypeError(
+                "QAOA parameter 'init_params' must be a sequence of floats or None"
+            )
         init_params_norm = [float(v) for v in raw_init]
         if len(init_params_norm) != 2 * p:
             raise ValueError(
@@ -611,7 +634,11 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
     const_offset = float(getattr(problem, "constant", 0.0))
     ising = qubo_to_ising_hamiltonian(qubo, var_names, offset=const_offset)
     n = int(ising["num_qubits"])
-    diag_energies = ising_diagonal_energies(ising) if (expectation_mode == "exact" or n <= 16) else None
+    diag_energies = (
+        ising_diagonal_energies(ising)
+        if (expectation_mode == "exact" or n <= 16)
+        else None
+    )
     sense = str(getattr(problem, "sense", "maximize")).lower()
     energy_of_sol = _problem_energy_evaluator(problem, ising)
 
@@ -648,9 +675,7 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
             probs = np.real(np.conj(sv) * sv)
             return float(np.dot(probs, diag_energies))
         ir_meas = build_qaoa_ir(ising, g, b, include_measurements=True)
-        counts = _run_qaoa_shots(
-            ir_meas, backend=backend, shots=shots, seed=step_seed
-        )
+        counts = _run_qaoa_shots(ir_meas, backend=backend, shots=shots, seed=step_seed)
         last_counts.clear()
         last_counts.update(counts)
         return expected_energy_from_counts(counts)
@@ -670,7 +695,9 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
                 {
                     "iteration": step_idx,
                     "energy": float(energy),
-                    "objective_estimate": float(-energy if sense == "maximize" else energy),
+                    "objective_estimate": float(
+                        -energy if sense == "maximize" else energy
+                    ),
                 }
             )
             if energy < best_energy:
@@ -831,7 +858,12 @@ def run_qaoa(problem: Any, params: Dict[str, Any], package: Any = None) -> QdExp
             "sdk": backend,
             "max_qubits_supported": max_qubits,
         },
-        conversion_path=["problem", "ising_hamiltonian", "qd_algorithm_ir", backend_label],
+        conversion_path=[
+            "problem",
+            "ising_hamiltonian",
+            "qd_algorithm_ir",
+            backend_label,
+        ],
         conversion_kind="problem_level",
         dependencies=req_deps,
         verification_results={

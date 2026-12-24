@@ -108,6 +108,7 @@ class QdBaseStep(QdBaseEstimator, ABC):
     def optimize(self, X: Any = None, y: Any = None) -> Any:
         raise AttributeError(f"{self.__class__.__name__} has no optimize().")
 
+
 class OptimizerStep(QdBaseStep, ABC):
     """
     最適化を担う Step の抽象クラス。

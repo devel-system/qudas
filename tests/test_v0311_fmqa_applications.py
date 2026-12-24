@@ -69,7 +69,10 @@ class TestFMQAApplicationReuseAndConstraints:
         assert out["evaluator_provenance"]["mode"] == "declarative_spec"
         assert out["evaluator_provenance"]["serializable"] is True
         assert out["classical_baseline_comparison"]["method"] == "exact_brute_force"
-        assert out["classical_baseline_comparison"]["global_optimality_guaranteed_by_fmqa"] is False
+        assert (
+            out["classical_baseline_comparison"]["global_optimality_guaranteed_by_fmqa"]
+            is False
+        )
         assert out["evaluation"]["algorithm"] == "fmqa.hybrid"
 
     def test_binary_design_optimization_reuses_same_fmqa_and_handles_maximize(self):
@@ -98,7 +101,17 @@ class TestFMQAApplicationReuseAndConstraints:
                 "mutually_exclusive_pairs": [["unit_b", "unit_d"]],
                 "implication_pairs": [["unit_a", "unit_c"]],
                 "linear_constraints": [
-                    {"weights": {"unit_a": 2.0, "unit_b": 3.0, "unit_c": 1.0, "unit_d": 4.0, "unit_e": 1.0}, "sense": "<=", "rhs": 6.0}
+                    {
+                        "weights": {
+                            "unit_a": 2.0,
+                            "unit_b": 3.0,
+                            "unit_c": 1.0,
+                            "unit_d": 4.0,
+                            "unit_e": 1.0,
+                        },
+                        "sense": "<=",
+                        "rhs": 6.0,
+                    }
                 ],
             },
             constraint_penalty=60.0,
@@ -126,16 +139,29 @@ class TestFMQAApplicationReuseAndConstraints:
         max_out = max_app.solve(seed=11, max_iterations=10, sampler="dimod_exact")
         assert max_out["constraints_satisfied"] is True
         assert sum(max_out["best_binary"]) == 2
-        assert max_out["objective_value"] <= max_out["classical_baseline_comparison"]["best_objective"] + 1e-6
-        assert max_out["objective_value"] >= max_out["evaluation_history"][0]["energy"] - 1e-9
-        assert max_out["classical_baseline_comparison"]["global_optimality_guaranteed_by_fmqa"] is False
+        assert (
+            max_out["objective_value"]
+            <= max_out["classical_baseline_comparison"]["best_objective"] + 1e-6
+        )
+        assert (
+            max_out["objective_value"]
+            >= max_out["evaluation_history"][0]["energy"] - 1e-9
+        )
+        assert (
+            max_out["classical_baseline_comparison"][
+                "global_optimality_guaranteed_by_fmqa"
+            ]
+            is False
+        )
 
 
 class TestFMQAEvaluatorSecurityAndModelExchange:
     def test_4mode_evaluators_security_and_refusal(self, tmp_path):
         # 1. Runtime arbitrary Python callable works in-memory, refuses JSON pipeline export
         def my_custom_fn(bits):
-            return float(sum((i + 1) * b for i, b in enumerate(bits)) - 3 * bits[0] * bits[1])
+            return float(
+                sum((i + 1) * b for i, b in enumerate(bits)) - 3 * bits[0] * bits[1]
+            )
 
         app_rt = BinaryDesignOptimization(
             variables=["d0", "d1", "d2", "d3"],
@@ -145,11 +171,15 @@ class TestFMQAEvaluatorSecurityAndModelExchange:
         assert out_rt["evaluator_provenance"]["mode"] == "runtime_callable"
         assert out_rt["evaluator_provenance"]["serializable"] is False
 
-        with pytest.raises(ApplicationValidationError, match="arbitrary Python callable"):
+        with pytest.raises(
+            ApplicationValidationError, match="arbitrary Python callable"
+        ):
             app_rt.build_pipeline_model()
 
         # 2. Unregistered evaluator_id rejected immediately
-        with pytest.raises(ApplicationValidationError, match="Unregistered black-box evaluator_id"):
+        with pytest.raises(
+            ApplicationValidationError, match="Unregistered black-box evaluator_id"
+        ):
             BinaryDesignOptimization(
                 variables=["a", "b", "c"],
                 evaluator_id="untrusted.does_not_exist",
@@ -162,14 +192,19 @@ class TestFMQAEvaluatorSecurityAndModelExchange:
                 evaluator_spec={"kind": "quadratic_binary", "eval": "1+1"},
             )
         with pytest.raises(ValueError, match="Forbidden unsafe key"):
-            assert_pipeline_serializable_input({"evaluator_params": {"pickle": "bytes"}})
+            assert_pipeline_serializable_input(
+                {"evaluator_params": {"pickle": "bytes"}}
+            )
 
         # 4. Registered evaluator_id + JSON params saves & restores cleanly
         custom_id = "test.v0311.custom_design_eval"
         try:
             register_blackbox_evaluator(
                 custom_id,
-                lambda params, d: (lambda bits: float(params["scale"]) * sum(bits) + float(bits[0] ^ bits[1])),
+                lambda params, d: (
+                    lambda bits: float(params["scale"]) * sum(bits)
+                    + float(bits[0] ^ bits[1])
+                ),
                 overwrite=True,
             )
             app_reg = BinaryDesignOptimization(
@@ -178,7 +213,13 @@ class TestFMQAEvaluatorSecurityAndModelExchange:
                 evaluator_params={"scale": 2.0},
             )
             pm = app_reg.build_pipeline_model(
-                FMQA(latent_dim=2, initial_samples=6, max_iterations=6, sampler="dimod_exact", seed=13)
+                FMQA(
+                    latent_dim=2,
+                    initial_samples=6,
+                    max_iterations=6,
+                    sampler="dimod_exact",
+                    seed=13,
+                )
             )
             assert custom_id in pm.execution_requirements["required_evaluator_ids"]
             pfile = tmp_path / "design_reg_pipeline.json"
@@ -204,7 +245,13 @@ class TestFMQAEvaluatorSecurityAndModelExchange:
             evaluator_id="qudas.fs.correlation_redundancy",
             evaluator_params={"redundancy_weight": 0.2},
         )
-        alg = FMQA(latent_dim=2, initial_samples=8, max_iterations=6, sampler="simulated_annealing", seed=17)
+        alg = FMQA(
+            latent_dim=2,
+            initial_samples=8,
+            max_iterations=6,
+            sampler="simulated_annealing",
+            seed=17,
+        )
         pm = app.build_pipeline_model(alg)
         json_path = tmp_path / "fs_pipeline.json"
         pm.save(json_path)
@@ -227,9 +274,17 @@ class TestFMQAFmToQuboFullEnumerationMath:
         rng = np.random.default_rng(2026)
         d = 5
         X = rng.integers(0, 2, size=(20, d)).astype(float)
-        y = 3.5 + 1.2 * X[:, 0] - 2.4 * X[:, 2] + 4.0 * X[:, 1] * X[:, 3] - 1.5 * X[:, 0] * X[:, 4]
+        y = (
+            3.5
+            + 1.2 * X[:, 0]
+            - 2.4 * X[:, 2]
+            + 4.0 * X[:, 1] * X[:, 3]
+            - 1.5 * X[:, 0] * X[:, 4]
+        )
 
-        fm = FactorizationMachineSurrogate(num_features=d, latent_dim=3, l2_reg=1e-3, seed=7)
+        fm = FactorizationMachineSurrogate(
+            num_features=d, latent_dim=3, l2_reg=1e-3, seed=7
+        )
         fm.fit(X, y, max_opt_iter=150)
         names = ["a", "b", "c", "d", "e"]
         ir = fm.to_annealing_ir(variable_names=names)
@@ -242,6 +297,7 @@ class TestFMQAFmToQuboFullEnumerationMath:
         for idx, bits in enumerate(all_bits):
             assign = {name: int(b) for name, b in zip(names, bits)}
             qubo_energy = float(ir.offset) + sum(
-                float(coeff) * assign[u] * assign[v] for (u, v), coeff in ir.qubo.items()
+                float(coeff) * assign[u] * assign[v]
+                for (u, v), coeff in ir.qubo.items()
             )
             assert qubo_energy == pytest.approx(float(preds[idx]), abs=1e-11)

@@ -153,15 +153,9 @@ class QdGateExecutor(QdExecutorBase):
         except ImportError:
             return QdGateExecutor._ir_to_qiskit(None)
 
-        has_measure = any(
-            g.gate.lower() == "measure" for g in block.gates
-        )
+        has_measure = any(g.gate.lower() == "measure" for g in block.gates)
         max_clbit = max(
-            (
-                max(g.clbits)
-                for g in block.gates
-                if getattr(g, "clbits", None)
-            ),
+            (max(g.clbits) for g in block.gates if getattr(g, "clbits", None)),
             default=-1,
         )
         if has_measure:
@@ -185,7 +179,9 @@ class QdGateExecutor(QdExecutorBase):
                 continue
 
             if not hasattr(qc, gate_name):
-                raise ValueError(f"Unsupported gate in QdGateExecutor: {gate_ir.gate!r}")
+                raise ValueError(
+                    f"Unsupported gate in QdGateExecutor: {gate_ir.gate!r}"
+                )
 
             method = getattr(qc, gate_name)
             if gate_ir.params:
@@ -238,7 +234,9 @@ class QdGateExecutor(QdExecutorBase):
         elif getattr(block, "circuit", None) is not None:
             ir = QdAlgorithmIR.from_qasm(block.circuit)
         else:
-            raise ValueError("PennyLane provider requires QdGateBlock with 'gates' or convertible 'circuit'")
+            raise ValueError(
+                "PennyLane provider requires QdGateBlock with 'gates' or convertible 'circuit'"
+            )
 
         shots = int(kwargs.get("shots", 1024))
         seed = kwargs.get("seed", kwargs.get("seed_simulator", None))

@@ -106,7 +106,9 @@ class TestE2EAMultiAlgorithmCompareAndPipeline:
         for o in outs:
             assert adapter.validate_output(o, app_input=KNAPSACK_INPUT) == []
             assert o["evaluation"]["objective_consistent"] is True
-        assert outs[0]["evaluation"]["reevaluated_total_value"] == pytest.approx(KNAPSACK_OPTIMUM)
+        assert outs[0]["evaluation"]["reevaluated_total_value"] == pytest.approx(
+            KNAPSACK_OPTIMUM
+        )
         assert outs[0]["total_weight"] <= KNAPSACK_INPUT["capacity"]
 
         # Algorithm 層: 同一 Problem で比較 → 型付き Comparison + 可視化
@@ -121,7 +123,9 @@ class TestE2EAMultiAlgorithmCompareAndPipeline:
             assert r.problem_objective <= KNAPSACK_OPTIMUM + 1e-9
         fig_path = tmp_path / "knapsack_compare.png"
         fig = comp.visualize(
-            metrics=[metrics.problem_objective, metrics.total_time], show=False, save_path=fig_path
+            metrics=[metrics.problem_objective, metrics.total_time],
+            show=False,
+            save_path=fig_path,
         )
         assert isinstance(fig, Figure) and fig_path.stat().st_size > 0
 
@@ -135,7 +139,9 @@ class TestE2EAMultiAlgorithmCompareAndPipeline:
         rep = loaded.verify_reproducibility(KNAPSACK_INPUT, reference_result=ref)
         assert rep["environment_compatibility"]["compatible"] is True
         assert rep["reproducibility"] == "exact"
-        assert loaded.run(KNAPSACK_INPUT)["total_value"] == pytest.approx(KNAPSACK_OPTIMUM)
+        assert loaded.run(KNAPSACK_INPUT)["total_value"] == pytest.approx(
+            KNAPSACK_OPTIMUM
+        )
 
     def test_maxcut_classical_vs_annealing_and_model_swap_of_algorithm(self, tmp_path):
         """保存済み Pipeline の Algorithm ノードだけを差し替えても Application I/O が保たれる。"""
@@ -147,12 +153,16 @@ class TestE2EAMultiAlgorithmCompareAndPipeline:
             m.save(tmp_path / f"{name}.json")
         out_ref = QdPipelineModel.load(tmp_path / "ref.json").run(MAXCUT_INPUT)
         out_swap = QdPipelineModel.load(tmp_path / "swap.json").run(MAXCUT_INPUT)
-        assert set(out_ref) == set(out_swap), "Application Output schema must be algorithm independent"
+        assert set(out_ref) == set(
+            out_swap
+        ), "Application Output schema must be algorithm independent"
         assert out_ref["cut_value"] == pytest.approx(out_swap["cut_value"])
         # 両モデルは Algorithm ノードのみが異なる（Application encode/decode は同一）
         t_ref = [n.type_id for n in ref_model.nodes]
         t_swap = [n.type_id for n in swap_model.nodes]
-        assert t_ref[0] == t_swap[0] and t_ref[-1] == t_swap[-1] and t_ref[1] != t_swap[1]
+        assert (
+            t_ref[0] == t_swap[0] and t_ref[-1] == t_swap[-1] and t_ref[1] != t_swap[1]
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +178,9 @@ class TestE2EBProbabilityEstimationIQAE:
             ],
             domain="failure_probability",
         )
-        alg = IterativeAmplitudeEstimation(backend=backend, execution_mode="exact", epsilon=0.05, seed=3)
+        alg = IterativeAmplitudeEstimation(
+            backend=backend, execution_mode="exact", epsilon=0.05, seed=3
+        )
 
         out = app.solve(alg)
         assert app.adapter.validate_output(out, app_input=app.app_input) == []
@@ -178,7 +190,12 @@ class TestE2EBProbabilityEstimationIQAE:
 
         res = solve(app.to_problem(), alg)
         assert isinstance(res, QdExperimentResult) and res.status == "ok"
-        assert metrics.evaluate_metrics(res, ["estimation_error_bound"])["estimation_error_bound"] is not None
+        assert (
+            metrics.evaluate_metrics(res, ["estimation_error_bound"])[
+                "estimation_error_bound"
+            ]
+            is not None
+        )
         fig_path = tmp_path / "iqae.png"
         fig = res.visualize(show=False, save_path=fig_path)
         assert isinstance(fig, Figure) and fig_path.stat().st_size > 0
@@ -190,7 +207,9 @@ class TestE2EBProbabilityEstimationIQAE:
         loaded = QdPipelineModel.load(path)
         assert loaded.check_environment_compatibility()["compatible"] is True
         out2 = loaded.run(app.app_input)
-        assert out2["estimated_probability"] == pytest.approx(out["estimated_probability"], abs=1e-9)
+        assert out2["estimated_probability"] == pytest.approx(
+            out["estimated_probability"], abs=1e-9
+        )
 
     def test_iqae_backend_swap_gives_equivalent_estimate(self):
         """両 SDK が入っている環境のみ: exact モードでは SDK を替えても推定値が一致。"""
@@ -203,9 +222,11 @@ class TestE2EBProbabilityEstimationIQAE:
             ]
         )
         vals = [
-            app.solve(IterativeAmplitudeEstimation(backend=b, execution_mode="exact", epsilon=0.05, seed=3))[
-                "estimated_probability"
-            ]
+            app.solve(
+                IterativeAmplitudeEstimation(
+                    backend=b, execution_mode="exact", epsilon=0.05, seed=3
+                )
+            )["estimated_probability"]
             for b in ("pennylane", "qiskit")
         ]
         assert vals[0] == pytest.approx(vals[1], abs=0.02)
@@ -218,7 +239,9 @@ class TestE2ECHybridVQEAndFMQA:
     def test_vqe_ground_state_with_save_restore(self, tmp_path):
         backend = _gate_backend()
         app = VQEGroundState(pauli_terms={"Z": 0.6, "X": 0.8})
-        alg = VQE(backend=backend, ansatz="real_amplitudes", reps=1, max_iter=15, seed=5)
+        alg = VQE(
+            backend=backend, ansatz="real_amplitudes", reps=1, max_iter=15, seed=5
+        )
 
         out = app.solve(alg)
         assert app.adapter.validate_output(out, app_input=app.app_input) == []
@@ -235,7 +258,9 @@ class TestE2ECHybridVQEAndFMQA:
         assert rep["environment_compatibility"]["compatible"] is True
         assert rep["reproduced"] is True
 
-    def test_fmqa_design_optimization_with_save_restore_and_visualization(self, tmp_path):
+    def test_fmqa_design_optimization_with_save_restore_and_visualization(
+        self, tmp_path
+    ):
         pytest.importorskip("dimod")
         pytest.importorskip("neal")
         app = BinaryDesignOptimization(
@@ -243,13 +268,22 @@ class TestE2ECHybridVQEAndFMQA:
             evaluator_id="qudas.design.quadratic",
             evaluator_params={"linear": [-2.0, 1.0, -1.5], "constant": 0.5},
         )
-        alg = FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="dimod_exact", seed=9)
+        alg = FMQA(
+            latent_dim=2,
+            initial_samples=4,
+            max_iterations=4,
+            sampler="dimod_exact",
+            seed=9,
+        )
 
         model = app.build_pipeline_model(alg)
         path = tmp_path / "fmqa_pipeline.json"
         model.save(path)
         loaded = QdPipelineModel.load(path)
-        assert "required_evaluator_ids" in json.loads(path.read_text())["payload"]["execution_requirements"]
+        assert (
+            "required_evaluator_ids"
+            in json.loads(path.read_text())["payload"]["execution_requirements"]
+        )
 
         rep = loaded.verify_reproducibility(app.app_input, trials=2)
         assert rep["environment_compatibility"]["compatible"] is True
@@ -279,7 +313,13 @@ class TestE2ECHybridVQEAndFMQA:
             evaluator_id="qudas.fs.ridge_mse",
         )
         model = app.build_pipeline_model(
-            FMQA(latent_dim=2, initial_samples=4, max_iterations=4, sampler="dimod_exact", seed=9)
+            FMQA(
+                latent_dim=2,
+                initial_samples=4,
+                max_iterations=4,
+                sampler="dimod_exact",
+                seed=9,
+            )
         )
         path = tmp_path / "fs.json"
         model.save(path)

@@ -9,7 +9,6 @@ from qudas.core.contract import ContractViolationError
 from qudas.pipeline.model import QdPipelineModel
 from qudas.problem import KnapsackProblem, MaxCutProblem
 
-
 CASES = []
 
 
@@ -25,26 +24,37 @@ def main() -> None:
     try:
         adapter.to_problem("not-a-dict")  # type: ignore[arg-type]
         record("invalid_type", False)
-    except (ApplicationValidationError, ContractViolationError, TypeError, ValueError) as e:
+    except (
+        ApplicationValidationError,
+        ContractViolationError,
+        TypeError,
+        ValueError,
+    ) as e:
         record("invalid_type", True, type(e).__name__)
 
     # 2 自己ループ
     try:
-        adapter.to_problem({"nodes": [0, 1], "edges": [{"u": 0, "v": 0, "weight": 1.0}]})
+        adapter.to_problem(
+            {"nodes": [0, 1], "edges": [{"u": 0, "v": 0, "weight": 1.0}]}
+        )
         record("self_loop", False)
     except (ApplicationValidationError, ContractViolationError, ValueError) as e:
         record("self_loop", True, type(e).__name__)
 
     # 3 未知頂点
     try:
-        adapter.to_problem({"nodes": [0, 1], "edges": [{"u": 0, "v": 9, "weight": 1.0}]})
+        adapter.to_problem(
+            {"nodes": [0, 1], "edges": [{"u": 0, "v": 9, "weight": 1.0}]}
+        )
         record("unknown_node", False)
     except (ApplicationValidationError, ContractViolationError, ValueError) as e:
         record("unknown_node", True, type(e).__name__)
 
     # 4 NaN weight
     try:
-        adapter.to_problem({"nodes": [0, 1], "edges": [{"u": 0, "v": 1, "weight": float("nan")}]})
+        adapter.to_problem(
+            {"nodes": [0, 1], "edges": [{"u": 0, "v": 1, "weight": float("nan")}]}
+        )
         record("nan_weight", False)
     except (ApplicationValidationError, ContractViolationError, ValueError) as e:
         record("nan_weight", True, type(e).__name__)
@@ -92,12 +102,18 @@ def main() -> None:
 
     # 7 正常系（検出されないべき）
     try:
-        adapter.to_problem({"nodes": [0, 1], "edges": [{"u": 0, "v": 1, "weight": 1.0}]})
-        record("valid_input_should_pass", True, None)  # detected=True means correctly accepted
+        adapter.to_problem(
+            {"nodes": [0, 1], "edges": [{"u": 0, "v": 1, "weight": 1.0}]}
+        )
+        record(
+            "valid_input_should_pass", True, None
+        )  # detected=True means correctly accepted
     except Exception as e:  # noqa: BLE001
         record("valid_input_should_pass", False, type(e).__name__)
 
-    detected = sum(1 for c in CASES if c["case"] != "valid_input_should_pass" and c["detected"])
+    detected = sum(
+        1 for c in CASES if c["case"] != "valid_input_should_pass" and c["detected"]
+    )
     total = sum(1 for c in CASES if c["case"] != "valid_input_should_pass")
     print(f"detection_rate={detected}/{total}")
 

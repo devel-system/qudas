@@ -24,10 +24,26 @@ def main() -> None:
         system_name="2q_portable_hamiltonian",
     )
     vqe_qk = vqe_app.solve(
-        VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42, backend="qiskit")
+        VQE(
+            ansatz="two_local",
+            reps=1,
+            optimizer="powell",
+            expectation_mode="exact",
+            max_iter=60,
+            seed=42,
+            backend="qiskit",
+        )
     )
     vqe_pl = vqe_app.solve(
-        VQE(ansatz="two_local", reps=1, optimizer="powell", expectation_mode="exact", max_iter=60, seed=42, backend="pennylane")
+        VQE(
+            ansatz="two_local",
+            reps=1,
+            optimizer="powell",
+            expectation_mode="exact",
+            max_iter=60,
+            seed=42,
+            backend="pennylane",
+        )
     )
     print("\n[Application 1: VQEGroundState]")
     print(
@@ -51,13 +67,27 @@ def main() -> None:
         random_state=0,
     )
     ck_qk = cluster_app.solve(
-        QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="qiskit")
+        QuantumKernel(
+            feature_map="zz_feature_map",
+            reps=2,
+            execution_mode="exact",
+            backend="qiskit",
+        )
     )
     ck_pl = cluster_app.solve(
-        QuantumKernel(feature_map="zz_feature_map", reps=2, execution_mode="exact", backend="pennylane")
+        QuantumKernel(
+            feature_map="zz_feature_map",
+            reps=2,
+            execution_mode="exact",
+            backend="pennylane",
+        )
     )
     max_k_diff = float(
-        np.max(np.abs(np.asarray(ck_qk["kernel_matrix"]) - np.asarray(ck_pl["kernel_matrix"])))
+        np.max(
+            np.abs(
+                np.asarray(ck_qk["kernel_matrix"]) - np.asarray(ck_pl["kernel_matrix"])
+            )
+        )
     )
     print("\n[Application 2: QuantumKernelClustering]")
     print(

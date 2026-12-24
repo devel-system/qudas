@@ -7,6 +7,7 @@ import os
 from typing import Dict, List
 
 import matplotlib
+
 matplotlib.use("Agg")
 import numpy as np
 import pytest
@@ -67,7 +68,9 @@ def simulate_iqae_binomial_trials(
                 k_next, upper = 0, True
             elif ci_method == "martingale_cs" and epochs_used >= epoch_budget:
                 k_next = k_cur
-                upper, _, _ = _resolve_half_circle_and_base_period(k_next, theta_min, theta_max)
+                upper, _, _ = _resolve_half_circle_and_base_period(
+                    k_next, theta_min, theta_max
+                )
             else:
                 k_next, upper = _find_next_k(k_cur, theta_min, theta_max, upper)
 
@@ -87,14 +90,20 @@ def simulate_iqae_binomial_trials(
             k_cur = k_next
 
             if ci_method == "martingale_cs":
-                p_lo, p_hi = _beta_binomial_martingale_cs(accum_hits, accum_shots, alpha_per_epoch)
+                p_lo, p_hi = _beta_binomial_martingale_cs(
+                    accum_hits, accum_shots, alpha_per_epoch
+                )
             elif ci_method == "naive_unadjusted_cp":
                 p_lo, p_hi = _clopper_pearson_ci(accum_hits, accum_shots, alpha)
             else:
-                p_lo, p_hi = _clopper_pearson_ci(accum_hits, accum_shots, alpha_per_iter)
+                p_lo, p_hi = _clopper_pearson_ci(
+                    accum_hits, accum_shots, alpha_per_iter
+                )
 
             K_val = 4 * k_cur + 2
-            upper, base_period, _ = _resolve_half_circle_and_base_period(k_cur, theta_min, theta_max)
+            upper, base_period, _ = _resolve_half_circle_and_base_period(
+                k_cur, theta_min, theta_max
+            )
             cos_lo = max(-1.0, min(1.0, 1.0 - 2.0 * p_lo))
             cos_hi = max(-1.0, min(1.0, 1.0 - 2.0 * p_hi))
             if upper:
@@ -232,10 +241,10 @@ class TestIQAEEndpointsAndBackendParity:
     @pytest.mark.parametrize(
         "probs,good_states",
         [
-            ([0.6, 0.4], []),       # a = 0.0
-            ([1.0, 0.0], [0]),      # a = 1.0
-            ([0.99, 0.01], [1]),    # a = 0.01 (near 0)
-            ([0.01, 0.99], [1]),    # a = 0.99 (near 1)
+            ([0.6, 0.4], []),  # a = 0.0
+            ([1.0, 0.0], [0]),  # a = 1.0
+            ([0.99, 0.01], [1]),  # a = 0.01 (near 0)
+            ([0.01, 0.99], [1]),  # a = 0.99 (near 1)
             ([0.55, 0.25, 0.12, 0.08], [1, 3]),  # a = 0.33
         ],
     )
@@ -287,10 +296,17 @@ class TestIQAEEndpointsAndBackendParity:
             ],
             domain="failure_probability",
         )
-        out_qk = app.solve(backend="qiskit", execution_mode="shots", epsilon=0.04, shots=80, seed=9)
-        out_pl = app.solve(backend="pennylane", execution_mode="shots", epsilon=0.04, shots=80, seed=9)
+        out_qk = app.solve(
+            backend="qiskit", execution_mode="shots", epsilon=0.04, shots=80, seed=9
+        )
+        out_pl = app.solve(
+            backend="pennylane", execution_mode="shots", epsilon=0.04, shots=80, seed=9
+        )
 
-        assert out_qk["statistical_audit"]["ci_method"] == out_pl["statistical_audit"]["ci_method"]
+        assert (
+            out_qk["statistical_audit"]["ci_method"]
+            == out_pl["statistical_audit"]["ci_method"]
+        )
         assert (
             out_qk["statistical_audit"]["alpha_allocation_policy"]
             == out_pl["statistical_audit"]["alpha_allocation_policy"]
@@ -329,12 +345,14 @@ class TestIQAEMonteCarloEmpiricalCoverage:
             (0.0, 15, 0.05),
             (1.0, 15, 0.05),
             (0.03, 50, 0.025),
-            (0.45, 10, 0.02),   # heavy pooling + max_iterations truncation
+            (0.45, 10, 0.02),  # heavy pooling + max_iterations truncation
             (0.45, 80, 0.0125),
             (0.80, 40, 0.02),
         ],
     )
-    def test_monte_carlo_simultaneous_coverage_above_nominal(self, a_true, shots, epsilon):
+    def test_monte_carlo_simultaneous_coverage_above_nominal(
+        self, a_true, shots, epsilon
+    ):
         trials = 1000 if os.environ.get("QUDAS_RUN_HEAVY_MC") == "1" else 200
         stats = simulate_iqae_binomial_trials(
             a_true,
