@@ -13,8 +13,9 @@
 
 ## [Unreleased]
 ### Fixed
-- Python CI を Ubuntu 24.04 と現行 Actions に更新し、3.8 / 3.9 では
-  PennyLane を含まない extras で依存解決できるようにした
+- Python CI を Ubuntu 24.04 と現行 Actions に更新した
+- フル回帰は Optional SDK 検証済みの 3.10 / 3.11 / 3.12 で実行し、
+  3.8 / 3.9 は Core 依存の回帰に切り替えた
 - QuData docstring 例を NumPy 2 の `float64` 表示に依存しない比較へ修正
 - Application `solve` の LOC 計測から docstring を除外
 - `benchmark_value_overhead.py` のリポジトリルート解決を修正
