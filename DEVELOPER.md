@@ -146,6 +146,7 @@ flake8 .
 - Flake8: `dev` extra に含まれます。リポジトリに専用設定ファイルは現時点でありません
 
 CI（`.github/workflows/python-ci.yml`）では **pytest** と **black --check** を実行します。  
+フル回帰は Python 3.10 / 3.11 / 3.12、3.8 / 3.9 は Core テストです。 Black は 3.10 で確認します。  
 `pre-commit` 設定（`.pre-commit-config.yaml`）は現時点でリポジトリに含まれていません。導入する場合は別途追加してください。
 
 公開 Push の前に、可能な限り上記をローカルで実行してください。
